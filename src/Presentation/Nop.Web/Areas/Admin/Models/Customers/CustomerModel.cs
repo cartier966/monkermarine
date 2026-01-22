@@ -76,6 +76,8 @@ public partial record CustomerModel : BaseNopEntityModel, IAclSupportedModel
 
     [NopResourceDisplayName("Admin.Customers.Customers.Fields.FullName")]
     public string FullName { get; set; }
+    [NopResourceDisplayName("Admin.Customers.Customers.Fields.CanShipToDifferentAddressThenBilling")]
+    public bool CanShipToDifferentAddressThenBilling { get; set; }
 
     public bool DateOfBirthEnabled { get; set; }
 

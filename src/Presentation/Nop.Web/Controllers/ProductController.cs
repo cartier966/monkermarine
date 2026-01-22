@@ -148,7 +148,7 @@ public partial class ProductController : BasePublicController
             return InvokeHttp404();
 
         //visible individually?
-        if (!product.VisibleIndividually)
+        if (!product.ViewableIndividually)
         {
             //is this one an associated products?
             var parentGroupedProduct = await _productService.GetProductByIdAsync(product.ParentGroupedProductId);

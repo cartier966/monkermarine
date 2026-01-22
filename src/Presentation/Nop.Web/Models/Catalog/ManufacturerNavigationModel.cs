@@ -1,4 +1,5 @@
 ﻿using Nop.Web.Framework.Models;
+using Nop.Web.Models.Media;
 
 namespace Nop.Web.Models.Catalog;
 
@@ -16,8 +17,13 @@ public partial record ManufacturerNavigationModel : BaseNopModel
 
 public partial record ManufacturerBriefInfoModel : BaseNopEntityModel
 {
+    public ManufacturerBriefInfoModel()
+    {
+        PictureModel = new PictureModel();
+    }
     public string Name { get; set; }
 
+    public PictureModel PictureModel { get; set; }
     public string SeName { get; set; }
 
     public bool IsActive { get; set; }

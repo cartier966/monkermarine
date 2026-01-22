@@ -76,6 +76,7 @@ public class Indexes : ForwardOnlyMigration
 
         Create.Index("IX_Product_VisibleIndividually_Published_Deleted_Extended").OnTable(nameof(Product))
             .OnColumn(nameof(Product.VisibleIndividually)).Ascending()
+           // .OnColumn(nameof(Product.ViewableIndividually)).Ascending()
             .OnColumn(nameof(Product.Published)).Ascending()
             .OnColumn(nameof(Product.Deleted)).Ascending()
             .WithOptions().NonClustered()

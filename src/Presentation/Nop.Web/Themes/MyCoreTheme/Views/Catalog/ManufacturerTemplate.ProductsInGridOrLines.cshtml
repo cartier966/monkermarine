@@ -27,6 +27,11 @@
 }
 <div class="page manufacturer-page from-panel">
     <div class="page-title panel-heading">
+        @if (Model.PictureModel != null && !String.IsNullOrWhiteSpace(Model.PictureModel.ImageUrl) && !Model.PictureModel.ImageUrl.ToLower().Contains("default-image"))
+        {
+            <img src="@Model.PictureModel.ImageUrl" alt="@Model.PictureModel.AlternateText" title="@Model.PictureModel.Title" />
+
+        }
         <h1>@Model.Name</h1>
     </div>
     <div class="page-body panel-body">

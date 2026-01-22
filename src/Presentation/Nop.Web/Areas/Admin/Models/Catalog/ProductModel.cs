@@ -94,6 +94,8 @@ public partial record ProductModel : BaseNopEntityModel,
     [NopResourceDisplayName("Admin.Catalog.Products.Fields.VisibleIndividually")]
     public bool VisibleIndividually { get; set; }
 
+    [NopResourceDisplayName("Admin.Catalog.Products.Fields.ViewableIndividually")]
+    public bool ViewableIndividually { get; set; }
     [NopResourceDisplayName("Admin.Catalog.Products.Fields.ProductTemplate")]
     public int ProductTemplateId { get; set; }
     public IList<SelectListItem> AvailableProductTemplates { get; set; }
@@ -326,6 +328,13 @@ public partial record ProductModel : BaseNopEntityModel,
 
     [NopResourceDisplayName("Admin.Catalog.Products.Fields.Price")]
     public decimal Price { get; set; }
+
+
+    [NopResourceDisplayName("Admin.Catalog.Products.Fields.PackageQuantity")]
+    public int PackageQuantity { get; set; }
+
+    [NopResourceDisplayName("Admin.Catalog.Products.Fields.UnitLabel")]
+    public string PriceUnitLabel { get; set; }
 
     [NopResourceDisplayName("Admin.Catalog.Products.Fields.Price")]
     public string FormattedPrice { get; set; }

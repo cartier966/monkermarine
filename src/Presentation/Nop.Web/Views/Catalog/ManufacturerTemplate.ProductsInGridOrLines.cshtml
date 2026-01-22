@@ -32,6 +32,11 @@
 
 <div class="page manufacturer-page">
     <div class="page-title">
+        @if (Model.PictureModel != null && !String.IsNullOrWhiteSpace(Model.PictureModel.ImageUrl))
+        {
+            <img src="@Model.PictureModel.ImageUrl" alt="@Model.PictureModel.AlternateText" />
+
+        }
         <h1>@Model.Name</h1>
     </div>
     <div class="page-body">

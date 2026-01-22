@@ -816,6 +816,7 @@ public partial class ProductService : IProductService
         int warehouseId = 0,
         ProductType? productType = null,
         bool visibleIndividuallyOnly = false,
+        bool viewableIndividuallyOnly = false,
         bool excludeFeaturedProducts = false,
         decimal? priceMin = null,
         decimal? priceMax = null,
@@ -860,6 +861,7 @@ public partial class ProductService : IProductService
             from p in productsQuery
             where !p.Deleted &&
                   (!visibleIndividuallyOnly || p.VisibleIndividually) &&
+                  (!viewableIndividuallyOnly || p.ViewableIndividually) &&
                   (vendorId == 0 || p.VendorId == vendorId) &&
                   (
                       warehouseId == 0 ||

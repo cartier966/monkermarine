@@ -43,6 +43,10 @@
             <span @if (string.IsNullOrWhiteSpace(Model.PriceWithDiscount)) { <text> id="price-value-@(Model.ProductId)" class="price-value-@(Model.ProductId)" </text>  }>
                 @Html.Raw(Model.Price)
             </span>
+                @if (!string.IsNullOrEmpty(Model.PriceUnitLabel))
+                {
+                        <strong>@Html.Raw(Model.PriceUnitLabel)</strong>
+                }
         </div>
         if (!string.IsNullOrWhiteSpace(Model.PriceWithDiscount))
         {
@@ -52,6 +56,10 @@
                 <span class="price-value-@(Model.ProductId)">
                     @Html.Raw(Model.PriceWithDiscount)
                 </span>
+                @if (!string.IsNullOrEmpty(Model.PriceUnitLabel))
+                {
+                    <strong>@Html.Raw(Model.PriceUnitLabel)</strong>
+                }
             </div>
         }
         if (!string.IsNullOrEmpty(Model.BasePricePAngV))

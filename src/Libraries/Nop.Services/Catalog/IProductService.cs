@@ -175,6 +175,7 @@ public partial interface IProductService
         int warehouseId = 0,
         ProductType? productType = null,
         bool visibleIndividuallyOnly = false,
+        bool viewableIndividuallyOnly = false,
         bool excludeFeaturedProducts = false,
         decimal? priceMin = null,
         decimal? priceMax = null,

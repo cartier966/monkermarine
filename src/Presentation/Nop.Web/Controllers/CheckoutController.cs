@@ -585,7 +585,19 @@ public partial class CheckoutController : BasePublicController
 
         var customer = await _workContext.GetCurrentCustomerAsync();
         var store = await _storeContext.GetCurrentStoreAsync();
+        if (!customer.CanShipToDifferentAddressThenBilling)
+        {
+            var orders = await _orderService.SearchOrdersAsync(storeId: store.Id,
+                customerId: customer.Id);
+            if (orders.Where(o => o.OrderStatus == OrderStatus.Complete).Count() > 2)
+            {
+                customer.CanShipToDifferentAddressThenBilling = true;
+                await _customerService.UpdateCustomerAsync(customer);
+            }
+        }
         var cart = await _shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id);
+
+        
 
         if (!cart.Any())
             return RedirectToRoute(NopRouteNames.General.CART);
@@ -1498,6 +1510,8 @@ public partial class CheckoutController : BasePublicController
         return View(model);
     }
 
+    
+
     [HttpPost]
     public virtual async Task<IActionResult> OpcSaveBilling(CheckoutBillingAddressModel model, IFormCollection form)
     {
@@ -1614,7 +1628,7 @@ public partial class CheckoutController : BasePublicController
 
                 //by default Shipping is available if the country is not specified
                 var shippingAllowed = !_addressSettings.CountryEnabled || ((await _countryService.GetCountryByAddressAsync(address))?.AllowsShipping ?? false);
-                if (_shippingSettings.ShipToSameAddress && model.ShipToSameAddress && shippingAllowed)
+                if (_shippingSettings.ShipToSameAddress && model.ShipToSameAddress && shippingAllowed && !model.RequestDifferentShippingAddressThenTheBilling)
                 {
                     //ship to the same address
                     customer.ShippingAddressId = address.Id;

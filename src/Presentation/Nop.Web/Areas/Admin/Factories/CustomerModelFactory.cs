@@ -665,12 +665,16 @@ public partial class CustomerModelFactory : ICustomerModelFactory
             //whether to fill in some of properties
             if (!excludeProperties)
             {
+                var orders = await _orderService.SearchOrdersAsync(0, 0, customer.Id);
+                var completedOrders = orders.Where(o => o.OrderStatus == OrderStatus.Complete);
                 model.Email = customer.Email;
                 model.Username = customer.Username;
                 model.VendorId = customer.VendorId;
                 model.AdminComment = customer.AdminComment;
                 model.IsTaxExempt = customer.IsTaxExempt;
                 model.Active = customer.Active;
+                model.CanShipToDifferentAddressThenBilling = customer.CanShipToDifferentAddressThenBilling;
+
                 model.FirstName = customer.FirstName;
                 model.LastName = customer.LastName;
                 model.Gender = customer.Gender;

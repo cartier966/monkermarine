@@ -55,6 +55,9 @@ public partial record ProductDetailsModel : BaseNopEntityModel, IMetaTagsSupport
 
     public bool ShowSku { get; set; }
     public string Sku { get; set; }
+    public string DistributorPageUrl { get; set; }
+    public string DistributorPartNumber { get; set; }
+    public string UPC { get; set; }
 
     public bool ShowManufacturerPartNumber { get; set; }
     public string ManufacturerPartNumber { get; set; }
@@ -92,7 +95,9 @@ public partial record ProductDetailsModel : BaseNopEntityModel, IMetaTagsSupport
     public bool CompareProductsEnabled { get; set; }
 
     public string PageShareCode { get; set; }
+    public string PriceUnitLabel { get; set; }
 
+    public int PackageQuantity { get; set; }
     public ProductPriceModel ProductPrice { get; set; }
 
     public AddToCartModel AddToCart { get; set; }

@@ -4,6 +4,8 @@ namespace Nop.Web.Models.Catalog;
 
 public partial record ProductPriceModel : BaseNopModel
 {
+    public int PackageQuantity { get; set; }
+    public string PriceUnitLabel { get; set; }
     public string OldPrice { get; set; }
     public decimal? OldPriceValue { get; set; }
     public string Price { get; set; }

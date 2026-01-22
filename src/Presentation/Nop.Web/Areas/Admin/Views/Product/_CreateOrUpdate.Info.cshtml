@@ -481,6 +481,15 @@
             <span asp-validation-for="VisibleIndividually"></span>
         </div>
     </div>
+    <div class="form-group row @(Model.ProductEditorSettingsModel.ViewableIndividually ? null : "advanced-setting")" id="group-viewable-individually">
+        <div class="col-md-3">
+            <nop-label asp-for="ViewableIndividually" />
+        </div>
+        <div class="col-md-9">
+            <nop-editor asp-for="ViewableIndividually" />
+            <span asp-validation-for="ViewableIndividually"></span>
+        </div>
+    </div>
     <div class="form-group row @(Model.ProductEditorSettingsModel.AgeVerification ? null : "advanced-setting")">
         <div class="col-md-3">
             <nop-label asp-for="AgeVerification" />

@@ -157,32 +157,81 @@
                                 <ul class="nav nav-tabs">
                                     @if (!string.IsNullOrEmpty(@Html.PartialAsync("_ProductTags", Model.ProductTags).ToString()))
                                     {
-                                    <li class="active"><a href="#tags" data-toggle="tab">@T("Products.Tags")</a></li>
+                                        <li class="active"><a href="#tags" data-toggle="tab">@T("Products.Tags")</a></li>
                                     }
                                     @if (!string.IsNullOrEmpty(Model.FullDescription))
                                     {
+                                        if (Model.ProductTags.Count < 1)
+                                        {
 
-                                    <li><a href="#description" data-toggle="tab">@T("account.vendorinfo.description")</a></li>
+                                            <li class="active"><a href="#description" data-toggle="tab">@T("account.vendorinfo.description")</a></li>
+                                        }
+                                        else
+                                        {
+                                            <li><a href="#description" data-toggle="tab">@T("account.vendorinfo.description")</a></li>
+
+                                        }
                                     }
                                     @if (!string.IsNullOrEmpty(@Html.PartialAsync("_ProductSpecifications", Model).ToString()))
                                     {
+                                        if (Model.ProductTags.Count < 1 && String.IsNullOrEmpty(Model.FullDescription))
+                                        {
 
-                                    <li><a href="#specification" data-toggle="tab">@T("Products.Specs")</a></li>
+                                            <li><a class="active" href="#specification" data-toggle="tab">@T("Products.Specs")</a></li>
+                                        }
+                                        else
+                                        {
+                                            <li><a href="#specification" data-toggle="tab">@T("Products.Specs")</a></li>
+
+                                        }
                                     }
                                 </ul>
                                 <div class="tab-content">
-                                    <div class="product-tags tab-pane fade in active" id="tags">
-                                        @await Html.PartialAsync("_ProductTags", Model.ProductTags)
-                                    </div>
+                                    @if (Model.ProductTags.Count < 1)
+                                    {
+                                        <div class="product-tags tab-pane fade" id="tags">
+                                            @await Html.PartialAsync("_ProductTags", Model.ProductTags)
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="product-tags tab-pane fade in active" id="tags">
+                                            @await Html.PartialAsync("_ProductTags", Model.ProductTags)
+                                        </div>
+
+                                    }
+
                                     @if (!string.IsNullOrEmpty(Model.FullDescription))
                                     {
-                                    <div class="full-description fade tab-pane" id="description">
-                                        @Html.Raw(Model.FullDescription)
-                                    </div>
+                                        if (Model.ProductTags.Count < 1)
+                                        {
+
+                                            <div class="full-description fade tab-pane in active" id="description" itemprop="description">
+                                                @Html.Raw(Model.FullDescription)
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="full-description fade tab-pane" id="description" itemprop="description">
+                                                @Html.Raw(Model.FullDescription)
+                                            </div>
+
+                                        }
                                     }
-                                    <div class="product-specification fade tab-pane" id="specification">
-                                        @await Html.PartialAsync("_ProductSpecifications", Model.ProductSpecificationModel)
-                                    </div>
+                                    @if (Model.ProductTags.Count < 1 && String.IsNullOrEmpty(Model.FullDescription))
+                                    {
+
+                                        <div class="product-specification fade tab-pane in active" id="specification">
+                                            @await Html.PartialAsync("_ProductSpecifications", Model.ProductSpecificationModel)
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="product-specification fade tab-pane" id="specification">
+                                            @await Html.PartialAsync("_ProductSpecifications", Model.ProductSpecificationModel)
+                                        </div>
+
+                                    }
                                 </div>
                             </div>
                         </div>

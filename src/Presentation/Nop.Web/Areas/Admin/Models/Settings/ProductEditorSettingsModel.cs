@@ -18,6 +18,9 @@ public partial record ProductEditorSettingsModel : BaseNopModel, ISettingsModel
     [NopResourceDisplayName("Admin.Configuration.Settings.ProductEditor.VisibleIndividually")]
     public bool VisibleIndividually { get; set; }
 
+    [NopResourceDisplayName("Admin.Configuration.Settings.ProductEditor.ViewableIndividually")]
+    public bool ViewableIndividually { get; set; }
+
     [NopResourceDisplayName("Admin.Configuration.Settings.ProductEditor.ProductTemplate")]
     public bool ProductTemplate { get; set; }
 

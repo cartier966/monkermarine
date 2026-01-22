@@ -7,8 +7,12 @@
 }
 <div class="checkout-data">
     @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.OpCheckoutBillingAddressTop, additionalData = Model })
-    @if (Model.ShipToSameAddressAllowed)
+    @if (Model.ShipToSameAddressAllowed && Model.AllowDifferentShippingAddressThenTheBilling)
     {
+        {
+            Model.RequestDifferentShippingAddressThenTheBilling = false;
+        }
+        @Html.HiddenFor(x => x.RequestDifferentShippingAddressThenTheBilling)
         <div class="section ship-to-same-address">
             <p class="selector">
                 <input asp-for="ShipToSameAddress" />
@@ -16,6 +20,23 @@
             </p>
         </div>
     }
+    @if (!Model.AllowDifferentShippingAddressThenTheBilling)
+    {
+        {
+            Model.ShipToSameAddress = true;
+        }
+        @Html.HiddenFor(x => x.ShipToSameAddress)
+        <div class="section ship-to-same-address">
+
+            <p for="billing-address-same-address">@T("Checkout.ShipToSameAddressRequirement")</p>
+            <p class="selector">
+                <input asp-for="RequestDifferentShippingAddressThenTheBilling" />
+                <label asp-for="RequestDifferentShippingAddressThenTheBilling">@T("Checkout.RequestDifferentShippingAddressThenTheBilling")</label>
+            </p>
+        </div>
+    }
+    @Html.HiddenFor(x => x.AllowDifferentShippingAddressThenTheBilling)
+
     @if (Model.ExistingAddresses.Count > 0)
     {
         <div class="section select-billing-address">

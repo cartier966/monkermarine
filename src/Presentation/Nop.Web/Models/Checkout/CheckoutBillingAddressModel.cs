@@ -21,6 +21,7 @@ public partial record CheckoutBillingAddressModel : BaseNopModel
     public bool ShipToSameAddress { get; set; }
     public bool ShipToSameAddressAllowed { get; set; }
     public bool AllowDifferentShippingAddressThenTheBilling { get; set; }
+    public bool RequestDifferentShippingAddressThenTheBilling { get; set; }
 
     /// <summary>
     /// Used on one-page checkout page

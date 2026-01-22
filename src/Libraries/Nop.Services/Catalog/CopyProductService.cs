@@ -684,6 +684,7 @@ public partial class CopyProductService : ICopyProductService
             ProductTypeId = product.ProductTypeId,
             ParentGroupedProductId = product.ParentGroupedProductId,
             VisibleIndividually = product.VisibleIndividually,
+            ViewableIndividually = product.ViewableIndividually,
             Name = newName,
             ShortDescription = product.ShortDescription,
             FullDescription = product.FullDescription,

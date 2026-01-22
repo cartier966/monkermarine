@@ -352,7 +352,7 @@ public partial class CustomerController : BaseAdminController
             customer.CreatedOnUtc = DateTime.UtcNow;
             customer.LastActivityDateUtc = DateTime.UtcNow;
             customer.RegisteredInStoreId = currentStore.Id;
-
+            customer.CanShipToDifferentAddressThenBilling = model.CanShipToDifferentAddressThenBilling;
             //form fields
             if (_dateTimeSettings.AllowCustomersToSetTimeZone)
                 customer.TimeZoneId = model.TimeZoneId;
@@ -515,6 +515,7 @@ public partial class CustomerController : BaseAdminController
                 customer.AdminComment = model.AdminComment;
                 customer.IsTaxExempt = model.IsTaxExempt;
                 customer.MustChangePassword = model.MustChangePassword;
+                customer.CanShipToDifferentAddressThenBilling = model.CanShipToDifferentAddressThenBilling;
 
                 //prevent deactivation of the last active administrator
                 if (!await _customerService.IsAdminAsync(customer) || model.Active || await SecondAdminAccountExistsAsync(customer))
