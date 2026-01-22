@@ -1,0 +1,238 @@
+﻿@model FoxNetSoft.Plugin.Feed.Manager.Models.FeedRecModel
+@using FoxNetSoft.Plugin.Feed.Manager.Models
+@using Microsoft.AspNetCore.Routing
+@using System
+<div class="cards-group">
+    @if (Model.Id > 0)
+    {
+        <div class="card card-default">
+            <div class="card-body">
+                <div class="card-body">
+                    @if (!String.IsNullOrWhiteSpace(Model.Documentation))
+                    {
+                        <p>
+                            @Html.Raw(Model.Documentation)
+                        </p>
+                    }
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="EncodingId" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-select asp-for="EncodingId" asp-items="Model.AvailableEncodings" />
+                            <span asp-validation-for="EncodingId"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="CategoryPathDelimiter" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="CategoryPathDelimiter" />
+                            <span asp-validation-for="CategoryPathDelimiter"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="DecimalDelimiterId" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-select asp-for="DecimalDelimiterId" asp-items="Model.AvailableDecimalDelimiters" />
+                            <span asp-validation-for="DecimalDelimiterId"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="PriceFormatId" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-select asp-for="PriceFormatId" asp-items="Model.AvailablePriceFormats" />
+                            <span asp-validation-for="PriceFormatId"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="DatetimeFormatId" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-select asp-for="DatetimeFormatId" asp-items="Model.AvailableDatetimeFormats" />
+                            <span asp-validation-for="DatetimeFormatId"></span>
+                        </div>
+                    </div>
+                </div>
+                @await Html.PartialAsync("Table", new DataTablesModel
+           {
+               Name = "feedattributes-grid",
+               UrlRead = new DataUrl("FeedAttributeList", "Feeds", new RouteValueDictionary { ["feedId"] = Model.Id }),
+               UrlDelete = new DataUrl("FeedAttributeDelete", "Feeds", new RouteValueDictionary { ["feedId"] = Model.Id }),
+               Paging = false,
+               ColumnCollection = new List<ColumnProperty>
+{
+      new ColumnProperty(nameof(FeedAttributeModel.Id))
+  {
+      Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.Id").Text,
+      Width = "40",
+      ClassName = NopColumnClassDefaults.CenterAll
+  },
+  new ColumnProperty(nameof(FeedAttributeModel.FeedCaption))
+  {
+      Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.FeedCaption").Text,
+       Width = "300",
+       ClassName = NopColumnClassDefaults.CenterAll
+  },
+  new ColumnProperty(nameof(FeedAttributeModel.FeedName))
+  {
+      Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.FeedName").Text,
+       Width = "200",
+       ClassName = NopColumnClassDefaults.CenterAll
+  },
+  new ColumnProperty(nameof(FeedAttributeModel.FieldNameCode))
+  {
+      Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.FieldNameCode").Text,
+       Width = "300",
+       ClassName = NopColumnClassDefaults.CenterAll,
+       Render = new RenderCustom("renderColumnFeedAttributeFieldNameCode")
+  },
+    new ColumnProperty(nameof(FeedAttributeModel.XPath))
+  {
+      Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.Info").Text,
+       Width = "500",
+       ClassName = NopColumnClassDefaults.CenterAll,
+       Render = new RenderCustom("renderColumnFeedAttributeXPath")
+  },
+  new ColumnProperty(nameof(FeedAttributeModel.Id))
+                {
+                    Title = T("Admin.Common.Edit").Text,
+                    ClassName = NopColumnClassDefaults.Button,
+                    Width = "100",
+                    Render = new RenderCustom("renderColumnFeedAttributeEdit")
+                },
+                           new ColumnProperty(nameof(FeedAttributeModel.Id))
+                           {
+                               Title = T("Admin.Common.Delete").Text,
+                               Width = "100",
+                               Render = new RenderButtonRemove(T("Admin.Common.Delete").Text),
+                               ClassName = NopColumnClassDefaults.Button
+                           }
+                       }
+           })
+
+            <script>
+                    function renderColumnFeedAttributeFieldNameCode(data, type, row, meta) {
+                        return '<span>' + row.FieldName + '</span>';
+                }
+                function renderColumnFeedAttributeBoleanValue(value) {
+                    if (value)
+                    {
+                        return '<i class="fa fa-check true-icon"></i>';
+                    }
+                    else
+                    {
+                        return '<i class="fa fa-close false-icon"></i>';
+                    }
+                }
+                function checkFeedAttributeIsEmpty(str) {
+                    return (!str || 0 === str.length);
+                }
+                function renderColumnFeedAttributeXPath(data, type, row, meta) {
+                    var divblock = '<div class="feed-attribute-info">';
+                    if (!checkFeedAttributeIsEmpty(row.XPath))
+                    {
+                        divblock = divblock +  '<div>@T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.XPath"): ' + row.XPath + '</div>';
+                    }
+                    if (!checkFeedAttributeIsEmpty(row.XAttributeName))
+                    {
+                        divblock = divblock + '<div>@T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.XAttributeName"): ' + row.XAttributeName + '</div>';
+                    }
+                    if (!checkFeedAttributeIsEmpty(row.XAttributeValue))
+                    {
+                        divblock = divblock + '<div>@T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.XAttributeValue"): ' + row.XAttributeValue + '</div>';
+                    }
+                    if (!checkFeedAttributeIsEmpty(row.Prefix))
+                    {
+                        divblock = divblock + '<div>@T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.Prefix"): ' + row.Prefix + '</div>';
+                    }
+                    if (!checkFeedAttributeIsEmpty(row.Suffix))
+                    {
+                        divblock = divblock + '<div>@T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.Suffix"): ' + row.Suffix + '</div>';
+                    }
+                    if (!checkFeedAttributeIsEmpty(row.DefaultValue))
+                    {
+                        divblock = divblock + '<div>@T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.DefaultValue"): ' + row.DefaultValue + '</div>';
+                    }
+                    if (row.CharsLimit > 0)
+                    {
+                        divblock = divblock + '<div>@T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.CharsLimit"): ' + row.CharsLimit + '</div>';
+                    }
+                    if (!checkFeedAttributeIsEmpty(row.ActionName) && row.ActionName!="none")
+                    {
+                        divblock = divblock + '<div>@T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.ActionName"): ' + row.ActionName + '</div>';
+                    }
+                    if (row.Required)
+                    {
+                        divblock = divblock + '<div>@T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.Required"): ' + renderColumnFeedAttributeBoleanValue(row.Required) + '</div>';
+                    }
+                    if (row.IgnoreNullOrEmpty)
+                    {
+                        divblock = divblock + '<div>@T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.IgnoreNullOrEmpty"): ' + renderColumnFeedAttributeBoleanValue(row.IgnoreNullOrEmpty) + '</div>';
+                    }
+                    if (row.UseCDATA)
+                    {
+                        divblock = divblock + '<div>@T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.UseCDATA"): ' + renderColumnFeedAttributeBoleanValue(row.UseCDATA) + '</div>';
+                    }
+                    if (row.AdvancedField)
+                    {
+                        divblock = divblock + '<div>@T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.AdvancedField"): ' + renderColumnFeedAttributeBoleanValue(row.AdvancedField) + '</div>';
+                    }
+                    divblock = divblock +  '</div>';
+                    return divblock;
+                }
+
+                function renderColumnFeedAttributeEdit(data, type, row, meta) {
+                    return '<button onclick=\"javascript:OpenWindow(\'@Url.Content("~/Admin/Feeds/FeedAttributeValuesEditPopup?feedId=")' + row.FeedId + '&feedAttributeId=' + row.Id + '&btnId=btnRefreshFeedAttribute&formId=feed-form\', 800, 800, true); return false;\" class="btn btn-default"><i class="fa fa-pencil"></i>@T("Admin.Common.Edit")</button>';
+                    }
+            </script>
+                <div class="panel-footer">
+                    <p>
+                        Pay attention!<br />
+                        Plugin stores settings of this template in the XML file in the subfolder 'FeedSchema'.<br />
+                        If you want to upgrade plugin you need to backup XML schemas from the folder 'FeedSchema' and restore back after upgrading.
+                    </p>
+                    <input type="submit" id="btnAddNewFeedAttribute" name="btnAddNewFeedAttribute"
+                           value="@T("Admin.Common.AddNew")"
+                           onclick="javascript:OpenWindow('@(Url.Action("FeedAttributeValuesEditPopup", "Feeds", new {feedAttributeId = 0, feedId = Model.Id, btnId = "btnRefreshFeedAttribute", formId = "feed-form" }))    ', 800, 800, true); return false;"
+                           class="btn btn-primary" />
+
+                    <a href="@Url.Action("DownloadSchema", new { feedId = Model.Id })" class="btn bg-green">
+                        <i class="fa fa-download"></i>
+                        @T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.DownloadSchema")
+                    </a>
+                    <button type="button" name="uploadfeedschema" class="btn bg-olive" data-toggle="modal" data-target="#uploadfeedschema-window">
+                        <i class="fa fa-upload"></i>
+                        @T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.UploadSchema")
+                    </button>
+
+                    <input type="submit" id="btnRefreshFeedAttribute" name="btnRefreshFeedAttribute" style="display: none" />
+                    <script>
+                        $(document).ready(function () {
+                            $('#btnRefreshFeedAttribute').click(function () {
+                                //refresh grid
+                                updateTable('#feedattributes-grid');
+                                //return false to don't reload a page
+                                return false;
+                            });
+                        });
+                    </script>
+                </div>
+            </div>
+        </div>
+    }
+else
+{
+<div class="card card-default">
+    <div class="card-body">
+        @T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.SaveBeforeEdit")
+    </div>
+</div>
+}
+</div>

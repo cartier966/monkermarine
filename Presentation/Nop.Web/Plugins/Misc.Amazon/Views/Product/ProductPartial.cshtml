@@ -1,0 +1,93 @@
+﻿@model ProductModel
+@using Nop4you.Plugin.Misc.Amazon.Models;
+
+    <div class="amazon-message-box">
+        <div>
+            <div class="message-box message-box-error" style="display:none">
+
+            </div>
+            <div class="message-box message-box-success" style="display:none">
+            </div>
+        </div>
+    </div>
+    <div id="AmazonProduct-form">
+
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(model => model.productId)
+
+        <div>
+
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="FeedSubmissionId" />
+                </div>
+                <div class="col-md-9">
+                    @Html.TextBoxFor(model => model.FeedSubmissionId, new { @readonly = "readonly", @data_bind = "value: feedId" })
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="ASIN" />
+                </div>
+                <div class="col-md-9">
+                    @Html.TextBoxFor(model => model.ASIN, new { @data_bind = "value: asin" })
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="Brand" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="Brand" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="AmazonName" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="AmazonName" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="AmazonDescription" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="AmazonDescription" asp-template="RichEditor" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="BulletPoint" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="BulletPoint" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="AmazonPrice" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="AmazonPrice" />
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-9 col-md-offset-3">
+                    <input type="button" class="k-button" title="@T("Admin.Amazon.Product.Saveproduct")" value="@T("Admin.Amazon.Product.Saveproduct")" onclick="Amazon.SaveProduct()" />
+                    <input type="button" class="k-button" title="@T("Admin.Amazon.Product.SendProduct")" value="@T("Admin.Amazon.Product.SendProduct")" onclick="Amazon.SendProduct()" />
+                    <input type="button" class="k-button" title="@T("Admin.Amazon.Product.CheckStatus")" value="@T("Admin.Amazon.Product.CheckStatus")" onclick="Amazon.CheckStatusProduct()" data-bind="visible:fieldsEnabled" />
+                    <input type="button" class="k-button" title="@T("Admin.Amazon.Product.UpdatePriceProduct")" value="@T("Admin.Amazon.Product.UpdatePriceProduct")" onclick="Amazon.UpdatePriceProduct()" data-bind="visible:fieldsEnabled" />
+                    <input type="button" class="k-button" title="@T("Admin.Amazon.Product.UpdateStockProduct")" value="@T("Admin.Amazon.Product.UpdateStockProduct")" onclick="Amazon.UpdateStockProduct()" data-bind="visible:fieldsEnabled" />
+                    <input type="button" class="k-button" title="@T("Admin.Amazon.Product.UpdatePictureProduct")" value="@T("Admin.Amazon.Product.UpdatePictureProduct")" onclick="Amazon.UpdatePictureProduct()" data-bind="visible:fieldsEnabled" />
+                </div>
+            </div>
+        </div>
+
+        <div class="panel-body" id="amazon-attributes" data-bind="invisible: asin">
+            @Html.Partial("~/Plugins/Misc.Amazon/Views/Product/_ProductAttributes.cshtml", Model.FormFields)
+        </div>
+    </div>
+

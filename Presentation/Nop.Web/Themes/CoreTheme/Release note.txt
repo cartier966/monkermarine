@@ -1,3 +1,76 @@
+Release Date: October 5, 2021
+nopAccelerate Themes version: 2.5.1
+
+Bug Fixes
+
+Fixed issue. Remove Product grid and list view class from item-box div.
+Fixed issue. Add Product grid and list view class as a parent div.
+Fixed issue. Made changes into css file for Product grid and list class on catalog and search pages.
+
+==========================================
+
+Release Date: March 30, 2021
+nopAccelerate Themes version: 2.5.0
+
+Added Feature
+
+Support for nopCommerce 4.4 added
+
+==========================================
+
+Release Date: August 05, 2020
+nopAccelerate Themes version: 2.4.0
+
+Added Feature
+
+Added support for RTL
+
+Bug Fixes
+
+Estimation shipping popup design fixing
+
+==========================================
+
+Release Date: June 24, 2020
+nopAccelerate Themes version: 2.3.0
+
+Added Feature
+
+Support for nopCommerce 4.3 added
+
+Bug Fixes
+
+Fixed issue. Product Box Image display centrally when upload any size of images.
+
+==========================================
+
+Release Date: July 13, 2019
+nopAccelerate Themes version: 2.2.0
+
+Added Feature
+
+Support for nopCommerce 4.2 added
+
+==========================================
+
+Release Date: August 16, 2018
+nopAccelerate Themes version: 2.1.0
+
+Added Feature
+
+Support for nopCommerce 4.1 added
+
+==========================================
+
+Release Date: November 17, 2017
+nopAccelerate Themes version: 2.0.0
+
+Added Feature
+
+Support for nopCommerce 4.0 added
+
+==========================================
+
 Release Date: October 06, 2017
 nopAccelerate Themes version: 1.2.1
 

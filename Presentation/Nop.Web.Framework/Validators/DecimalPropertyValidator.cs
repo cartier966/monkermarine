@@ -1,26 +1,37 @@
-﻿using FluentValidation.Validators;
-using Nop.Services.Catalog;
+﻿using System;
+using FluentValidation.Validators;
 
 namespace Nop.Web.Framework.Validators
 {
+    /// <summary>
+    /// Decimal validator
+    /// </summary>
     public class DecimalPropertyValidator : PropertyValidator
     {
         private readonly decimal _maxValue;
 
-        protected override bool IsValid(PropertyValidatorContext context)
+        /// <summary>
+        /// Ctor
+        /// </summary>
+        /// <param name="maxValue">Maximum value</param>
+        public DecimalPropertyValidator(decimal maxValue)
         {
-            decimal value;
-            if (decimal.TryParse(context.PropertyValue.ToString(), out value))
-            {
-                return RoundingHelper.RoundPrice(value) < _maxValue;
-            }
-            return false;
+            _maxValue = maxValue;
         }
 
-        public DecimalPropertyValidator(decimal maxValue) :
-            base("Decimal value is out of range")
+        protected override string GetDefaultMessageTemplate() => "Decimal value is out of range";
+
+        /// <summary>
+        /// Is valid?
+        /// </summary>
+        /// <param name="context">Validation context</param>
+        /// <returns>Result</returns>
+        protected override bool IsValid(PropertyValidatorContext context)
         {
-            this._maxValue = maxValue;
+            if (decimal.TryParse(context.PropertyValue.ToString(), out decimal value))
+                return Math.Round(value, 3) < _maxValue;
+
+            return false;
         }
     }
 }

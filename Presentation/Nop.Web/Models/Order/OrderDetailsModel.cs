@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
-using Nop.Web.Framework.Mvc;
+using Nop.Web.Framework.Models;
 using Nop.Web.Models.Common;
 
 namespace Nop.Web.Models.Order
 {
-    public partial class OrderDetailsModel : BaseNopEntityModel
+    public partial record OrderDetailsModel : BaseNopEntityModel
     {
         public OrderDetailsModel()
         {
@@ -36,7 +36,7 @@ namespace Nop.Web.Models.Order
         public bool IsReturnRequestAllowed { get; set; }
         
         public bool IsShippable { get; set; }
-        public bool PickUpInStore { get; set; }
+        public bool PickupInStore { get; set; }
         public AddressModel PickupAddress { get; set; }
         public string ShippingStatus { get; set; }
         public AddressModel ShippingAddress { get; set; }
@@ -77,9 +77,12 @@ namespace Nop.Web.Models.Order
         
         public IList<OrderNote> OrderNotes { get; set; }
 
-		#region Nested Classes
+        public bool ShowVendorName { get; set; }
+        
 
-        public partial class OrderItemModel : BaseNopEntityModel
+        #region Nested Classes
+
+        public partial record OrderItemModel : BaseNopEntityModel
         {
             public Guid OrderItemGuid { get; set; }
             public string Sku { get; set; }
@@ -92,36 +95,39 @@ namespace Nop.Web.Models.Order
             public string AttributeInfo { get; set; }
             public string RentalInfo { get; set; }
 
+            public string VendorName { get; set; }
+
             //downloadable product properties
             public int DownloadId { get; set; }
             public int LicenseId { get; set; }
         }
 
-        public partial class TaxRate : BaseNopModel
+        public partial record TaxRate : BaseNopModel
         {
             public string Rate { get; set; }
             public string Value { get; set; }
         }
 
-        public partial class GiftCard : BaseNopModel
+        public partial record GiftCard : BaseNopModel
         {
             public string CouponCode { get; set; }
             public string Amount { get; set; }
         }
 
-        public partial class OrderNote : BaseNopEntityModel
+        public partial record OrderNote : BaseNopEntityModel
         {
             public bool HasDownload { get; set; }
             public string Note { get; set; }
             public DateTime CreatedOn { get; set; }
         }
 
-        public partial class ShipmentBriefModel : BaseNopEntityModel
+        public partial record ShipmentBriefModel : BaseNopEntityModel
         {
             public string TrackingNumber { get; set; }
             public DateTime? ShippedDate { get; set; }
             public DateTime? DeliveryDate { get; set; }
         }
+
 		#endregion
     }
 }

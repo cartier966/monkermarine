@@ -1,30 +1,68 @@
-using System;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
-using Nop.Core.Plugins;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Routing;
+using Nop.Core;
 using Nop.Services.Configuration;
+using Nop.Services.Customers;
 using Nop.Services.Discounts;
 using Nop.Services.Localization;
+using Nop.Services.Plugins;
 
 namespace Nop.Plugin.DiscountRules.CustomerRoles
 {
     public partial class CustomerRoleDiscountRequirementRule : BasePlugin, IDiscountRequirementRule
     {
-        private readonly ISettingService _settingService;
+        #region Fields
 
-        public CustomerRoleDiscountRequirementRule(ISettingService settingService)
+        private readonly IActionContextAccessor _actionContextAccessor;
+        private readonly ICustomerService _customerService;
+        private readonly IDiscountService _discountService;
+        private readonly ILocalizationService _localizationService;
+        private readonly ISettingService _settingService;
+        private readonly IUrlHelperFactory _urlHelperFactory;
+        private readonly IWebHelper _webHelper;
+
+        #endregion
+
+        #region Ctor
+
+        public CustomerRoleDiscountRequirementRule(IActionContextAccessor actionContextAccessor,
+            IDiscountService discountService,
+            ICustomerService customerService,
+            ILocalizationService localizationService,
+            ISettingService settingService,
+            IUrlHelperFactory urlHelperFactory,
+            IWebHelper webHelper)
         {
-            this._settingService = settingService;
+            _actionContextAccessor = actionContextAccessor;
+            _customerService = customerService;
+            _discountService = discountService;
+            _localizationService = localizationService;
+            _settingService = settingService;
+            _urlHelperFactory = urlHelperFactory;
+            _webHelper = webHelper;
         }
+
+        #endregion
+
+        #region Methods
 
         /// <summary>
         /// Check discount requirement
         /// </summary>
         /// <param name="request">Object that contains all information required to check the requirement (Current customer, discount, etc)</param>
-        /// <returns>Result</returns>
-        public DiscountRequirementValidationResult CheckRequirement(DiscountRequirementValidationRequest request)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the result
+        /// </returns>
+        public async Task<DiscountRequirementValidationResult> CheckRequirementAsync(DiscountRequirementValidationRequest request)
         {
             if (request == null)
-                throw new ArgumentNullException("request");
+                throw new ArgumentNullException(nameof(request));
 
             //invalid by default
             var result = new DiscountRequirementValidationResult();
@@ -32,17 +70,13 @@ namespace Nop.Plugin.DiscountRules.CustomerRoles
             if (request.Customer == null)
                 return result;
 
-            var restrictedToCustomerRoleId = _settingService.GetSettingByKey<int>(string.Format("DiscountRequirement.MustBeAssignedToCustomerRole-{0}", request.DiscountRequirementId));
-            if (restrictedToCustomerRoleId == 0)
+            //try to get saved restricted customer role identifier
+            var restrictedRoleId = await _settingService.GetSettingByKeyAsync<int>(string.Format(DiscountRequirementDefaults.SettingsKey, request.DiscountRequirementId));
+            if (restrictedRoleId == 0)
                 return result;
 
-            foreach (var customerRole in request.Customer.CustomerRoles.Where(cr => cr.Active).ToList())
-                if (restrictedToCustomerRoleId == customerRole.Id)
-                {
-                    //valid
-                    result.IsValid = true;
-                    return result;
-                }
+            //result is valid if the customer belongs to the restricted role
+            result.IsValid = (await _customerService.GetCustomerRolesAsync(request.Customer)).Any(role => role.Id == restrictedRoleId);
 
             return result;
         }
@@ -55,27 +89,51 @@ namespace Nop.Plugin.DiscountRules.CustomerRoles
         /// <returns>URL</returns>
         public string GetConfigurationUrl(int discountId, int? discountRequirementId)
         {
-            //configured in RouteProvider.cs
-            string result = "Plugins/DiscountRulesCustomerRoles/Configure/?discountId=" + discountId;
-            if (discountRequirementId.HasValue)
-                result += string.Format("&discountRequirementId={0}", discountRequirementId.Value);
-            return result;
+            var urlHelper = _urlHelperFactory.GetUrlHelper(_actionContextAccessor.ActionContext);
+
+            return urlHelper.Action("Configure", "DiscountRulesCustomerRoles",
+                new { discountId = discountId, discountRequirementId = discountRequirementId }, _webHelper.GetCurrentRequestProtocol());
         }
 
-        public override void Install()
+        /// <summary>
+        /// Install the plugin
+        /// </summary>
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public override async Task InstallAsync()
         {
             //locales
-            this.AddOrUpdatePluginLocaleResource("Plugins.DiscountRules.CustomerRoles.Fields.CustomerRole", "Required customer role");
-            this.AddOrUpdatePluginLocaleResource("Plugins.DiscountRules.CustomerRoles.Fields.CustomerRole.Hint", "Discount will be applied if customer is in the selected customer role.");
-            base.Install();
+            await _localizationService.AddLocaleResourceAsync(new Dictionary<string, string>
+            {
+                ["Plugins.DiscountRules.CustomerRoles.Fields.CustomerRole"] = "Required customer role",
+                ["Plugins.DiscountRules.CustomerRoles.Fields.CustomerRole.Hint"] = "Discount will be applied if customer is in the selected customer role.",
+                ["Plugins.DiscountRules.CustomerRoles.Fields.CustomerRole.Select"] = "Select customer role",
+                ["Plugins.DiscountRules.CustomerRoles.Fields.CustomerRoleId.Required"] = "Customer role is required",
+                ["Plugins.DiscountRules.CustomerRoles.Fields.DiscountId.Required"] = "Discount is required"
+            });
+
+            await base.InstallAsync();
         }
 
-        public override void Uninstall()
+        /// <summary>
+        /// Uninstall the plugin
+        /// </summary>
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public override async Task UninstallAsync()
         {
+            //discount requirements
+            var discountRequirements = (await _discountService.GetAllDiscountRequirementsAsync())
+                .Where(discountRequirement => discountRequirement.DiscountRequirementRuleSystemName == DiscountRequirementDefaults.SystemName);
+            foreach (var discountRequirement in discountRequirements)
+            {
+                await _discountService.DeleteDiscountRequirementAsync(discountRequirement, false);
+            }
+
             //locales
-            this.DeletePluginLocaleResource("Plugins.DiscountRules.CustomerRoles.Fields.CustomerRole");
-            this.DeletePluginLocaleResource("Plugins.DiscountRules.CustomerRoles.Fields.CustomerRole.Hint");
-            base.Uninstall();
+            await _localizationService.DeleteLocaleResourcesAsync("Plugins.DiscountRules.CustomerRoles");
+
+            await base.UninstallAsync();
         }
+
+        #endregion
     }
 }

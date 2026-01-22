@@ -1,0 +1,663 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ArrayOfFeedAttribute xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <FeedAttribute>
+    <Id>1</Id>
+    <FeedCaption>Product Name</FeedCaption>
+    <FeedName>title</FeedName>
+    <FieldNameCode>name</FieldNameCode>
+    <ConvertValues />
+    <CharsLimit>150</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>2</Id>
+    <FeedCaption>Description</FeedCaption>
+    <FeedName>description</FeedName>
+    <FieldNameCode>fulldescription</FieldNameCode>
+    <CharsLimit>5000</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>2</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>3</Id>
+    <FeedCaption>Google product taxonomy</FeedCaption>
+    <FeedName>google_product_category</FeedName>
+    <FieldNameCode>taxonomy_category</FieldNameCode>
+    <CharsLimit>0</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <UseCDATA>true</UseCDATA>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>4</Id>
+    <FeedCaption>Category of the item</FeedCaption>
+    <FeedName>product_type</FeedName>
+    <FieldNameCode>categorybreadcrumb</FieldNameCode>
+    <CharsLimit>750</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <UseCDATA>true</UseCDATA>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>5</Id>
+    <FeedCaption>Product url</FeedCaption>
+    <FeedName>link</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode>url</FieldNameCode>
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit>2000</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>6</Id>
+    <FeedCaption>Picture</FeedCaption>
+    <FeedName>image_link</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode>picture</FieldNameCode>
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit>2000</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>7</Id>
+    <FeedCaption>Additional pictures</FeedCaption>
+    <FeedName>additional_image_link</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit>2000</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>8</Id>
+    <FeedCaption>Condition</FeedCaption>
+    <FeedName>condition</FeedName>
+    <Prefix />
+    <DefaultValue>new</DefaultValue>
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>9</Id>
+    <FeedCaption>Availability</FeedCaption>
+    <FeedName>availability</FeedName>
+    <FieldNameCode>stockstatus</FieldNameCode>
+    <ConvertValues>
+      <ConvertValue>
+        <Id>1</Id>
+        <OldValue>InStock</OldValue>
+        <NewValue>in stock</NewValue>
+      </ConvertValue>
+      <ConvertValue>
+        <Id>2</Id>
+        <OldValue>OutOfStock</OldValue>
+        <NewValue>out of stock</NewValue>
+      </ConvertValue>
+      <ConvertValue>
+        <Id>3</Id>
+        <OldValue>Preorder</OldValue>
+        <NewValue>preorder</NewValue>
+      </ConvertValue>
+    </ConvertValues>
+    <DefaultValue>in stock</DefaultValue>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>10</Id>
+    <FeedCaption>Price</FeedCaption>
+    <FeedName>price</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode>price</FieldNameCode>
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>11</Id>
+    <FeedCaption>Special price</FeedCaption>
+    <FeedName>sale_price</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode>specialprice</FieldNameCode>
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>12</Id>
+    <FeedCaption>Sale price effective date</FeedCaption>
+    <FeedName>sale_price_effective_date</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode>specialpriceperid</FieldNameCode>
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit>51</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>13</Id>
+    <FeedCaption>Brand</FeedCaption>
+    <FeedName>brand</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode>manufacturer</FieldNameCode>
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit>70</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>14</Id>
+    <FeedCaption>Global Trade Item Number (GTIN)</FeedCaption>
+    <FeedName>gtin</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode>gtin</FieldNameCode>
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit>50</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>15</Id>
+    <FeedCaption>Manufacturer Part Number (MPN)</FeedCaption>
+    <FeedName>mpn</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode>manufacturerpartnumber</FieldNameCode>
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit>70</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>16</Id>
+    <FeedCaption>identifier exists Submit custom goods</FeedCaption>
+    <FeedName>identifier_exists</FeedName>
+    <Prefix />
+    <DefaultValue>TRUE</DefaultValue>
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>17</Id>
+    <FeedCaption>Gender</FeedCaption>
+    <FeedName>gender</FeedName>
+    <Prefix />
+    <DefaultValue>unisex</DefaultValue>
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>18</Id>
+    <FeedCaption>Age</FeedCaption>
+    <FeedName>age_group</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>19</Id>
+    <FeedCaption>Color</FeedCaption>
+    <FeedName>color</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit>100</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>20</Id>
+    <FeedCaption>Size</FeedCaption>
+    <FeedName>size</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit>100</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>21</Id>
+    <FeedCaption>Size type</FeedCaption>
+    <FeedName>size_type</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>22</Id>
+    <FeedCaption>Size system</FeedCaption>
+    <FeedName>size_system</FeedName>
+    <FieldNameCode />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>23</Id>
+    <FeedCaption>Shipping weight</FeedCaption>
+    <FeedName>shipping_weight</FeedName>
+    <FieldNameCode />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>24</Id>
+    <FeedCaption>Shipping label</FeedCaption>
+    <FeedName>shipping_label</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit>100</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>25</Id>
+    <FeedCaption>Submit merchant-defined multipacks</FeedCaption>
+    <FeedName>multipack</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>26</Id>
+    <FeedCaption>Submit merchant-defined bundles</FeedCaption>
+    <FeedName>is_bundle</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>27</Id>
+    <FeedCaption>Adult</FeedCaption>
+    <FeedName>adult</FeedName>
+    <FieldNameCode />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>28</Id>
+    <FeedCaption>AdWords grouping</FeedCaption>
+    <FeedName>adwords_grouping</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>29</Id>
+    <FeedCaption>AdWords labels</FeedCaption>
+    <FeedName>adwords_labels</FeedName>
+    <FieldNameCode />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>30</Id>
+    <FeedCaption>AdWords redirect</FeedCaption>
+    <FeedName>adwords_redirect</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit>2000</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>31</Id>
+    <FeedCaption>Custom label for Shopping Campaigns 0</FeedCaption>
+    <FeedName>custom_label_0</FeedName>
+    <FieldNameCode />
+    <CharsLimit>100</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>32</Id>
+    <FeedCaption>Custom label for Shopping Campaigns 1</FeedCaption>
+    <FeedName>custom_label_1</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit>100</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>33</Id>
+    <FeedCaption>Custom label for Shopping Campaigns 2</FeedCaption>
+    <FeedName>custom_label_2</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit>100</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>34</Id>
+    <FeedCaption>Custom label for Shopping Campaigns 3</FeedCaption>
+    <FeedName>custom_label_3</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit>100</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>35</Id>
+    <FeedCaption>Custom label for Shopping Campaigns 4</FeedCaption>
+    <FeedName>custom_label_4</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit>100</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>36</Id>
+    <FeedCaption>Excluded destinations of your items</FeedCaption>
+    <FeedName>excluded_destination</FeedName>
+    <FieldNameCode></FieldNameCode>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>37</Id>
+    <FeedCaption>Unit pricing measure</FeedCaption>
+    <FeedName>unit_pricing_measure</FeedName>
+    <FieldNameCode />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>38</Id>
+    <FeedCaption>Unit pricing base measure (EU Countries and Switzerland Only)</FeedCaption>
+    <FeedName>unit_pricing_base_measure</FeedName>
+    <FieldNameCode />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>39</Id>
+    <FeedCaption>Energy efficiency class (EU Countries and Switzerland Only)</FeedCaption>
+    <FeedName>energy_efficiency_class</FeedName>
+    <FieldNameCode />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <AdvancedField>true</AdvancedField>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>40</Id>
+    <FeedCaption>Merchant Promotions Attribute</FeedCaption>
+    <FeedName>promotion_id</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>41</Id>
+    <FeedCaption>Availability Daten</FeedCaption>
+    <FeedName>availability_date</FeedName>
+    <Prefix />
+    <DefaultValue />
+    <FieldNameCode />
+    <Suffix />
+    <ConvertValues />
+    <CharsLimit />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>42</Id>
+    <FeedCaption>ID</FeedCaption>
+    <FeedName>id</FeedName>
+    <FieldNameCode>id</FieldNameCode>
+    <ConvertValues />
+    <Required>true</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>43</Id>
+    <FeedCaption>expiration_date</FeedCaption>
+    <FeedName>expiration_date</FeedName>
+    <FieldNameCode></FieldNameCode>
+    <ConvertValues />
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>50</Id>
+    <FeedCaption>Shipping Price</FeedCaption>
+    <FeedName>shipping_price</FeedName>
+    <FieldNameCode></FieldNameCode>
+    <DefaultValue></DefaultValue>
+    <CharsLimit>100</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>51</Id>
+    <FeedCaption>item_group_id</FeedCaption>
+    <FeedName>item_group_id</FeedName>
+    <FieldNameCode>parentgroupedproductid</FieldNameCode>
+    <CharsLimit></CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>52</Id>
+    <FeedCaption>quantity</FeedCaption>
+    <FeedName>quantity</FeedName>
+    <DefaultValue></DefaultValue>
+    <FieldNameCode>stockquantity</FieldNameCode>
+    <ConvertValues />
+    <CharsLimit></CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>true</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+	<FeedAttribute>
+		<Id>60</Id>
+		<FeedCaption>link_template</FeedCaption>
+		<FeedName>link_template</FeedName>
+		<FieldNameCode />
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+		<AdvancedField>true</AdvancedField>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>61</Id>
+		<FeedCaption>pickup_link_template</FeedCaption>
+		<FeedName>pickup_link_template</FeedName>
+		<FieldNameCode />
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+		<AdvancedField>true</AdvancedField>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>62</Id>
+		<FeedCaption>shipping_country</FeedCaption>
+		<FeedName>shipping_country</FeedName>
+		<FieldNameCode />
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>true</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+		<AdvancedField>true</AdvancedField>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>63</Id>
+		<FeedCaption>shipping_region</FeedCaption>
+		<FeedName>shipping_region</FeedName>
+		<FieldNameCode />
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>true</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+		<AdvancedField>true</AdvancedField>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>64</Id>
+		<FeedCaption>shipping_service</FeedCaption>
+		<FeedName>shipping_service</FeedName>
+		<FieldNameCode />
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>true</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+		<AdvancedField>true</AdvancedField>
+	</FeedAttribute>
+</ArrayOfFeedAttribute>

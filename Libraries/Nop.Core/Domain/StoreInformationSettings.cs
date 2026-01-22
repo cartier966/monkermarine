@@ -2,11 +2,14 @@
 
 namespace Nop.Core.Domain
 {
+    /// <summary>
+    /// Store information settings
+    /// </summary>
     public class StoreInformationSettings : ISettings
     {
         /// <summary>
         /// Gets or sets a value indicating whether "powered by nopCommerce" text should be displayed.
-        /// Please find more info at http://www.nopcommerce.com/copyrightremoval.aspx
+        /// Please find more info at https://www.nopcommerce.com/nopcommerce-copyright-removal-key
         /// </summary>
         public bool HidePoweredByNopCommerce { get; set; }
 
@@ -31,16 +34,6 @@ namespace Nop.Core.Domain
         public bool AllowCustomerToSelectTheme { get; set; }
 
         /// <summary>
-        /// Gets or sets a value indicating whether mini profiler should be displayed in public store (used for debugging)
-        /// </summary>
-        public bool DisplayMiniProfilerInPublicStore { get; set; }
-
-        /// <summary>
-        /// Gets or sets a value indicating whether mini profiler should be displayed only for users with access to the admin area
-        /// </summary>
-        public bool DisplayMiniProfilerForAdminOnly { get; set; }
-
-        /// <summary>
         /// Gets or sets a value indicating whether we should display warnings about the new EU cookie law
         /// </summary>
         public bool DisplayEuCookieLawWarning { get; set; }
@@ -59,10 +52,5 @@ namespace Nop.Core.Domain
         /// Gets or sets a value of YouTube channel URL of the site
         /// </summary>
         public string YoutubeLink { get; set; }
-
-        /// <summary>
-        /// Gets or sets a value of Google+ page URL of the site
-        /// </summary>
-        public string GooglePlusLink { get; set; }
     }
 }

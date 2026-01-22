@@ -1,16 +1,19 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.ServiceModel.Syndication;
-using System.Web.Mvc;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Nop.Core;
-using Nop.Core.Caching;
 using Nop.Core.Domain.Catalog;
-using Nop.Core.Domain.Customers;
 using Nop.Core.Domain.Localization;
 using Nop.Core.Domain.Orders;
+using Nop.Core.Domain.Security;
+using Nop.Core.Domain.Shipping;
+using Nop.Core.Events;
+using Nop.Core.Rss;
 using Nop.Services.Catalog;
-using Nop.Services.Events;
+using Nop.Services.Customers;
 using Nop.Services.Localization;
 using Nop.Services.Logging;
 using Nop.Services.Messages;
@@ -21,237 +24,142 @@ using Nop.Services.Stores;
 using Nop.Web.Factories;
 using Nop.Web.Framework;
 using Nop.Web.Framework.Controllers;
-using Nop.Web.Framework.Security;
-using Nop.Web.Framework.Security.Captcha;
-using Nop.Web.Infrastructure.Cache;
-using Nop.Web.Models.Catalog;
 using Nop.Web.Framework.Mvc;
-using Nop.Admin.Models.Catalog;
-using Nop.Admin.Extensions;
+using Nop.Web.Framework.Mvc.Filters;
+using Nop.Web.Models.Catalog;
+
 namespace Nop.Web.Controllers
 {
-
-
-    public class tempprodatt
-    {
-        public int productid { get; set; }
-        public int attributetypeid { get; set; }
-        public int specattributeid { get; set; }
-        public int attributeid { get; set; }
-        public int specificationattributeoptionid { get; set; }
-        public string newvalue { get; set; }
-    }
-    public class tempprodim
-    {
-        public int productid { get; set; }
-        public decimal height { get; set; }
-        public decimal length { get; set; }
-        public decimal width { get; set; }
-    }
+    [AutoValidateAntiforgeryToken]
     public partial class ProductController : BasePublicController
     {
         #region Fields
 
+        private readonly CaptchaSettings _captchaSettings;
+        private readonly CatalogSettings _catalogSettings;
+        private readonly IAclService _aclService;
+        private readonly ICompareProductsService _compareProductsService;
+        private readonly ICustomerActivityService _customerActivityService;
+        private readonly ICustomerService _customerService;
+        private readonly IEventPublisher _eventPublisher;
+        private readonly ILocalizationService _localizationService;
+        private readonly IOrderService _orderService;
+        private readonly IPermissionService _permissionService;
+        private readonly IProductAttributeParser _productAttributeParser;
         private readonly IProductModelFactory _productModelFactory;
         private readonly IProductService _productService;
-        private readonly IWorkContext _workContext;
-        private readonly IStoreContext _storeContext;
-        private readonly ILocalizationService _localizationService;
-        private readonly IWebHelper _webHelper;
         private readonly IRecentlyViewedProductsService _recentlyViewedProductsService;
-        private readonly ICompareProductsService _compareProductsService;
-        private readonly IWorkflowMessageService _workflowMessageService;
-        private readonly IOrderReportService _orderReportService;
-        private readonly IOrderService _orderService;
-        private readonly IAclService _aclService;
+        private readonly IReviewTypeService _reviewTypeService;
+        private readonly IShoppingCartModelFactory _shoppingCartModelFactory;
+        private readonly IShoppingCartService _shoppingCartService;
+        private readonly IStoreContext _storeContext;
         private readonly IStoreMappingService _storeMappingService;
-        private readonly IPermissionService _permissionService;
-        private readonly ICustomerActivityService _customerActivityService;
-        private readonly IEventPublisher _eventPublisher;
-        private readonly CatalogSettings _catalogSettings;
-        private readonly ShoppingCartSettings _shoppingCartSettings;
+        private readonly IUrlRecordService _urlRecordService;
+        private readonly IWebHelper _webHelper;
+        private readonly IWorkContext _workContext;
+        private readonly IWorkflowMessageService _workflowMessageService;
         private readonly LocalizationSettings _localizationSettings;
-        private readonly CaptchaSettings _captchaSettings;
-        private readonly ICacheManager _cacheManager;
-        private readonly ISpecificationAttributeService _specificationAttributeService;
+        private readonly ShoppingCartSettings _shoppingCartSettings;
+        private readonly ShippingSettings _shippingSettings;
 
         #endregion
 
-        #region Constructors
+        #region Ctor
 
-        public ProductController(IProductModelFactory productModelFactory,
-            IProductService productService,
-            IWorkContext workContext,
-            IStoreContext storeContext,
-            ILocalizationService localizationService,
-            IWebHelper webHelper,
-            IRecentlyViewedProductsService recentlyViewedProductsService,
-            ICompareProductsService compareProductsService,
-            IWorkflowMessageService workflowMessageService,
-            IOrderReportService orderReportService,
-            IOrderService orderService,
-            IAclService aclService,
-            IStoreMappingService storeMappingService,
-            IPermissionService permissionService,
-            ICustomerActivityService customerActivityService,
-            IEventPublisher eventPublisher,
+        public ProductController(CaptchaSettings captchaSettings,
             CatalogSettings catalogSettings,
-            ShoppingCartSettings shoppingCartSettings,
+            IAclService aclService,
+            ICompareProductsService compareProductsService,
+            ICustomerActivityService customerActivityService,
+            ICustomerService customerService,
+            IEventPublisher eventPublisher,
+            ILocalizationService localizationService,
+            IOrderService orderService,
+            IPermissionService permissionService,
+            IProductAttributeParser productAttributeParser,
+            IProductModelFactory productModelFactory,
+            IProductService productService,
+            IRecentlyViewedProductsService recentlyViewedProductsService,
+            IReviewTypeService reviewTypeService,
+            IShoppingCartModelFactory shoppingCartModelFactory,
+            IShoppingCartService shoppingCartService,
+            IStoreContext storeContext,
+            IStoreMappingService storeMappingService,
+            IUrlRecordService urlRecordService,
+            IWebHelper webHelper,
+            IWorkContext workContext,
+            IWorkflowMessageService workflowMessageService,
             LocalizationSettings localizationSettings,
-            CaptchaSettings captchaSettings,
-            ICacheManager cacheManager,
-            ISpecificationAttributeService specificationAttributeService)
+            ShoppingCartSettings shoppingCartSettings,
+            ShippingSettings shippingSettings)
         {
-            this._productModelFactory = productModelFactory;
-            this._productService = productService;
-            this._workContext = workContext;
-            this._storeContext = storeContext;
-            this._localizationService = localizationService;
-            this._webHelper = webHelper;
-            this._recentlyViewedProductsService = recentlyViewedProductsService;
-            this._compareProductsService = compareProductsService;
-            this._workflowMessageService = workflowMessageService;
-            this._orderReportService = orderReportService;
-            this._orderService = orderService;
-            this._aclService = aclService;
-            this._storeMappingService = storeMappingService;
-            this._permissionService = permissionService;
-            this._customerActivityService = customerActivityService;
-            this._eventPublisher = eventPublisher;
-            this._catalogSettings = catalogSettings;
-            this._shoppingCartSettings = shoppingCartSettings;
-            this._localizationSettings = localizationSettings;
-            this._captchaSettings = captchaSettings;
-            this._cacheManager = cacheManager;
-            this._specificationAttributeService = specificationAttributeService;
+            _captchaSettings = captchaSettings;
+            _catalogSettings = catalogSettings;
+            _aclService = aclService;
+            _compareProductsService = compareProductsService;
+            _customerActivityService = customerActivityService;
+            _customerService = customerService;
+            _eventPublisher = eventPublisher;
+            _localizationService = localizationService;
+            _orderService = orderService;
+            _permissionService = permissionService;
+            _productAttributeParser = productAttributeParser;
+            _productModelFactory = productModelFactory;
+            _productService = productService;
+            _reviewTypeService = reviewTypeService;
+            _recentlyViewedProductsService = recentlyViewedProductsService;
+            _shoppingCartModelFactory = shoppingCartModelFactory;
+            _shoppingCartService = shoppingCartService;
+            _storeContext = storeContext;
+            _storeMappingService = storeMappingService;
+            _urlRecordService = urlRecordService;
+            _webHelper = webHelper;
+            _workContext = workContext;
+            _workflowMessageService = workflowMessageService;
+            _localizationSettings = localizationSettings;
+            _shoppingCartSettings = shoppingCartSettings;
+            _shippingSettings = shippingSettings;
         }
 
         #endregion
-        #region temp product editing methods
 
-        private void doUpdateAttribute(Product product, tempprodatt data)
+        #region Utilities
+
+        /// <returns>A task that represents the asynchronous operation</returns>
+        protected virtual async Task ValidateProductReviewAvailabilityAsync(Product product)
         {
-            var specs = product.ProductSpecificationAttributes;
-            var spec = specs.Where(s => s.SpecificationAttributeOptionId == data.specificationattributeoptionid).FirstOrDefault();
-            if (spec != null && spec.Id != 0)
-            {
-                if (spec.AttributeTypeId == 10)
-                {
-                    spec.CustomValue = data.newvalue;
-                    _specificationAttributeService.UpdateProductSpecificationAttribute(spec);
-                }
-                else if (spec.AttributeTypeId == 0)
-                {
-                    var options = _specificationAttributeService.GetSpecificationAttributeOptionsBySpecificationAttribute(data.specattributeid);
-                    var option = options.Where(o => o.Name.ToLower() == data.newvalue.ToLower()).FirstOrDefault();
-                    if (option != null && option.Id != 0)
-                    {
-                        spec.SpecificationAttributeOptionId = option.Id;
-                        _specificationAttributeService.UpdateProductSpecificationAttribute(spec);
-                    }
-                    else
-                    {
-                        SpecificationAttributeOption neewoption = new SpecificationAttributeOption();
-                        neewoption.Name = data.newvalue;
-                        neewoption.SpecificationAttributeId = data.specattributeid;
-                        _specificationAttributeService.InsertSpecificationAttributeOption(neewoption);
-                        if (neewoption.Id != 0)
-                        {
-                            spec.SpecificationAttributeOptionId = neewoption.Id;
-                            _specificationAttributeService.UpdateProductSpecificationAttribute(spec);
-                        }
+            var customer = await _workContext.GetCurrentCustomerAsync();
+            if (await _customerService.IsGuestAsync(customer) && !_catalogSettings.AllowAnonymousUsersToReviewProduct)
+                ModelState.AddModelError(string.Empty, await _localizationService.GetResourceAsync("Reviews.OnlyRegisteredUsersCanWriteReviews"));
 
-                    }
-                }
-            }
+            if (!_catalogSettings.ProductReviewPossibleOnlyAfterPurchasing)
+                return;
 
+            var hasCompletedOrders = product.ProductType == ProductType.SimpleProduct
+                ? await HasCompletedOrdersAsync(product)
+                : await (await _productService.GetAssociatedProductsAsync(product.Id)).AnyAwaitAsync(HasCompletedOrdersAsync);
+
+            if (!hasCompletedOrders)
+                ModelState.AddModelError(string.Empty, await _localizationService.GetResourceAsync("Reviews.ProductReviewPossibleOnlyAfterPurchasing"));
         }
 
-         [HttpPost]
-        [ValidateInput(false)]
-        public virtual ActionResult EditProductDimensions(tempprodim data)
+        protected virtual async ValueTask<bool> HasCompletedOrdersAsync(Product product)
         {
-            var product = _productService.GetProductById(data.productid);
-            if (product == null)
-                return new NullJsonResult();
-            product.Width = data.width / 100;
-            product.Length = data.length / 100;
-            product.Height = data.height / 100 * (product.PackageQuantity == 0 ? 1 : product.PackageQuantity);
-            _productService.UpdateProduct(product);
-            var prods = _productService.GetAssociatedProducts(product.Id);
-            foreach (var prod in prods)
-            {
-                prod.Width = data.width / 100;
-                prod.Length = data.length / 100;
-                prod.Height = data.height / 100 * (prod.PackageQuantity == 0 ? 1 : prod.PackageQuantity); ;
-                _productService.UpdateProduct(prod);
-
-            }
-
-            return Json(new
-            {
-
-            });
+            var customer = await _workContext.GetCurrentCustomerAsync();
+            return (await _orderService.SearchOrdersAsync(customerId: customer.Id,
+                productId: product.Id,
+                osIds: new List<int> { (int)OrderStatus.Complete },
+                pageSize: 1)).Any();
         }
-
-        //handle product attribute selection event. this way we return new price, overridden gtin/sku/mpn
-        //currently we use this method on the product details pages
-        [HttpPost]
-        [ValidateInput(false)]
-        public virtual ActionResult EditProductAttribute(tempprodatt data)
-        {
-            var product = _productService.GetProductById(data.productid);
-            if (product == null)
-                return new NullJsonResult();
-            doUpdateAttribute(product, data);
-            var prods = _productService.GetAssociatedProducts(product.Id);
-            foreach(var prod in prods)
-            {
-                doUpdateAttribute(prod, data);
-            }
-           // foreach(var prod in product.a)
-                     //  var specificationAttribute = _specificationAttributeService.GetSpecificationAttributeById(data.specattributeid);
-          //  var specificationAttribute2 = _specificationAttributeService
-          //      .GetSpecificationAttributes().Where(a => a.Id == data.specattributeid).FirstOrDefault();
-        //    var specAtts = _specificationAttributeService.GetProductSpecificationAttributes(data.productid, 0, null, true);
-          //  var options = _specificationAttributeService.GetSpecificationAttributeOptionsBySpecificationAttribute(data.specattributeid);
-          //  var option = options.Where(o => o.Name.ToLower() == data.newvalue.ToLower()).FirstOrDefault();
-          //  if (option!= null && option.Id != 0)
-          //  {
-        //        spec.SpecificationAttributeOptionId = option.Id;
-        //          var sao = model.ToEntity();
-
-         //        _specificationAttributeService.UpdateProductSpecificationAttribute(spec);
-              //  UpdateOptionLocales(sao, model);
-
-
-           // }
-          //  else
-          //  {
-          //      SpecificationAttributeOption neewoption = new SpecificationAttributeOption();
-          //      neewoption.Name = data.newvalue;
-          //      neewoption.SpecificationAttributeId = spec.Id;
-          //  }
-            
-          //  var att = product.ProductSpecificationAttributes.Where(a => a.Id == data.attributeid).FirstOrDefault();
-
-
-           // _specificationAttributeService.UpdateSpecificationAttribute(att);
-            return Json(new
-            {
-               
-            });
-        }
-
-      
 
         #endregion
+
         #region Product details page
 
-        [NopHttpsRequirement(SslRequirement.No)]
-        public virtual ActionResult ProductDetails(int productId, int updatecartitemid = 0)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> ProductDetails(int productId, int updatecartitemid = 0)
         {
-            var product = _productService.GetProductById(productId);
+            var product = await _productService.GetProductByIdAsync(productId);
             if (product == null || product.Deleted)
                 return InvokeHttp404();
 
@@ -259,252 +167,216 @@ namespace Nop.Web.Controllers
                 //published?
                 (!product.Published && !_catalogSettings.AllowViewUnpublishedProductPage) ||
                 //ACL (access control list) 
-                !_aclService.Authorize(product) ||
+                !await _aclService.AuthorizeAsync(product) ||
                 //Store mapping
-                !_storeMappingService.Authorize(product) ||
+                !await _storeMappingService.AuthorizeAsync(product) ||
                 //availability dates
-                !product.IsAvailable();
+                !_productService.ProductIsAvailable(product);
             //Check whether the current user has a "Manage products" permission (usually a store owner)
             //We should allows him (her) to use "Preview" functionality
-            if (notAvailable && !_permissionService.Authorize(StandardPermissionProvider.ManageProducts))
+            var hasAdminAccess = await _permissionService.AuthorizeAsync(StandardPermissionProvider.AccessAdminPanel) && await _permissionService.AuthorizeAsync(StandardPermissionProvider.ManageProducts);
+            if (notAvailable && !hasAdminAccess)
                 return InvokeHttp404();
 
             //visible individually?
             if (!product.ViewableIndividually)
             {
                 //is this one an associated products?
-                var parentGroupedProduct = _productService.GetProductById(product.ParentGroupedProductId);
+                var parentGroupedProduct = await _productService.GetProductByIdAsync(product.ParentGroupedProductId);
                 if (parentGroupedProduct == null)
-                    return RedirectToRoute("HomePage");
+                    return RedirectToRoute("Homepage");
 
-                return RedirectToRoute("Product", new { SeName = parentGroupedProduct.GetSeName() });
+                return RedirectToRoutePermanent("Product", new { SeName = await _urlRecordService.GetSeNameAsync(parentGroupedProduct) });
             }
 
             //update existing shopping cart or wishlist  item?
             ShoppingCartItem updatecartitem = null;
             if (_shoppingCartSettings.AllowCartItemEditing && updatecartitemid > 0)
             {
-                var cart = _workContext.CurrentCustomer.ShoppingCartItems
-                    .LimitPerStore(_storeContext.CurrentStore.Id)
-                    .ToList();
+                var cart = await _shoppingCartService.GetShoppingCartAsync(await _workContext.GetCurrentCustomerAsync(), storeId: (await _storeContext.GetCurrentStoreAsync()).Id);
                 updatecartitem = cart.FirstOrDefault(x => x.Id == updatecartitemid);
                 //not found?
                 if (updatecartitem == null)
                 {
-                    return RedirectToRoute("Product", new { SeName = product.GetSeName() });
+                    return RedirectToRoute("Product", new { SeName = await _urlRecordService.GetSeNameAsync(product) });
                 }
                 //is it this product?
                 if (product.Id != updatecartitem.ProductId)
                 {
-                    return RedirectToRoute("Product", new { SeName = product.GetSeName() });
+                    return RedirectToRoute("Product", new { SeName = await _urlRecordService.GetSeNameAsync(product) });
                 }
             }
 
             //save as recently viewed
-            _recentlyViewedProductsService.AddProductToRecentlyViewedList(product.Id);
+            await _recentlyViewedProductsService.AddProductToRecentlyViewedListAsync(product.Id);
 
             //display "edit" (manage) link
-            if (_permissionService.Authorize(StandardPermissionProvider.AccessAdminPanel) &&
-                _permissionService.Authorize(StandardPermissionProvider.ManageProducts))
+            if (await _permissionService.AuthorizeAsync(StandardPermissionProvider.AccessAdminPanel) &&
+                await _permissionService.AuthorizeAsync(StandardPermissionProvider.ManageProducts))
             {
                 //a vendor should have access only to his products
-                if (_workContext.CurrentVendor == null || _workContext.CurrentVendor.Id == product.VendorId)
+                if (await _workContext.GetCurrentVendorAsync() == null || (await _workContext.GetCurrentVendorAsync()).Id == product.VendorId)
                 {
-                    DisplayEditLink(Url.Action("Edit", "Product", new { id = product.Id, area = "Admin" }));
+                    DisplayEditLink(Url.Action("Edit", "Product", new { id = product.Id, area = AreaNames.Admin }));
                 }
             }
 
             //activity log
-            _customerActivityService.InsertActivity("PublicStore.ViewProduct", _localizationService.GetResource("ActivityLog.PublicStore.ViewProduct"), product.Name);
+            await _customerActivityService.InsertActivityAsync("PublicStore.ViewProduct",
+                string.Format(await _localizationService.GetResourceAsync("ActivityLog.PublicStore.ViewProduct"), product.Name), product);
 
             //model
-            var model = _productModelFactory.PrepareProductDetailsModel(product, updatecartitem, false);
+            var model = await _productModelFactory.PrepareProductDetailsModelAsync(product, updatecartitem, false);
             //template
-            var productTemplateViewPath = _productModelFactory.PrepareProductTemplateViewPath(product);
+            var productTemplateViewPath = await _productModelFactory.PrepareProductTemplateViewPathAsync(product);
 
             return View(productTemplateViewPath, model);
         }
 
-        [ChildActionOnly]
-        public virtual ActionResult RelatedProducts(int productId, int? productThumbPictureSize)
+        [HttpPost]
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> EstimateShipping([FromQuery] ProductDetailsModel.ProductEstimateShippingModel model, IFormCollection form)
         {
-            //load and cache report
-            var productIds = _cacheManager.Get(string.Format(ModelCacheEventConsumer.PRODUCTS_RELATED_IDS_KEY, productId, _storeContext.CurrentStore.Id),
-                () =>
-                    _productService.GetRelatedProductsByProductId1(productId).Select(x => x.ProductId2).ToArray()
-                    );
+            if (model == null)
+                model = new ProductDetailsModel.ProductEstimateShippingModel();
 
-            //load products
-            var products = _productService.GetProductsByIds(productIds);
-            //ACL and store mapping
-            products = products.Where(p => _aclService.Authorize(p) && _storeMappingService.Authorize(p)).ToList();
-            //availability dates
-            products = products.Where(p => p.IsAvailable()).ToList();
+            var errors = new List<string>();
+            
+            if (!_shippingSettings.EstimateShippingCityNameEnabled && string.IsNullOrEmpty(model.ZipPostalCode))
+                errors.Add(await _localizationService.GetResourceAsync("Shipping.EstimateShipping.ZipPostalCode.Required"));
 
-            if (!products.Any())
-                return Content("");
+            if (_shippingSettings.EstimateShippingCityNameEnabled && string.IsNullOrEmpty(model.City))
+                errors.Add(await _localizationService.GetResourceAsync("Shipping.EstimateShipping.City.Required"));
 
-            var model = _productModelFactory.PrepareProductOverviewModels(products, true, true, productThumbPictureSize).ToList();
-            return PartialView(model);
+            if (model.CountryId == null || model.CountryId == 0)
+                errors.Add(await _localizationService.GetResourceAsync("Shipping.EstimateShipping.Country.Required"));
+
+            if (errors.Count > 0)
+                return Json(new
+                {
+                    Success = false,
+                    Errors = errors
+                });
+
+            var product = await _productService.GetProductByIdAsync(model.ProductId);
+            if (product == null || product.Deleted)
+            {
+                errors.Add(await _localizationService.GetResourceAsync("Shipping.EstimateShippingPopUp.Product.IsNotFound"));
+                return Json(new
+                {
+                    Success = false,
+                    Errors = errors
+                });
+            }
+
+            var wrappedProduct = new ShoppingCartItem()
+            {
+                StoreId = (await _storeContext.GetCurrentStoreAsync()).Id,
+                ShoppingCartTypeId = (int)ShoppingCartType.ShoppingCart,
+                CustomerId = (await _workContext.GetCurrentCustomerAsync()).Id,
+                ProductId = product.Id,
+                CreatedOnUtc = DateTime.UtcNow
+            };
+
+            var addToCartWarnings = new List<string>();
+            //customer entered price
+            wrappedProduct.CustomerEnteredPrice = await _productAttributeParser.ParseCustomerEnteredPriceAsync(product, form);
+
+            //entered quantity
+            wrappedProduct.Quantity = _productAttributeParser.ParseEnteredQuantity(product, form);
+
+            //product and gift card attributes
+            wrappedProduct.AttributesXml = await _productAttributeParser.ParseProductAttributesAsync(product, form, addToCartWarnings);
+
+            //rental attributes
+            _productAttributeParser.ParseRentalDates(product, form, out var rentalStartDate, out var rentalEndDate);
+            wrappedProduct.RentalStartDateUtc = rentalStartDate;
+            wrappedProduct.RentalEndDateUtc = rentalEndDate;
+
+            var result = await _shoppingCartModelFactory.PrepareEstimateShippingResultModelAsync(new[] { wrappedProduct }, model, false);
+
+            return Json(result);
         }
 
-        [ChildActionOnly]
-        public virtual ActionResult ProductsAlsoPurchased(int productId, int? productThumbPictureSize)
+        //ignore SEO friendly URLs checks
+        [CheckLanguageSeoCode(true)]
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> GetProductCombinations(int productId)
         {
-            if (!_catalogSettings.ProductsAlsoPurchasedEnabled)
-                return Content("");
+            var product = await _productService.GetProductByIdAsync(productId);
+            if (product == null)
+                return NotFound();
 
-            //load and cache report
-            var productIds = _cacheManager.Get(string.Format(ModelCacheEventConsumer.PRODUCTS_ALSO_PURCHASED_IDS_KEY, productId, _storeContext.CurrentStore.Id),
-                () =>
-                    _orderReportService
-                    .GetAlsoPurchasedProductsIds(_storeContext.CurrentStore.Id, productId, _catalogSettings.ProductsAlsoPurchasedNumber)
-                    );
-
-            //load products
-            var products = _productService.GetProductsByIds(productIds);
-            //ACL and store mapping
-            products = products.Where(p => _aclService.Authorize(p) && _storeMappingService.Authorize(p)).ToList();
-            //availability dates
-            products = products.Where(p => p.IsAvailable()).ToList();
-
-            if (!products.Any())
-                return Content("");
-
-            var model = _productModelFactory.PrepareProductOverviewModels(products, true, true, productThumbPictureSize).ToList();
-            return PartialView(model);
-        }
-
-        [ChildActionOnly]
-        public virtual ActionResult CrossSellProducts(int? productThumbPictureSize)
-        {
-            var cart = _workContext.CurrentCustomer.ShoppingCartItems
-                .Where(sci => sci.ShoppingCartType == ShoppingCartType.ShoppingCart)
-                .LimitPerStore(_storeContext.CurrentStore.Id)
-                .ToList();
-
-            var products = _productService.GetCrosssellProductsByShoppingCart(cart, _shoppingCartSettings.CrossSellsNumber);
-            //ACL and store mapping
-            products = products.Where(p => _aclService.Authorize(p) && _storeMappingService.Authorize(p)).ToList();
-            //availability dates
-            products = products.Where(p => p.IsAvailable()).ToList();
-
-            if (!products.Any())
-                return Content("");
-
-
-            //Cross-sell products are dispalyed on the shopping cart page.
-            //We know that the entire shopping cart page is not refresh
-            //even if "ShoppingCartSettings.DisplayCartAfterAddingProduct" setting  is enabled.
-            //That's why we force page refresh (redirect) in this case
-            var model = _productModelFactory.PrepareProductOverviewModels(products,
-                productThumbPictureSize: productThumbPictureSize, forceRedirectionAfterAddingToCart: true)
-                .ToList();
-
-            return PartialView(model);
+            var model = await _productModelFactory.PrepareProductCombinationModelsAsync(product);
+            return Ok(model);
         }
 
         #endregion
 
         #region Recently viewed products
 
-        [NopHttpsRequirement(SslRequirement.No)]
-        public virtual ActionResult RecentlyViewedProducts()
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> RecentlyViewedProducts()
         {
             if (!_catalogSettings.RecentlyViewedProductsEnabled)
                 return Content("");
 
-            var products = _recentlyViewedProductsService.GetRecentlyViewedProducts(_catalogSettings.RecentlyViewedProductsNumber);
+            var products = await _recentlyViewedProductsService.GetRecentlyViewedProductsAsync(_catalogSettings.RecentlyViewedProductsNumber);
 
             var model = new List<ProductOverviewModel>();
-            model.AddRange(_productModelFactory.PrepareProductOverviewModels(products));
+            model.AddRange(await _productModelFactory.PrepareProductOverviewModelsAsync(products));
 
             return View(model);
-        }
-
-        [ChildActionOnly]
-        public virtual ActionResult RecentlyViewedProductsBlock(int? productThumbPictureSize, bool? preparePriceModel)
-        {
-            if (!_catalogSettings.RecentlyViewedProductsEnabled)
-                return Content("");
-
-            var preparePictureModel = productThumbPictureSize.HasValue;
-            var products = _recentlyViewedProductsService.GetRecentlyViewedProducts(_catalogSettings.RecentlyViewedProductsNumber);
-
-            //ACL and store mapping
-            products = products.Where(p => _aclService.Authorize(p) && _storeMappingService.Authorize(p)).ToList();
-            //availability dates
-            products = products.Where(p => p.IsAvailable()).ToList();
-
-            if (!products.Any())
-                return Content("");
-
-            //prepare model
-            var model = new List<ProductOverviewModel>();
-            model.AddRange(_productModelFactory.PrepareProductOverviewModels(products,
-                preparePriceModel.GetValueOrDefault(),
-                preparePictureModel,
-                productThumbPictureSize));
-
-            return PartialView(model);
         }
 
         #endregion
 
         #region New (recently added) products page
 
-        [NopHttpsRequirement(SslRequirement.No)]
-        public virtual ActionResult NewProducts()
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> NewProducts()
         {
             if (!_catalogSettings.NewProductsEnabled)
                 return Content("");
 
-            var products = _productService.SearchProducts(
-                storeId: _storeContext.CurrentStore.Id,
-                visibleIndividuallyOnly: true,
-                markedAsNewOnly: true,
-                orderBy: ProductSortingEnum.CreatedOn,
-                pageSize: _catalogSettings.NewProductsNumber);
-
-            var model = new List<ProductOverviewModel>();
-            model.AddRange(_productModelFactory.PrepareProductOverviewModels(products));
+            var storeId = (await _storeContext.GetCurrentStoreAsync()).Id;
+            var products = await _productService.GetProductsMarkedAsNewAsync(storeId);
+            var model = (await _productModelFactory.PrepareProductOverviewModelsAsync(products)).ToList();
 
             return View(model);
         }
 
-        public virtual ActionResult NewProductsRss()
+        [CheckLanguageSeoCode(true)]
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> NewProductsRss()
         {
-            var feed = new SyndicationFeed(
-                                    string.Format("{0}: New products", _storeContext.CurrentStore.GetLocalized(x => x.Name)),
-                                    "Information about products",
-                                    new Uri(_webHelper.GetStoreLocation(false)),
-                                    string.Format("urn:store:{0}:newProducts", _storeContext.CurrentStore.Id),
-                                    DateTime.UtcNow);
+            var feed = new RssFeed(
+                $"{await _localizationService.GetLocalizedAsync(await _storeContext.GetCurrentStoreAsync(), x => x.Name)}: New products",
+                "Information about products",
+                new Uri(_webHelper.GetStoreLocation()),
+                DateTime.UtcNow);
 
             if (!_catalogSettings.NewProductsEnabled)
                 return new RssActionResult(feed, _webHelper.GetThisPageUrl(false));
 
-            var items = new List<SyndicationItem>();
+            var items = new List<RssItem>();
 
-            var products = _productService.SearchProducts(
-                storeId: _storeContext.CurrentStore.Id,
-                visibleIndividuallyOnly: true,
-                markedAsNewOnly: true,
-                orderBy: ProductSortingEnum.CreatedOn,
-                pageSize: _catalogSettings.NewProductsNumber);
+            var storeId = (await _storeContext.GetCurrentStoreAsync()).Id;
+            var products = await _productService.GetProductsMarkedAsNewAsync(storeId);
+
             foreach (var product in products)
             {
-                string productUrl = Url.RouteUrl("Product", new { SeName = product.GetSeName() }, _webHelper.IsCurrentConnectionSecured() ? "https" : "http");
-                string productName = product.GetLocalized(x => x.Name);
-                string productDescription = product.GetLocalized(x => x.ShortDescription);
-                var item = new SyndicationItem(productName, productDescription, new Uri(productUrl), String.Format("urn:store:{0}:newProducts:product:{1}", _storeContext.CurrentStore.Id, product.Id), product.CreatedOnUtc);
+                var productUrl = Url.RouteUrl("Product", new { SeName = await _urlRecordService.GetSeNameAsync(product) }, _webHelper.GetCurrentRequestProtocol());
+                var productName = await _localizationService.GetLocalizedAsync(product, x => x.Name);
+                var productDescription = await _localizationService.GetLocalizedAsync(product, x => x.ShortDescription);
+                var item = new RssItem(productName, productDescription, new Uri(productUrl), $"urn:store:{(await _storeContext.GetCurrentStoreAsync()).Id}:newProducts:product:{product.Id}", product.CreatedOnUtc);
                 items.Add(item);
                 //uncomment below if you want to add RSS enclosure for pictures
                 //var picture = _pictureService.GetPicturesByProductId(product.Id, 1).FirstOrDefault();
                 //if (picture != null)
                 //{
                 //    var imageUrl = _pictureService.GetPictureUrl(picture, _mediaSettings.ProductDetailsPictureSize);
-                //    item.ElementExtensions.Add(new XElement("enclosure", new XAttribute("type", "image/jpeg"), new XAttribute("url", imageUrl)).CreateReader());
+                //    item.ElementExtensions.Add(new XElement("enclosure", new XAttribute("type", "image/jpeg"), new XAttribute("url", imageUrl), new XAttribute("length", picture.PictureBinary.Length)));
                 //}
 
             }
@@ -514,116 +386,65 @@ namespace Nop.Web.Controllers
 
         #endregion
 
-        #region Home page bestsellers and products
-
-        [ChildActionOnly]
-        public virtual ActionResult HomepageBestSellers(int? productThumbPictureSize)
-        {
-            if (!_catalogSettings.ShowBestsellersOnHomepage || _catalogSettings.NumberOfBestsellersOnHomepage == 0)
-                return Content("");
-
-            //load and cache report
-            var report = _cacheManager.Get(string.Format(ModelCacheEventConsumer.HOMEPAGE_BESTSELLERS_IDS_KEY, _storeContext.CurrentStore.Id),
-                () => _orderReportService.BestSellersReport(
-                    storeId: _storeContext.CurrentStore.Id,
-                    pageSize: _catalogSettings.NumberOfBestsellersOnHomepage)
-                    .ToList());
-
-
-            //load products
-            var products = _productService.GetProductsByIds(report.Select(x => x.ProductId).ToArray());
-            //ACL and store mapping
-            products = products.Where(p => _aclService.Authorize(p) && _storeMappingService.Authorize(p)).ToList();
-            //availability dates
-            products = products.Where(p => p.IsAvailable()).ToList();
-
-            if (!products.Any())
-                return Content("");
-
-            //prepare model
-            var model = _productModelFactory.PrepareProductOverviewModels(products, true, true, productThumbPictureSize).ToList();
-            return PartialView(model);
-        }
-
-        [ChildActionOnly]
-        public virtual ActionResult HomepageProducts(int? productThumbPictureSize)
-        {
-            var products = _productService.GetAllProductsDisplayedOnHomePage();
-            //ACL and store mapping
-            products = products.Where(p => _aclService.Authorize(p) && _storeMappingService.Authorize(p)).ToList();
-            //availability dates
-            products = products.Where(p => p.IsAvailable()).ToList();
-
-            if (!products.Any())
-                return Content("");
-
-            var model = _productModelFactory.PrepareProductOverviewModels(products, true, true, productThumbPictureSize).ToList();
-            return PartialView(model);
-        }
-
-        #endregion
-
         #region Product reviews
 
-        [NopHttpsRequirement(SslRequirement.No)]
-        public virtual ActionResult ProductReviews(int productId)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> ProductReviews(int productId)
         {
-            var product = _productService.GetProductById(productId);
+            var product = await _productService.GetProductByIdAsync(productId);
             if (product == null || product.Deleted || !product.Published || !product.AllowCustomerReviews)
-                return RedirectToRoute("HomePage");
+                return RedirectToRoute("Homepage");
 
             var model = new ProductReviewsModel();
-            model = _productModelFactory.PrepareProductReviewsModel(model, product);
-            //only registered users can leave reviews
-            if (_workContext.CurrentCustomer.IsGuest() && !_catalogSettings.AllowAnonymousUsersToReviewProduct)
-                ModelState.AddModelError("", _localizationService.GetResource("Reviews.OnlyRegisteredUsersCanWriteReviews"));
+            model = await _productModelFactory.PrepareProductReviewsModelAsync(model, product);
 
-            if (_catalogSettings.ProductReviewPossibleOnlyAfterPurchasing &&
-                !_orderService.SearchOrders(customerId: _workContext.CurrentCustomer.Id, productId: productId, osIds: new List<int> { (int)OrderStatus.Complete }).Any())
-                    ModelState.AddModelError(string.Empty, _localizationService.GetResource("Reviews.ProductReviewPossibleOnlyAfterPurchasing"));
-            
+            await ValidateProductReviewAvailabilityAsync(product);
+
             //default value
             model.AddProductReview.Rating = _catalogSettings.DefaultProductRatingValue;
+            
+            //default value for all additional review types
+            if (model.ReviewTypeList.Count > 0)
+                foreach (var additionalProductReview in model.AddAdditionalProductReviewList)
+                {
+                    additionalProductReview.Rating = additionalProductReview.IsRequired ? _catalogSettings.DefaultProductRatingValue : 0;
+                }
+
             return View(model);
         }
 
         [HttpPost, ActionName("ProductReviews")]
-        [PublicAntiForgery]
         [FormValueRequired("add-review")]
-        [CaptchaValidator]
-        public virtual ActionResult ProductReviewsAdd(int productId, ProductReviewsModel model, bool captchaValid)
+        [ValidateCaptcha]
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> ProductReviewsAdd(int productId, ProductReviewsModel model, bool captchaValid)
         {
-            var product = _productService.GetProductById(productId);
-            if (product == null || product.Deleted || !product.Published || !product.AllowCustomerReviews)
-                return RedirectToRoute("HomePage");
+            var product = await _productService.GetProductByIdAsync(productId);
+
+            if (product == null || product.Deleted || !product.Published || !product.AllowCustomerReviews ||
+                !await _productService.CanAddReviewAsync(product.Id, (await _storeContext.GetCurrentStoreAsync()).Id))
+                return RedirectToRoute("Homepage");
 
             //validate CAPTCHA
             if (_captchaSettings.Enabled && _captchaSettings.ShowOnProductReviewPage && !captchaValid)
             {
-                ModelState.AddModelError("", _captchaSettings.GetWrongCaptchaMessage(_localizationService));
+                ModelState.AddModelError("", await _localizationService.GetResourceAsync("Common.WrongCaptchaMessage"));
             }
 
-            if (_workContext.CurrentCustomer.IsGuest() && !_catalogSettings.AllowAnonymousUsersToReviewProduct)
-            {
-                ModelState.AddModelError("", _localizationService.GetResource("Reviews.OnlyRegisteredUsersCanWriteReviews"));
-            }
-
-            if (_catalogSettings.ProductReviewPossibleOnlyAfterPurchasing && 
-                !_orderService.SearchOrders(customerId: _workContext.CurrentCustomer.Id, productId: productId, osIds: new List<int> { (int)OrderStatus.Complete }).Any())
-                    ModelState.AddModelError(string.Empty, _localizationService.GetResource("Reviews.ProductReviewPossibleOnlyAfterPurchasing"));
+            await ValidateProductReviewAvailabilityAsync(product);
 
             if (ModelState.IsValid)
             {
                 //save review
-                int rating = model.AddProductReview.Rating;
+                var rating = model.AddProductReview.Rating;
                 if (rating < 1 || rating > 5)
                     rating = _catalogSettings.DefaultProductRatingValue;
-                bool isApproved = !_catalogSettings.ProductReviewsMustBeApproved;
+                var isApproved = !_catalogSettings.ProductReviewsMustBeApproved;
 
                 var productReview = new ProductReview
                 {
                     ProductId = product.Id,
-                    CustomerId = _workContext.CurrentCustomer.Id,
+                    CustomerId = (await _workContext.GetCurrentCustomerAsync()).Id,
                     Title = model.AddProductReview.Title,
                     ReviewText = model.AddProductReview.ReviewText,
                     Rating = rating,
@@ -631,116 +452,113 @@ namespace Nop.Web.Controllers
                     HelpfulNoTotal = 0,
                     IsApproved = isApproved,
                     CreatedOnUtc = DateTime.UtcNow,
-                    StoreId = _storeContext.CurrentStore.Id,
+                    StoreId = (await _storeContext.GetCurrentStoreAsync()).Id,
                 };
-                product.ProductReviews.Add(productReview);
-                _productService.UpdateProduct(product);
+
+                await _productService.InsertProductReviewAsync(productReview);
+
+                //add product review and review type mapping                
+                foreach (var additionalReview in model.AddAdditionalProductReviewList)
+                {
+                    var additionalProductReview = new ProductReviewReviewTypeMapping
+                    {
+                        ProductReviewId = productReview.Id,
+                        ReviewTypeId = additionalReview.ReviewTypeId,
+                        Rating = additionalReview.Rating
+                    };
+
+                    await _reviewTypeService.InsertProductReviewReviewTypeMappingsAsync(additionalProductReview);
+                }
 
                 //update product totals
-                _productService.UpdateProductReviewTotals(product);
+                await _productService.UpdateProductReviewTotalsAsync(product);
 
                 //notify store owner
                 if (_catalogSettings.NotifyStoreOwnerAboutNewProductReviews)
-                    _workflowMessageService.SendProductReviewNotificationMessage(productReview, _localizationSettings.DefaultAdminLanguageId);
+                    await _workflowMessageService.SendProductReviewNotificationMessageAsync(productReview, _localizationSettings.DefaultAdminLanguageId);
 
                 //activity log
-                _customerActivityService.InsertActivity("PublicStore.AddProductReview", _localizationService.GetResource("ActivityLog.PublicStore.AddProductReview"), product.Name);
+                await _customerActivityService.InsertActivityAsync("PublicStore.AddProductReview",
+                    string.Format(await _localizationService.GetResourceAsync("ActivityLog.PublicStore.AddProductReview"), product.Name), product);
 
                 //raise event
                 if (productReview.IsApproved)
-                    _eventPublisher.Publish(new ProductReviewApprovedEvent(productReview));
+                    await _eventPublisher.PublishAsync(new ProductReviewApprovedEvent(productReview));
 
-                model = _productModelFactory.PrepareProductReviewsModel(model, product);
+                model = await _productModelFactory.PrepareProductReviewsModelAsync(model, product);
                 model.AddProductReview.Title = null;
                 model.AddProductReview.ReviewText = null;
 
                 model.AddProductReview.SuccessfullyAdded = true;
                 if (!isApproved)
-                    model.AddProductReview.Result = _localizationService.GetResource("Reviews.SeeAfterApproving");
+                    model.AddProductReview.Result = await _localizationService.GetResourceAsync("Reviews.SeeAfterApproving");
                 else
-                    model.AddProductReview.Result = _localizationService.GetResource("Reviews.SuccessfullyAdded");
+                    model.AddProductReview.Result = await _localizationService.GetResourceAsync("Reviews.SuccessfullyAdded");
 
                 return View(model);
             }
 
-            //If we got this far, something failed, redisplay form
-            model = _productModelFactory.PrepareProductReviewsModel(model, product);
+            //if we got this far, something failed, redisplay form
+            model = await _productModelFactory.PrepareProductReviewsModelAsync(model, product);
             return View(model);
         }
 
         [HttpPost]
-        public virtual ActionResult SetProductReviewHelpfulness(int productReviewId, bool washelpful)
+        [IgnoreAntiforgeryToken]
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> SetProductReviewHelpfulness(int productReviewId, bool washelpful)
         {
-            var productReview = _productService.GetProductReviewById(productReviewId);
+            var productReview = await _productService.GetProductReviewByIdAsync(productReviewId);
             if (productReview == null)
                 throw new ArgumentException("No product review found with the specified id");
 
-            if (_workContext.CurrentCustomer.IsGuest() && !_catalogSettings.AllowAnonymousUsersToReviewProduct)
+            if (await _customerService.IsGuestAsync(await _workContext.GetCurrentCustomerAsync()) && !_catalogSettings.AllowAnonymousUsersToReviewProduct)
             {
                 return Json(new
                 {
-                    Result = _localizationService.GetResource("Reviews.Helpfulness.OnlyRegistered"),
+                    Result = await _localizationService.GetResourceAsync("Reviews.Helpfulness.OnlyRegistered"),
                     TotalYes = productReview.HelpfulYesTotal,
                     TotalNo = productReview.HelpfulNoTotal
                 });
             }
 
             //customers aren't allowed to vote for their own reviews
-            if (productReview.CustomerId == _workContext.CurrentCustomer.Id)
+            if (productReview.CustomerId == (await _workContext.GetCurrentCustomerAsync()).Id)
             {
                 return Json(new
                 {
-                    Result = _localizationService.GetResource("Reviews.Helpfulness.YourOwnReview"),
+                    Result = await _localizationService.GetResourceAsync("Reviews.Helpfulness.YourOwnReview"),
                     TotalYes = productReview.HelpfulYesTotal,
                     TotalNo = productReview.HelpfulNoTotal
                 });
             }
 
-            //delete previous helpfulness
-            var prh = productReview.ProductReviewHelpfulnessEntries
-                .FirstOrDefault(x => x.CustomerId == _workContext.CurrentCustomer.Id);
-            if (prh != null)
-            {
-                //existing one
-                prh.WasHelpful = washelpful;
-            }
-            else
-            {
-                //insert new helpfulness
-                prh = new ProductReviewHelpfulness
-                {
-                    ProductReviewId = productReview.Id,
-                    CustomerId = _workContext.CurrentCustomer.Id,
-                    WasHelpful = washelpful,
-                };
-                productReview.ProductReviewHelpfulnessEntries.Add(prh);
-            }
-            _productService.UpdateProduct(productReview.Product);
+            await _productService.SetProductReviewHelpfulnessAsync(productReview, washelpful);
 
             //new totals
-            productReview.HelpfulYesTotal = productReview.ProductReviewHelpfulnessEntries.Count(x => x.WasHelpful);
-            productReview.HelpfulNoTotal = productReview.ProductReviewHelpfulnessEntries.Count(x => !x.WasHelpful);
-            _productService.UpdateProduct(productReview.Product);
+            await _productService.UpdateProductReviewHelpfulnessTotalsAsync(productReview);
 
             return Json(new
             {
-                Result = _localizationService.GetResource("Reviews.Helpfulness.SuccessfullyVoted"),
+                Result = await _localizationService.GetResourceAsync("Reviews.Helpfulness.SuccessfullyVoted"),
                 TotalYes = productReview.HelpfulYesTotal,
                 TotalNo = productReview.HelpfulNoTotal
             });
         }
 
-        public virtual ActionResult CustomerProductReviews(int? page)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> CustomerProductReviews(int? pageNumber)
         {
-            if (_workContext.CurrentCustomer.IsGuest())
-                return new HttpUnauthorizedResult();
+            if (await _customerService.IsGuestAsync(await _workContext.GetCurrentCustomerAsync()))
+                return Challenge();
 
             if (!_catalogSettings.ShowProductReviewsTabOnAccountPage)
             {
                 return RedirectToRoute("CustomerInfo");
             }
 
-            var model = _productModelFactory.PrepareCustomerProductReviewsModel(page);
+            var model = await _productModelFactory.PrepareCustomerProductReviewsModelAsync(pageNumber);
+
             return View(model);
         }
 
@@ -748,57 +566,57 @@ namespace Nop.Web.Controllers
 
         #region Email a friend
 
-        [NopHttpsRequirement(SslRequirement.No)]
-        public virtual ActionResult ProductEmailAFriend(int productId)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> ProductEmailAFriend(int productId)
         {
-            var product = _productService.GetProductById(productId);
+            var product = await _productService.GetProductByIdAsync(productId);
             if (product == null || product.Deleted || !product.Published || !_catalogSettings.EmailAFriendEnabled)
-                return RedirectToRoute("HomePage");
+                return RedirectToRoute("Homepage");
 
             var model = new ProductEmailAFriendModel();
-            model = _productModelFactory.PrepareProductEmailAFriendModel(model, product, false);
+            model = await _productModelFactory.PrepareProductEmailAFriendModelAsync(model, product, false);
             return View(model);
         }
 
         [HttpPost, ActionName("ProductEmailAFriend")]
-        [PublicAntiForgery]
         [FormValueRequired("send-email")]
-        [CaptchaValidator]
-        public virtual ActionResult ProductEmailAFriendSend(ProductEmailAFriendModel model, bool captchaValid)
+        [ValidateCaptcha]
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> ProductEmailAFriendSend(ProductEmailAFriendModel model, bool captchaValid)
         {
-            var product = _productService.GetProductById(model.ProductId);
+            var product = await _productService.GetProductByIdAsync(model.ProductId);
             if (product == null || product.Deleted || !product.Published || !_catalogSettings.EmailAFriendEnabled)
-                return RedirectToRoute("HomePage");
+                return RedirectToRoute("Homepage");
 
             //validate CAPTCHA
             if (_captchaSettings.Enabled && _captchaSettings.ShowOnEmailProductToFriendPage && !captchaValid)
             {
-                ModelState.AddModelError("", _captchaSettings.GetWrongCaptchaMessage(_localizationService));
+                ModelState.AddModelError("", await _localizationService.GetResourceAsync("Common.WrongCaptchaMessage"));
             }
 
             //check whether the current customer is guest and ia allowed to email a friend
-            if (_workContext.CurrentCustomer.IsGuest() && !_catalogSettings.AllowAnonymousUsersToEmailAFriend)
+            if (await _customerService.IsGuestAsync(await _workContext.GetCurrentCustomerAsync()) && !_catalogSettings.AllowAnonymousUsersToEmailAFriend)
             {
-                ModelState.AddModelError("", _localizationService.GetResource("Products.EmailAFriend.OnlyRegisteredUsers"));
+                ModelState.AddModelError("", await _localizationService.GetResourceAsync("Products.EmailAFriend.OnlyRegisteredUsers"));
             }
-            
+
             if (ModelState.IsValid)
             {
                 //email
-                _workflowMessageService.SendProductEmailAFriendMessage(_workContext.CurrentCustomer,
-                        _workContext.WorkingLanguage.Id, product,
+                await _workflowMessageService.SendProductEmailAFriendMessageAsync(await _workContext.GetCurrentCustomerAsync(),
+                        (await _workContext.GetWorkingLanguageAsync()).Id, product,
                         model.YourEmailAddress, model.FriendEmail,
                         Core.Html.HtmlHelper.FormatText(model.PersonalMessage, false, true, false, false, false, false));
 
-                model = _productModelFactory.PrepareProductEmailAFriendModel(model, product, true);
+                model = await _productModelFactory.PrepareProductEmailAFriendModelAsync(model, product, true);
                 model.SuccessfullySent = true;
-                model.Result = _localizationService.GetResource("Products.EmailAFriend.SuccessfullySent");
+                model.Result = await _localizationService.GetResourceAsync("Products.EmailAFriend.SuccessfullySent");
 
                 return View(model);
             }
 
             //If we got this far, something failed, redisplay form
-            model = _productModelFactory.PrepareProductEmailAFriendModel(model, product, true);
+            model = await _productModelFactory.PrepareProductEmailAFriendModelAsync(model, product, true);
             return View(model);
         }
 
@@ -807,9 +625,11 @@ namespace Nop.Web.Controllers
         #region Comparing products
 
         [HttpPost]
-        public virtual ActionResult AddProductToCompareList(int productId)
+        [IgnoreAntiforgeryToken]
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> AddProductToCompareList(int productId)
         {
-            var product = _productService.GetProductById(productId);
+            var product = await _productService.GetProductByIdAsync(productId);
             if (product == null || product.Deleted || !product.Published)
                 return Json(new
                 {
@@ -824,39 +644,41 @@ namespace Nop.Web.Controllers
                     message = "Product comparison is disabled"
                 });
 
-            _compareProductsService.AddProductToCompareList(productId);
+            await _compareProductsService.AddProductToCompareListAsync(productId);
 
             //activity log
-            _customerActivityService.InsertActivity("PublicStore.AddToCompareList", _localizationService.GetResource("ActivityLog.PublicStore.AddToCompareList"), product.Name);
+            await _customerActivityService.InsertActivityAsync("PublicStore.AddToCompareList",
+                string.Format(await _localizationService.GetResourceAsync("ActivityLog.PublicStore.AddToCompareList"), product.Name), product);
 
             return Json(new
             {
                 success = true,
-                message = string.Format(_localizationService.GetResource("Products.ProductHasBeenAddedToCompareList.Link"), Url.RouteUrl("CompareProducts"))
+                message = string.Format(await _localizationService.GetResourceAsync("Products.ProductHasBeenAddedToCompareList.Link"), Url.RouteUrl("CompareProducts"))
                 //use the code below (commented) if you want a customer to be automatically redirected to the compare products page
                 //redirect = Url.RouteUrl("CompareProducts"),
             });
         }
 
-        public virtual ActionResult RemoveProductFromCompareList(int productId)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> RemoveProductFromCompareList(int productId)
         {
-            var product = _productService.GetProductById(productId);
+            var product = await _productService.GetProductByIdAsync(productId);
             if (product == null)
-                return RedirectToRoute("HomePage");
+                return RedirectToRoute("Homepage");
 
             if (!_catalogSettings.CompareProductsEnabled)
-                return RedirectToRoute("HomePage");
+                return RedirectToRoute("Homepage");
 
-            _compareProductsService.RemoveProductFromCompareList(productId);
+            await _compareProductsService.RemoveProductFromCompareListAsync(productId);
 
             return RedirectToRoute("CompareProducts");
         }
 
-        [NopHttpsRequirement(SslRequirement.No)]
-        public virtual ActionResult CompareProducts()
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> CompareProducts()
         {
             if (!_catalogSettings.CompareProductsEnabled)
-                return RedirectToRoute("HomePage");
+                return RedirectToRoute("Homepage");
 
             var model = new CompareProductsModel
             {
@@ -864,30 +686,30 @@ namespace Nop.Web.Controllers
                 IncludeFullDescriptionInCompareProducts = _catalogSettings.IncludeFullDescriptionInCompareProducts,
             };
 
-            var products = _compareProductsService.GetComparedProducts();
-
+            var products = await (await _compareProductsService.GetComparedProductsAsync())
             //ACL and store mapping
-            products = products.Where(p => _aclService.Authorize(p) && _storeMappingService.Authorize(p)).ToList();
+            .WhereAwait(async p => await _aclService.AuthorizeAsync(p) && await _storeMappingService.AuthorizeAsync(p))
             //availability dates
-            products = products.Where(p => p.IsAvailable()).ToList();
+            .Where(p => _productService.ProductIsAvailable(p)).ToListAsync();
 
             //prepare model
-            _productModelFactory.PrepareProductOverviewModels(products, prepareSpecificationAttributes: true)
+            (await _productModelFactory.PrepareProductOverviewModelsAsync(products, prepareSpecificationAttributes: true))
                 .ToList()
                 .ForEach(model.Products.Add);
+
             return View(model);
         }
 
-        public virtual ActionResult ClearCompareList()
+        public virtual IActionResult ClearCompareList()
         {
             if (!_catalogSettings.CompareProductsEnabled)
-                return RedirectToRoute("HomePage");
+                return RedirectToRoute("Homepage");
 
             _compareProductsService.ClearCompareProducts();
 
             return RedirectToRoute("CompareProducts");
         }
 
-        #endregion 
+        #endregion
     }
 }

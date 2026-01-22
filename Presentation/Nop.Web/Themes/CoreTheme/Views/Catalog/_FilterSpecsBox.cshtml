@@ -1,70 +1,57 @@
-﻿@model CatalogPagingFilteringModel.SpecificationFilterModel
-@using Nop.Web.Models.Catalog;
-@{
-    var notFilteredItemsGroups = Model.NotFilteredItems.GroupBy(x => x.SpecificationAttributeName);
-    var alreadyFilteredItemsGroups = Model.AlreadyFilteredItems.GroupBy(x => x.SpecificationAttributeName);
-}
-@if (Model.Enabled)
-{
-    <div class="product-filters product-spec-filter well">
-        <div class="filter-title">
-            <i class="fa fa-arrow-circle-right"></i>
-            <strong>@T("Filtering.SpecificationFilter")</strong>
-        </div>
-        <div class="filter-content">
-            @if (Model.NotFilteredItems.Count > 0)
-            {
-                <div class="available-items">
-                    @foreach (var group in notFilteredItemsGroups)
-                    {
-                        var groupList = group.ToList();
-                        <ul class="nav nav-list @(groupList.Any(x => !string.IsNullOrEmpty(x.SpecificationAttributeOptionColorRgb)) ? "product-spec-color" : null )">
-                            <li class="title">
-                                <strong>@groupList[0].SpecificationAttributeName</strong>
-                            </li>
-                            @foreach (var spec in groupList)
-                            {
-                                <li class="item @(!String.IsNullOrEmpty(spec.SpecificationAttributeOptionColorRgb) ? "color-item" : null)">
-                                    <a href="@spec.FilterUrl">
-                                        @if (String.IsNullOrEmpty(spec.SpecificationAttributeOptionColorRgb))
-                                        {
-                                            @spec.SpecificationAttributeOptionName
-                                        }
-                                        else
-                                        {
-                                            <div class="color-squares">
-                                                <span class="color-container" title="@spec.SpecificationAttributeOptionName">
-                                                    <span class="color" style="background-color: @(spec.SpecificationAttributeOptionColorRgb);">&nbsp;</span>
-                                                </span>
-                                            </div>
-                                        }
-                                    </a>
-                                </li>
-                            }
-                        </ul>
-                    }
-                </div>
-            }
-            @if (Model.AlreadyFilteredItems.Count > 0)
-            {
-                <ul class="already-filtered-items">
-                    <li class="filter-title">
-                        <strong>@T("Filtering.SpecificationFilter.CurrentlyFilteredBy")</strong> 
-                    </li>
-                    @foreach (var group in alreadyFilteredItemsGroups)
-                    {
-                        <li class="item">
-                            <strong>@group.First().SpecificationAttributeName</strong>:
-                            @group.ToList().Aggregate(string.Empty, (current, next) =>
-                            string.Format("{0}{1}", string.IsNullOrEmpty(current) ? string.Empty
-                            : string.Format("{0} {1}", current, T("Filtering.SpecificationFilter.Separator")), next.SpecificationAttributeOptionName))
-                        </li>
-                    }
-                </ul>
-                <div class="remove-filter">
-                    <a href="@Model.RemoveFilterUrl">@T("Filtering.SpecificationFilter.Remove")</a>
-                </div>
-            }
-        </div>
+﻿@model SpecificationFilterModel
+
+<div class="product-filter product-spec-filter well">
+    <div class="filter-title title">
+        <strong>@T("Filtering.SpecificationFilter")</strong>
     </div>
-}
+    <div class="filter-content listbox">
+        @foreach (var attr in Model.Attributes)
+        {
+            <ul class="nav nav-list group @(attr.Values.Any(x => !string.IsNullOrEmpty(x.ColorSquaresRgb)) ? "product-spec-color" : null )">
+                <li class="name">
+                    @attr.Name
+                </li>
+                @foreach (var value in attr.Values)
+                {
+                    <li class="item @(!string.IsNullOrEmpty(value.ColorSquaresRgb) ? "color-item" : null)">
+                        <input id="attribute-option-@value.Id" type="checkbox" data-option-id="@value.Id" checked="@value.Selected" />
+                        @if (string.IsNullOrEmpty(value.ColorSquaresRgb))
+                        {
+                            <label for="attribute-option-@value.Id">
+                                @value.Name
+                            </label>
+                        }
+                        else
+                        {
+                            <label for="attribute-option-@value.Id" class="attribute-squares color-squares">
+                                <span class="attribute-square" style="background-color: @(value.ColorSquaresRgb);"></span>
+                                    @value.Name
+                            </label>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</div>
+<script asp-location="Footer">
+    $(document).ready(function () {
+        var $optionEls = $('[data-option-id]');
+        $optionEls.on('change', function () {
+            CatalogProducts.getProducts();
+        });
+
+        $(CatalogProducts).on('before', function (e) {
+            var selectedOptions = $.map($optionEls, function (el) {
+                var $optionEl = $(el);
+                if ($optionEl.is(':checked')) return $optionEl.data('option-id');
+                return null;
+            });
+
+            if (selectedOptions && selectedOptions.length > 0) {
+                e.payload.urlBuilder
+                    .addParameter('specs', selectedOptions.join(','));
+            }
+        });
+    });
+</script>

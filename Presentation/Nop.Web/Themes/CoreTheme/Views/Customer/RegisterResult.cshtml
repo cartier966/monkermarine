@@ -1,7 +1,6 @@
 ﻿@model RegisterResultModel
-@using Nop.Web.Models.Customer;
 @{
-    Layout = "~/Views/Shared/_ColumnsOne.cshtml";
+    Layout = "_ColumnsOne";
 
     //title
     Html.AddTitleParts(T("PageTitle.Register").Text);
@@ -9,9 +8,7 @@
     Html.AppendPageCssClassParts("html-registration-result-page");
 
 }
-@using (Html.BeginForm(new { ReturnUrl = Request.QueryString["ReturnUrl"] }))
-{
-    @Html.AntiForgeryToken()
+
     <div class="page registration-result-page from-panel">
         <div class="page-title panel-heading">
             <h1>@T("Account.Register")</h1>
@@ -21,8 +18,7 @@
                 @Model.Result
             </div>
             <div class="buttons">
-                <input type="submit" name="register-continue" class="btn btn-primary register-continue-button" value="@T("Account.Register.Result.Continue")" />
+                <a href="@Model.ReturnUrl" class="btn btn-primary register-continue-button">@T("Account.Register.Result.Continue")</a>
             </div>
         </div>
     </div>
-}

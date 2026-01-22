@@ -1,4 +1,4 @@
-﻿using Autofac;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Nop.Core.Configuration;
 
 namespace Nop.Core.Infrastructure.DependencyManagement
@@ -11,13 +11,13 @@ namespace Nop.Core.Infrastructure.DependencyManagement
         /// <summary>
         /// Register services and interfaces
         /// </summary>
-        /// <param name="builder">Container builder</param>
+        /// <param name="services">Collection of service descriptors</param>
         /// <param name="typeFinder">Type finder</param>
-        /// <param name="config">Config</param>
-        void Register(ContainerBuilder builder, ITypeFinder typeFinder, NopConfig config);
+        /// <param name="appSettings">App settings</param>
+        void Register(IServiceCollection services, ITypeFinder typeFinder, AppSettings appSettings);
 
         /// <summary>
-        /// Order of this dependency registrar implementation
+        /// Gets order of this dependency registrar implementation
         /// </summary>
         int Order { get; }
     }

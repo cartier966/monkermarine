@@ -1,0 +1,343 @@
+@model FoxNetSoft.Plugin.Feed.Manager.Models.AddFeedRecModel
+@{
+    Layout = "_AdminLayout";
+    //page title
+    ViewBag.PageTitle = @T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.AddNew").Text;
+
+    Html.SetActiveMenuItemSystemName("FoxNetSoft.FeedManager.List");
+}
+<style>
+.typefeed-selector-all{
+}
+.typefeed-selector{
+    width: 300px;
+    float: left;
+    text-align: center;
+    border: 4px double grey;
+    padding: 5px;
+    margin: 5px;
+}
+.typefeed-selector input{
+    margin:0;padding:0;
+    -webkit-appearance:none;
+       -moz-appearance:none;
+            appearance:none;
+}
+
+.typefeed-selector input[type="radio"]:checked + label {
+    border-color: red;
+}
+
+@foreach (var typeFeed in Model.AvailableTypeFeeds)
+{
+   <text>
+         .style-typefeed@(typeFeed.Id){background-image:url(@(typeFeed.PictureUrl));}
+   </text>
+}
+    @foreach (var typeFeed in Model.GooleTypeFeeds)
+{
+   <text>
+         .style-typefeed@(typeFeed.Id){background-image:url(@(typeFeed.PictureUrl));}
+   </text>
+}
+   @foreach (var typeFeed in Model.FacebookTypeFeeds)
+{
+   <text>
+         .style-typefeed@(typeFeed.Id){background-image:url(@(typeFeed.PictureUrl));}
+   </text>
+}
+    @foreach (var typeFeed in Model.AmazonTypeFeeds)
+{
+   <text>
+         .style-typefeed@(typeFeed.Id){background-image:url(@(typeFeed.PictureUrl));}
+   </text>
+}
+   @foreach (var typeFeed in Model.EbayTypeFeeds)
+{
+   <text>
+         .style-typefeed@(typeFeed.Id){background-image:url(@(typeFeed.PictureUrl));}
+   </text>
+}
+   @foreach (var typeFeed in Model.PopularTypeFeeds)
+{
+   <text>
+         .style-typefeed@(typeFeed.Id){background-image:url(@(typeFeed.PictureUrl));}
+   </text>
+}
+   @foreach (var typeFeed in Model.RakutenTypeFeeds)
+{
+   <text>
+         .style-typefeed@(typeFeed.Id){background-image:url(@(typeFeed.PictureUrl));}
+   </text>
+}
+   @foreach (var typeFeed in Model.WalmartTypeFeeds)
+{
+   <text>
+         .style-typefeed@(typeFeed.Id){background-image:url(@(typeFeed.PictureUrl));}
+   </text>
+}
+.typefeed-selector input:active +.drinktypefeed-cc{opacity: .9;}
+.typefeed-selector input:checked +.drinktypefeed-cc{
+    -webkit-filter: none;
+       -moz-filter: none;
+            filter: none;
+    border: 1px dotted gray;
+}
+.drinktypefeed-cc{
+    cursor:pointer;
+    background-size:contain;
+    background-repeat:no-repeat;
+    background-position: center;
+    display:inline-block;
+    width:300px;
+    height:70px;
+    background-position-y: 10px;
+    /*-webkit-transition: all 100ms ease-in;
+       -moz-transition: all 100ms ease-in;
+            transition: all 100ms ease-in;
+    -webkit-filter: brightness(1.8) grayscale(1) opacity(.7);
+       -moz-filter: brightness(1.8) grayscale(1) opacity(.7);
+            filter: brightness(1.8) grayscale(1) opacity(.7);
+    */
+}
+.drinktypefeed-cc:hover{
+    /*-webkit-filter: brightness(1.2) grayscale(.5) opacity(.9);
+       -moz-filter: brightness(1.2) grayscale(.5) opacity(.9);
+            filter: brightness(1.2) grayscale(.5) opacity(.9);
+    */
+}
+</style>
+<form asp-controller="Feeds" asp-action="Create" method="post" id="addfeed-form">
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.AddNew")
+            <small>
+                <i class="fa fa-arrow-circle-left"></i>
+                <a asp-action="List">@T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.BackToList")</a>
+            </small>
+        </h1>
+        <div class="float-right">
+            <button type="submit" name="save" class="btn bg-blue">
+                <i class="fa fa-floppy-o"></i>
+                @T("Admin.Common.Save")
+            </button>
+            @await Component.InvokeAsync("AdminWidget", new { widgetZone = "admin_feedmanager_details_buttons" })
+        </div>
+   </div>
+
+        <div class="content">
+            <div class="form-horizontal">
+                @Html.ValidationSummary(false)
+                <div class="cards-group">
+                    <div class="card card-default">
+                        <div class="card-body">
+                            <div class="form-group row">
+                                <div class="col-md-3">
+                                    <nop-label asp-for="Name" />
+                                </div>
+                                <div class="col-md-9">
+                                    <nop-editor asp-for="Name" />
+                                    <span asp-validation-for="Name"></span>
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <div class="col-md-3">
+                                    <nop-label asp-for="AdminComment" />
+                                </div>
+                                <div class="col-md-9">
+                                    <nop-editor asp-for="AdminComment" />
+                                    <span asp-validation-for="AdminComment"></span>
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <div class="col-md-3">
+                                    <nop-label asp-for="ExportFileName" />
+                                </div>
+                                <div class="col-md-9">
+                                    <nop-editor asp-for="ExportFileName" />
+                                    <span asp-validation-for="ExportFileName"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card card-default">
+                        <div class="card-body">
+                            <div class="form-group row">
+                                <div class="col-md-3">
+                                    Google:
+                                </div>
+                                <div class="col-md-9">
+                                    <div class="typefeed-selector-all">
+                                        @foreach (var typeFeed in Model.GooleTypeFeeds)
+                                        {
+                                            <text>
+                                                <div class="typefeed-selector">
+                                                    <input id="typefeed@(typeFeed.Id)" type="radio" name="typefeedid" value="@(typeFeed.Id)" />
+                                                    <label class="drinktypefeed-cc style-typefeed@(typeFeed.Id)" for="typefeed@(typeFeed.Id)">@(typeFeed.Name)</label>
+                                                </div>
+                                            </text>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card card-default">
+                        <div class="card-body">
+                            <div class="form-group row">
+                                <div class="col-md-3">
+                                    Facebook:
+                                </div>
+                                <div class="col-md-9">
+                                    <div class="typefeed-selector-all">
+                                        @foreach (var typeFeed in Model.FacebookTypeFeeds)
+                                        {
+                                            <text>
+                                                <div class="typefeed-selector">
+                                                    <input id="typefeed@(typeFeed.Id)" type="radio" name="typefeedid" value="@(typeFeed.Id)" />
+                                                    <label class="drinktypefeed-cc style-typefeed@(typeFeed.Id)" for="typefeed@(typeFeed.Id)">@(typeFeed.Name)</label>
+                                                </div>
+                                            </text>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card card-default">
+                        <div class="card-body">
+                            <div class="form-group row">
+                                <div class="col-md-3">
+                                    Amazon
+                                </div>
+                                <div class="col-md-9">
+                                    <div class="typefeed-selector-all">
+                                        @foreach (var typeFeed in Model.AmazonTypeFeeds)
+                                        {
+                                            <text>
+                                                <div class="typefeed-selector">
+                                                    <input id="typefeed@(typeFeed.Id)" type="radio" name="typefeedid" value="@(typeFeed.Id)" />
+                                                    <label class="drinktypefeed-cc style-typefeed@(typeFeed.Id)" for="typefeed@(typeFeed.Id)">@(typeFeed.Name)</label>
+                                                </div>
+                                            </text>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card card-default">
+                        <div class="card-body">
+                            <div class="form-group row">
+                                <div class="col-md-3">
+                                    Ebay
+                                </div>
+                                <div class="col-md-9">
+                                    <div class="typefeed-selector-all">
+                                        @foreach (var typeFeed in Model.EbayTypeFeeds)
+                                        {
+                                            <text>
+                                                <div class="typefeed-selector">
+                                                    <input id="typefeed@(typeFeed.Id)" type="radio" name="typefeedid" value="@(typeFeed.Id)" />
+                                                    <label class="drinktypefeed-cc style-typefeed@(typeFeed.Id)" for="typefeed@(typeFeed.Id)">@(typeFeed.Name)</label>
+                                                </div>
+                                            </text>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card card-default">
+                        <div class="card-body">
+                            <div class="form-group row">
+                                <div class="col-md-3">
+                                    Rakuten
+                                </div>
+                                <div class="col-md-9">
+                                    <div class="typefeed-selector-all">
+                                        @foreach (var typeFeed in Model.RakutenTypeFeeds)
+                                        {
+                                            <text>
+                                                <div class="typefeed-selector">
+                                                    <input id="typefeed@(typeFeed.Id)" type="radio" name="typefeedid" value="@(typeFeed.Id)" />
+                                                    <label class="drinktypefeed-cc style-typefeed@(typeFeed.Id)" for="typefeed@(typeFeed.Id)">@(typeFeed.Name)</label>
+                                                </div>
+                                            </text>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card card-default">
+                        <div class="card-body">
+                            <div class="form-group row">
+                                <div class="col-md-3">
+                                    Walmart
+                                </div>
+                                <div class="col-md-9">
+                                    <div class="typefeed-selector-all">
+                                        @foreach (var typeFeed in Model.WalmartTypeFeeds)
+                                        {
+                                            <text>
+                                                <div class="typefeed-selector">
+                                                    <input id="typefeed@(typeFeed.Id)" type="radio" name="typefeedid" value="@(typeFeed.Id)" />
+                                                    <label class="drinktypefeed-cc style-typefeed@(typeFeed.Id)" for="typefeed@(typeFeed.Id)">@(typeFeed.Name)</label>
+                                                </div>
+                                            </text>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card card-default">
+                        <div class="card-body">
+                            <div class="form-group row">
+                                <div class="col-md-3">
+                                    Popular
+                                </div>
+                                <div class="col-md-9">
+                                    <div class="typefeed-selector-all">
+                                        @foreach (var typeFeed in Model.PopularTypeFeeds)
+                                        {
+                                            <text>
+                                                <div class="typefeed-selector">
+                                                    <input id="typefeed@(typeFeed.Id)" type="radio" name="typefeedid" value="@(typeFeed.Id)" />
+                                                    <label class="drinktypefeed-cc style-typefeed@(typeFeed.Id)" for="typefeed@(typeFeed.Id)">@(typeFeed.Name)</label>
+                                                </div>
+                                            </text>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card card-default">
+                        <div class="card-body">
+                            <div class="form-group row">
+                                <div class="col-md-3">
+                                    Another
+                                </div>
+                                <div class="col-md-9">
+                                    <div class="typefeed-selector-all">
+                                        @foreach (var typeFeed in Model.AvailableTypeFeeds)
+                                        {
+                                            <text>
+                                                <div class="typefeed-selector">
+                                                    <input id="typefeed@(typeFeed.Id)" type="radio" name="typefeedid" value="@(typeFeed.Id)" />
+                                                    <label class="drinktypefeed-cc style-typefeed@(typeFeed.Id)" for="typefeed@(typeFeed.Id)">@(typeFeed.Name)</label>
+                                                </div>
+                                            </text>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+</form>
+

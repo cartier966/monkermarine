@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
-using System.Web.Routing;
+using System.Linq;
+using System.Threading.Tasks;
 using Nop.Core;
 using Nop.Services.Authentication.External;
 using Nop.Web.Models.Customer;
@@ -11,9 +12,9 @@ namespace Nop.Web.Factories
     /// </summary>
     public partial class ExternalAuthenticationModelFactory : IExternalAuthenticationModelFactory
     {
-		#region Fields
+        #region Fields
 
-        private readonly IOpenAuthenticationService _openAuthenticationService;
+        private readonly IAuthenticationPluginManager _authenticationPluginManager;
         private readonly IStoreContext _storeContext;
         private readonly IWorkContext _workContext;
 
@@ -21,13 +22,13 @@ namespace Nop.Web.Factories
 
         #region Ctor
 
-        public ExternalAuthenticationModelFactory(IOpenAuthenticationService openAuthenticationService,
+        public ExternalAuthenticationModelFactory(IAuthenticationPluginManager authenticationPluginManager,
             IStoreContext storeContext,
             IWorkContext workContext)
         {
-            this._openAuthenticationService = openAuthenticationService;
-            this._storeContext = storeContext;
-            this._workContext = workContext;
+            _authenticationPluginManager = authenticationPluginManager;
+            _storeContext = storeContext;
+            _workContext = workContext;
         }
 
         #endregion
@@ -37,28 +38,19 @@ namespace Nop.Web.Factories
         /// <summary>
         /// Prepare the external authentication method model
         /// </summary>
-        /// <returns>List of the external authentication method model</returns>
-        public virtual List<ExternalAuthenticationMethodModel> PrepareExternalMethodsModel()
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the list of the external authentication method model
+        /// </returns>
+        public virtual async Task<List<ExternalAuthenticationMethodModel>> PrepareExternalMethodsModelAsync()
         {
-            var model = new List<ExternalAuthenticationMethodModel>();
-
-            foreach (var eam in _openAuthenticationService
-                .LoadActiveExternalAuthenticationMethods(_workContext.CurrentCustomer, _storeContext.CurrentStore.Id))
-            {
-                var eamModel = new ExternalAuthenticationMethodModel();
-
-                string actionName;
-                string controllerName;
-                RouteValueDictionary routeValues;
-                eam.GetPublicInfoRoute(out actionName, out controllerName, out routeValues);
-                eamModel.ActionName = actionName;
-                eamModel.ControllerName = controllerName;
-                eamModel.RouteValues = routeValues;
-
-                model.Add(eamModel);
-            }
-
-            return model;
+            return (await _authenticationPluginManager
+                .LoadActivePluginsAsync(await _workContext.GetCurrentCustomerAsync(), (await _storeContext.GetCurrentStoreAsync()).Id))
+                .Select(authenticationMethod => new ExternalAuthenticationMethodModel
+                {
+                    ViewComponentName = authenticationMethod.GetPublicViewComponentName()
+                })
+                .ToList();
         }
 
         #endregion

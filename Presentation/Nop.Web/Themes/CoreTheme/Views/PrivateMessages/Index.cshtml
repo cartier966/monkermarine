@@ -1,7 +1,6 @@
 ﻿@model PrivateMessageIndexModel
-@using Nop.Web.Models.PrivateMessages;
 @{    
-    Layout = "~/Views/Shared/_ColumnsOne.cshtml";
+    Layout = "_ColumnsOne";
 
     //title
     Html.AddTitleParts(T("PageTitle.PrivateMessages").Text);
@@ -25,10 +24,10 @@
         </ul>
         <div class="tab-content">
             <div id="tabs-1" class="tab-pane active">
-                @Html.Action("Inbox", new { page = Model.InboxPage, tab = "inbox" })
+                @await Component.InvokeAsync("PrivateMessagesInbox", new { pageNumber = Model.InboxPage, tab = "inbox" })
             </div>
             <div id="tabs-2" class="tab-pane">
-                @Html.Action("SentItems", new { page = Model.SentItemsPage, tab = "sent" })
+                @await Component.InvokeAsync("PrivateMessagesSentItems", new { pageNumber = Model.SentItemsPage, tab = "sent" })
             </div>
         </div>
     </div>

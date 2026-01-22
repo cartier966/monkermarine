@@ -1,8 +1,17 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
-using System.Web;
-using System.Web.Mvc;
+using System.Threading.Tasks;
+using System.Xml;
+using System.Xml.Linq;
+using System.Xml.Serialization;
+using System.Xml.XPath;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.Routing;
 using Nop.Core;
 using Nop.Core.Caching;
 using Nop.Core.Domain.Blogs;
@@ -11,315 +20,2022 @@ using Nop.Core.Domain.Common;
 using Nop.Core.Domain.Forums;
 using Nop.Core.Domain.Media;
 using Nop.Core.Domain.Vendors;
+using Nop.Core.Events;
 using Nop.Services.Catalog;
 using Nop.Services.Common;
 using Nop.Services.Customers;
 using Nop.Services.Directory;
-using Nop.Services.Events;
 using Nop.Services.Localization;
 using Nop.Services.Media;
-using Nop.Services.Security;
 using Nop.Services.Seo;
-using Nop.Services.Stores;
 using Nop.Services.Topics;
 using Nop.Services.Vendors;
 using Nop.Web.Framework.Events;
 using Nop.Web.Infrastructure.Cache;
 using Nop.Web.Models.Catalog;
 using Nop.Web.Models.Media;
-
+using Nop.Core.Caching;
 namespace Nop.Web.Factories
 {
     public partial class CatalogModelFactory : ICatalogModelFactory
     {
         #region Fields
 
-        private readonly IProductModelFactory _productModelFactory;
-        private readonly ICategoryService _categoryService;
-        private readonly IManufacturerService _manufacturerService;
-        private readonly IProductService _productService;
-        private readonly IVendorService _vendorService;
-        private readonly ICategoryTemplateService _categoryTemplateService;
-        private readonly IManufacturerTemplateService _manufacturerTemplateService;
-        private readonly IWorkContext _workContext;
-        private readonly IStoreContext _storeContext;
-        private readonly ICurrencyService _currencyService;
-        private readonly IPictureService _pictureService;
-        private readonly ILocalizationService _localizationService;
-        private readonly IPriceFormatter _priceFormatter;
-        private readonly IWebHelper _webHelper;
-        private readonly ISpecificationAttributeService _specificationAttributeService;
-        private readonly IProductTagService _productTagService;
-        private readonly IAclService _aclService;
-        private readonly IStoreMappingService _storeMappingService;
-        private readonly ITopicService _topicService;
-        private readonly IEventPublisher _eventPublisher;
-        private readonly ISearchTermService _searchTermService;
-        private readonly HttpContextBase _httpContext;
-        private readonly MediaSettings _mediaSettings;
-        private readonly CatalogSettings _catalogSettings;
-        private readonly VendorSettings _vendorSettings;
         private readonly BlogSettings _blogSettings;
-        private readonly ForumSettings _forumSettings;
-        private readonly ICacheManager _cacheManager;
+        private readonly CatalogSettings _catalogSettings;
         private readonly DisplayDefaultMenuItemSettings _displayDefaultMenuItemSettings;
+        private readonly ForumSettings _forumSettings;
+        private readonly IActionContextAccessor _actionContextAccessor;
+        private readonly ICategoryService _categoryService;
+        private readonly ICategoryTemplateService _categoryTemplateService;
+        private readonly ICurrencyService _currencyService;
+        private readonly ICustomerService _customerService;
+        private readonly IEventPublisher _eventPublisher;
+        private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly ILocalizationService _localizationService;
+        private readonly IManufacturerService _manufacturerService;
+        private readonly IManufacturerTemplateService _manufacturerTemplateService;
+        private readonly IPictureService _pictureService;
+        private readonly IPriceFormatter _priceFormatter;
+        private readonly IProductModelFactory _productModelFactory;
+        private readonly IProductService _productService;
+        private readonly IProductTagService _productTagService;
+        private readonly ISearchTermService _searchTermService;
+        private readonly ISpecificationAttributeService _specificationAttributeService;
+        private readonly IStaticCacheManager _staticCacheManager;
+        private readonly IStoreContext _storeContext;
+        private readonly ITopicService _topicService;
+        private readonly IUrlHelperFactory _urlHelperFactory;
+        private readonly IUrlRecordService _urlRecordService;
+        private readonly IVendorService _vendorService;
+        private readonly IWebHelper _webHelper;
+        private readonly IWorkContext _workContext;
+        private readonly MediaSettings _mediaSettings;
+        private readonly VendorSettings _vendorSettings;
+         #endregion
 
-        #endregion
+        #region Ctor
 
-        #region Constructors
-
-        public CatalogModelFactory(IProductModelFactory productModelFactory,
-            ICategoryService categoryService, 
-            IManufacturerService manufacturerService,
-            IProductService productService, 
-            IVendorService vendorService,
-            ICategoryTemplateService categoryTemplateService,
-            IManufacturerTemplateService manufacturerTemplateService,
-            IWorkContext workContext, 
-            IStoreContext storeContext,
-            ICurrencyService currencyService,
-            IPictureService pictureService, 
-            ILocalizationService localizationService,
-            IPriceFormatter priceFormatter,
-            IWebHelper webHelper, 
-            ISpecificationAttributeService specificationAttributeService,
-            IProductTagService productTagService,
-            IAclService aclService,
-            IStoreMappingService storeMappingService,
-            ITopicService topicService,
-            IEventPublisher eventPublisher,
-            ISearchTermService searchTermService,
-            HttpContextBase httpContext,
-            MediaSettings mediaSettings,
+        public CatalogModelFactory(BlogSettings blogSettings,
             CatalogSettings catalogSettings,
-            VendorSettings vendorSettings,
-            BlogSettings blogSettings,
-            ForumSettings  forumSettings,
-            ICacheManager cacheManager,
-            DisplayDefaultMenuItemSettings displayDefaultMenuItemSettings)
+            DisplayDefaultMenuItemSettings displayDefaultMenuItemSettings,
+            ForumSettings forumSettings,
+            IActionContextAccessor actionContextAccessor,
+            ICategoryService categoryService,
+            ICategoryTemplateService categoryTemplateService,
+            ICurrencyService currencyService,
+            ICustomerService customerService,
+            IEventPublisher eventPublisher,
+            IHttpContextAccessor httpContextAccessor,
+            ILocalizationService localizationService,
+            IManufacturerService manufacturerService,
+            IManufacturerTemplateService manufacturerTemplateService,
+            IPictureService pictureService,
+            IPriceFormatter priceFormatter,
+            IProductModelFactory productModelFactory,
+            IProductService productService,
+            IProductTagService productTagService,
+            ISearchTermService searchTermService,
+            ISpecificationAttributeService specificationAttributeService,
+            IStaticCacheManager staticCacheManager,
+            IStoreContext storeContext,
+            ITopicService topicService,
+            IUrlHelperFactory urlHelperFactory,
+            IUrlRecordService urlRecordService,
+            IVendorService vendorService,
+            IWebHelper webHelper,
+            IWorkContext workContext,
+            MediaSettings mediaSettings,
+            VendorSettings vendorSettings)
         {
-            this._productModelFactory = productModelFactory;
-            this._categoryService = categoryService;
-            this._manufacturerService = manufacturerService;
-            this._productService = productService;
-            this._vendorService = vendorService;
-            this._categoryTemplateService = categoryTemplateService;
-            this._manufacturerTemplateService = manufacturerTemplateService;
-            this._workContext = workContext;
-            this._storeContext = storeContext;
-            this._currencyService = currencyService;
-            this._pictureService = pictureService;
-            this._localizationService = localizationService;
-            this._priceFormatter = priceFormatter;
-            this._webHelper = webHelper;
-            this._specificationAttributeService = specificationAttributeService;
-            this._productTagService = productTagService;
-            this._aclService = aclService;
-            this._storeMappingService = storeMappingService;
-            this._topicService = topicService;
-            this._eventPublisher = eventPublisher;
-            this._searchTermService = searchTermService;
-            this._httpContext = httpContext;
-            this._mediaSettings = mediaSettings;
-            this._catalogSettings = catalogSettings;
-            this._vendorSettings = vendorSettings;
-            this._blogSettings = blogSettings;
-            this._forumSettings = forumSettings;
-            this._cacheManager = cacheManager;
-            this._displayDefaultMenuItemSettings = displayDefaultMenuItemSettings;
+            _blogSettings = blogSettings;
+            _catalogSettings = catalogSettings;
+            _displayDefaultMenuItemSettings = displayDefaultMenuItemSettings;
+            _forumSettings = forumSettings;
+            _actionContextAccessor = actionContextAccessor;
+            _categoryService = categoryService;
+            _categoryTemplateService = categoryTemplateService;
+            _currencyService = currencyService;
+            _customerService = customerService;
+            _eventPublisher = eventPublisher;
+            _httpContextAccessor = httpContextAccessor;
+            _localizationService = localizationService;
+            _manufacturerService = manufacturerService;
+            _manufacturerTemplateService = manufacturerTemplateService;
+            _pictureService = pictureService;
+            _priceFormatter = priceFormatter;
+            _productModelFactory = productModelFactory;
+            _productService = productService;
+            _productTagService = productTagService;
+            _searchTermService = searchTermService;
+            _specificationAttributeService = specificationAttributeService;
+            _staticCacheManager = staticCacheManager;
+            _storeContext = storeContext;
+            _topicService = topicService;
+            _urlHelperFactory = urlHelperFactory;
+            _urlRecordService = urlRecordService;
+            _vendorService = vendorService;
+            _webHelper = webHelper;
+            _workContext = workContext;
+            _mediaSettings = mediaSettings;
+            _vendorSettings = vendorSettings;
         }
 
         #endregion
 
         #region Utilities
 
-        /// <summary>
-        /// Get child category identifiers
-        /// </summary>
-        /// <param name="parentCategoryId">Parent category identifier</param>
-        /// <returns>List of child category identifiers</returns>
-        protected virtual List<int> GetChildCategoryIds(int parentCategoryId)
+        protected virtual CategorySimpleModel GetCategorySimpleModel(XElement elem)
         {
-            string cacheKey = string.Format(ModelCacheEventConsumer.CATEGORY_CHILD_IDENTIFIERS_MODEL_KEY, 
-                parentCategoryId, 
-                string.Join(",", _workContext.CurrentCustomer.GetCustomerRoleIds()), 
-                _storeContext.CurrentStore.Id);
-            return _cacheManager.Get(cacheKey, () =>
+            var urlHelper = _urlHelperFactory.GetUrlHelper(_actionContextAccessor.ActionContext);
+
+            var model = new CategorySimpleModel
             {
-                var categoriesIds = new List<int>();
-                var categories = _categoryService.GetAllCategoriesByParentCategoryId(parentCategoryId);
-                foreach (var category in categories)
+                Id = int.Parse(elem.XPathSelectElement("Id").Value),
+                Name = elem.XPathSelectElement("Name").Value,
+                SeName = elem.XPathSelectElement("SeName").Value,
+
+                NumberOfProducts = !string.IsNullOrEmpty(elem.XPathSelectElement("NumberOfProducts").Value)
+                    ? int.Parse(elem.XPathSelectElement("NumberOfProducts").Value)
+                    : (int?)null,
+
+                IncludeInTopMenu = bool.Parse(elem.XPathSelectElement("IncludeInTopMenu").Value),
+                HaveSubCategories = bool.Parse(elem.XPathSelectElement("HaveSubCategories").Value),
+                Route = urlHelper.RouteUrl("Category", new { SeName = elem.XPathSelectElement("SeName").Value })
+            };
+
+            return model;
+        }
+
+        /// <summary>
+        /// Gets the price range converted to primary store currency
+        /// </summary>
+        /// <param name="command">Model to get the catalog products</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the <see cref="Task"/> containing the price range converted to primary store currency
+        /// </returns>
+        protected virtual async Task<PriceRangeModel> GetConvertedPriceRangeAsync(CatalogProductsCommand command)
+        {
+            var result = new PriceRangeModel();
+
+            if (string.IsNullOrWhiteSpace(command.Price))
+                return result;
+
+            var fromTo = command.Price.Trim().Split(new[] { '-' });
+            if (fromTo.Length == 2)
+            {
+                var rawFromPrice = fromTo[0]?.Trim();
+                if (!string.IsNullOrEmpty(rawFromPrice) && decimal.TryParse(rawFromPrice, out var from))
+                    result.From = from;
+
+                var rawToPrice = fromTo[1]?.Trim();
+                if (!string.IsNullOrEmpty(rawToPrice) && decimal.TryParse(rawToPrice, out var to))
+                    result.To = to;
+
+                if (result.From > result.To)
+                    result.From = result.To;
+
+                var workingCurrency = await _workContext.GetWorkingCurrencyAsync();
+
+                if (result.From.HasValue)
+                    result.From = await _currencyService.ConvertToPrimaryStoreCurrencyAsync(result.From.Value, workingCurrency);
+
+                if (result.To.HasValue)
+                    result.To = await _currencyService.ConvertToPrimaryStoreCurrencyAsync(result.To.Value, workingCurrency);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Prepares the specification filter model
+        /// </summary>
+        /// <param name="selectedOptions">The selected options to filter the products</param>
+        /// <param name="availableOptions">The available options to filter the products</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the specification filter model
+        /// </returns>
+        protected virtual async Task<SpecificationFilterModel> PrepareSpecificationFilterModel(IList<int> selectedOptions, IList<SpecificationAttributeOption> availableOptions)
+        {
+            var model = new SpecificationFilterModel();
+
+            if (availableOptions?.Any() == true)
+            {
+                model.Enabled = true;
+
+                var workingLanguage = await _workContext.GetWorkingLanguageAsync();
+
+                foreach (var option in availableOptions)
                 {
-                    categoriesIds.Add(category.Id);
-                    categoriesIds.AddRange(GetChildCategoryIds(category.Id));
+                    var attributeFilter = model.Attributes.FirstOrDefault(model => model.Id == option.SpecificationAttributeId);
+                    if (attributeFilter == null)
+                    {
+                        var attribute = await _specificationAttributeService
+                            .GetSpecificationAttributeByIdAsync(option.SpecificationAttributeId);
+                        attributeFilter = new SpecificationAttributeFilterModel
+                        {
+                            Id = attribute.Id,
+                            Name = await _localizationService
+                                .GetLocalizedAsync(attribute, x => x.Name, workingLanguage.Id)
+                        };
+                        model.Attributes.Add(attributeFilter);
+                    }
+
+                    attributeFilter.Values.Add(new SpecificationAttributeValueFilterModel
+                    {
+                        Id = option.Id,
+                        Name = await _localizationService
+                            .GetLocalizedAsync(option, x => x.Name, workingLanguage.Id),
+                        Selected = selectedOptions?.Any(optionId => optionId == option.Id) == true,
+                        ColorSquaresRgb = option.ColorSquaresRgb
+                    });
                 }
-                return categoriesIds;
+            }
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepares the manufacturer filter model
+        /// </summary>
+        /// <param name="selectedManufacturers">The selected manufacturers to filter the products</param>
+        /// <param name="availableManufacturers">The available manufacturers to filter the products</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the specification filter model
+        /// </returns>
+        protected virtual async Task<ManufacturerFilterModel> PrepareManufacturerFilterModel(IList<int> selectedManufacturers, IList<Manufacturer> availableManufacturers)
+        {
+            var model = new ManufacturerFilterModel();
+
+            if (availableManufacturers?.Any() == true)
+            {
+                model.Enabled = true;
+
+                var workingLanguage = await _workContext.GetWorkingLanguageAsync();
+
+                foreach (var manufacturer in availableManufacturers)
+                {
+                    model.Manufacturers.Add(new SelectListItem
+                    {
+                        Value = manufacturer.Id.ToString(),
+                        Text = await _localizationService
+                            .GetLocalizedAsync(manufacturer, x => x.Name, workingLanguage.Id),
+                        Selected = selectedManufacturers?
+                            .Any(manufacturerId => manufacturerId == manufacturer.Id) == true
+                    });
+                }
+            }
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepares the price range filter
+        /// </summary>
+        /// <param name="selectedPriceRange">The selected price range to filter the products</param>
+        /// <param name="availablePriceRange">The available price range to filter the products</param>
+        /// <returns>The price range filter</returns>
+        protected virtual async Task<PriceRangeFilterModel> PreparePriceRangeFilterAsync(PriceRangeModel selectedPriceRange, PriceRangeModel availablePriceRange)
+        {
+            var model = new PriceRangeFilterModel();
+
+            if (!availablePriceRange.To.HasValue || availablePriceRange.To <= 0
+                || availablePriceRange.To == availablePriceRange.From)
+            {
+                // filter by price isn't available
+                selectedPriceRange.From = null;
+                selectedPriceRange.To = null;
+
+                return model;
+            }
+
+            if (selectedPriceRange.From < availablePriceRange.From)
+                selectedPriceRange.From = availablePriceRange.From;
+
+            if (selectedPriceRange.To > availablePriceRange.To || selectedPriceRange.To < availablePriceRange.From)
+                selectedPriceRange.To = availablePriceRange.To;
+
+            var workingCurrency = await _workContext.GetWorkingCurrencyAsync();
+
+            Task<decimal> toWorkingCurrencyAsync(decimal? price)
+                => _currencyService.ConvertFromPrimaryStoreCurrencyAsync(price.Value, workingCurrency);
+
+            model.Enabled = true;
+            model.AvailablePriceRange.From = availablePriceRange.From > decimal.Zero
+                ? Math.Floor(await toWorkingCurrencyAsync(availablePriceRange.From))
+                : decimal.Zero;
+            model.AvailablePriceRange.To = Math.Ceiling(await toWorkingCurrencyAsync(availablePriceRange.To));
+
+            if (!selectedPriceRange.From.HasValue || availablePriceRange.From == selectedPriceRange.From)
+            {
+                //already converted
+                model.SelectedPriceRange.From = model.AvailablePriceRange.From;
+            }
+            else if (selectedPriceRange.From > decimal.Zero)
+                model.SelectedPriceRange.From = Math.Floor(await toWorkingCurrencyAsync(selectedPriceRange.From));
+
+            if (!selectedPriceRange.To.HasValue || availablePriceRange.To == selectedPriceRange.To)
+            {
+                //already converted
+                model.SelectedPriceRange.To = model.AvailablePriceRange.To;
+            }
+            else if (selectedPriceRange.To > decimal.Zero)
+                model.SelectedPriceRange.To = Math.Ceiling(await toWorkingCurrencyAsync(selectedPriceRange.To));
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepares catalog products
+        /// </summary>
+        /// <param name="model">Catalog products model</param>
+        /// <param name="products">The products</param>
+        /// <param name="isFiltering">A value indicating that filtering has been applied</param>
+        /// <returns>A task that represents the asynchronous operation</returns>
+        protected virtual async Task PrepareCatalogProductsAsync(CatalogProductsModel model, IPagedList<Product> products, bool isFiltering = false)
+        {
+            if (!string.IsNullOrEmpty(model.WarningMessage))
+                return;
+
+            if (products.Count == 0 && isFiltering)
+                model.NoResultMessage = await _localizationService.GetResourceAsync("Catalog.Products.NoResult");
+            else
+            {
+                model.Products = (await _productModelFactory.PrepareProductOverviewModelsAsync(products)).ToList();
+                model.LoadPagedList(products);
+            }
+        }
+
+        #endregion
+
+        #region Categories
+
+        /// <summary>
+        /// Prepare category model
+        /// </summary>
+        /// <param name="category">Category</param>
+        /// <param name="command">Model to get the catalog products</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the category model
+        /// </returns>
+        public virtual async Task<CategoryModel> PrepareCategoryModelAsync(Category category, CatalogProductsCommand command)
+        {
+            if (category == null)
+                throw new ArgumentNullException(nameof(category));
+
+            if (command == null)
+                throw new ArgumentNullException(nameof(command));
+
+            var model = new CategoryModel
+            {
+                Id = category.Id,
+                Name = await _localizationService.GetLocalizedAsync(category, x => x.Name),
+                Description = await _localizationService.GetLocalizedAsync(category, x => x.Description),
+                MetaKeywords = await _localizationService.GetLocalizedAsync(category, x => x.MetaKeywords),
+                MetaDescription = await _localizationService.GetLocalizedAsync(category, x => x.MetaDescription),
+                MetaTitle = await _localizationService.GetLocalizedAsync(category, x => x.MetaTitle),
+                SeName = await _urlRecordService.GetSeNameAsync(category),
+                CatalogProductsModel = await PrepareCategoryProductsModelAsync(category, command)
+            };
+
+            //category breadcrumb
+            if (_catalogSettings.CategoryBreadcrumbEnabled)
+            {
+                model.DisplayCategoryBreadcrumb = true;
+
+                model.CategoryBreadcrumb = await (await _categoryService.GetCategoryBreadCrumbAsync(category)).SelectAwait(async catBr =>
+                    new CategoryModel
+                    {
+                        Id = catBr.Id,
+                        Name = await _localizationService.GetLocalizedAsync(catBr, x => x.Name),
+                        SeName = await _urlRecordService.GetSeNameAsync(catBr)
+                    }).ToListAsync();
+            }
+
+            var currentStore = await _storeContext.GetCurrentStoreAsync();
+            var pictureSize = _mediaSettings.CategoryThumbPictureSize;
+
+            //subcategories
+            model.SubCategories = await (await _categoryService.GetAllCategoriesByParentCategoryIdAsync(category.Id))
+                .SelectAwait(async curCategory =>
+                {
+                    var subCatModel = new CategoryModel.SubCategoryModel
+                    {
+                        Id = curCategory.Id,
+                        Name = await _localizationService.GetLocalizedAsync(curCategory, y => y.Name),
+                        SeName = await _urlRecordService.GetSeNameAsync(curCategory),
+                        Description = await _localizationService.GetLocalizedAsync(curCategory, y => y.Description)
+                    };
+
+                    //prepare picture model
+                    var categoryPictureCacheKey = _staticCacheManager.PrepareKeyForDefaultCache(NopModelCacheDefaults.CategoryPictureModelKey, curCategory,
+                        pictureSize, true, await _workContext.GetWorkingLanguageAsync(), _webHelper.IsCurrentConnectionSecured(),
+                        currentStore);
+
+                    subCatModel.PictureModel = await _staticCacheManager.GetAsync(categoryPictureCacheKey, async () =>
+                    {
+                        var picture = await _pictureService.GetPictureByIdAsync(curCategory.PictureId);
+                        string fullSizeImageUrl, imageUrl;
+
+                        (fullSizeImageUrl, picture) = await _pictureService.GetPictureUrlAsync(picture);
+                        (imageUrl, _) = await _pictureService.GetPictureUrlAsync(picture, pictureSize);
+
+                        var pictureModel = new PictureModel
+                        {
+                            FullSizeImageUrl = fullSizeImageUrl,
+                            ImageUrl = imageUrl,
+                            Title = string.Format(await _localizationService
+                                .GetResourceAsync("Media.Category.ImageLinkTitleFormat"), subCatModel.Name),
+                            AlternateText = string.Format(await _localizationService
+                                .GetResourceAsync("Media.Category.ImageAlternateTextFormat"), subCatModel.Name)
+                        };
+
+                        return pictureModel;
+                    });
+
+                    return subCatModel;
+                }).ToListAsync();
+
+            //featured products
+            if (!_catalogSettings.IgnoreFeaturedProducts)
+            {
+                var featuredProducts = await _productService.GetCategoryFeaturedProductsAsync(category.Id, currentStore.Id);
+                if (featuredProducts != null)
+                    model.FeaturedProducts = (await _productModelFactory.PrepareProductOverviewModelsAsync(featuredProducts)).ToList();
+            }
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepare category template view path
+        /// </summary>
+        /// <param name="templateId">Template identifier</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the category template view path
+        /// </returns>
+        public virtual async Task<string> PrepareCategoryTemplateViewPathAsync(int templateId)
+        {
+            var template = await _categoryTemplateService.GetCategoryTemplateByIdAsync(templateId) ??
+                           (await _categoryTemplateService.GetAllCategoryTemplatesAsync()).FirstOrDefault();
+
+            if (template == null)
+                throw new Exception("No default template could be loaded");
+
+            return template.ViewPath;
+        }
+
+        /// <summary>
+        /// Prepare category navigation model
+        /// </summary>
+        /// <param name="currentCategoryId">Current category identifier</param>
+        /// <param name="currentProductId">Current product identifier</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the category navigation model
+        /// </returns>
+        public virtual async Task<CategoryNavigationModel> PrepareCategoryNavigationModelAsync(int currentCategoryId, int currentProductId)
+        {
+            //get active category
+            var activeCategoryId = 0;
+            if (currentCategoryId > 0)
+            {
+                //category details page
+                activeCategoryId = currentCategoryId;
+            }
+            else if (currentProductId > 0)
+            {
+                //product details page
+                var productCategories = await _categoryService.GetProductCategoriesByProductIdAsync(currentProductId);
+                if (productCategories.Any())
+                    activeCategoryId = productCategories[0].CategoryId;
+            }
+
+            var cachedCategoriesModel = await PrepareCategorySimpleModelsAsync();
+            var model = new CategoryNavigationModel
+            {
+                CurrentCategoryId = activeCategoryId,
+                Categories = cachedCategoriesModel
+            };
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepare top menu model
+        /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the op menu model
+        /// </returns>
+        public virtual async Task<TopMenuModel> PrepareTopMenuModelAsync()
+        {
+            var cachedCategoriesModel = new List<CategorySimpleModel>();
+            //categories
+            if (!_catalogSettings.UseAjaxLoadMenu)
+                cachedCategoriesModel = await PrepareCategorySimpleModelsAsync();
+
+            //top menu topics
+            var topicModel = await (await _topicService.GetAllTopicsAsync((await _storeContext.GetCurrentStoreAsync()).Id, onlyIncludedInTopMenu: true))
+                .SelectAwait(async t => new TopMenuModel.TopicModel
+                {
+                    Id = t.Id,
+                    Name = await _localizationService.GetLocalizedAsync(t, x => x.Title),
+                    SeName = await _urlRecordService.GetSeNameAsync(t)
+                }).ToListAsync();
+
+            var model = new TopMenuModel
+            {
+                Categories = cachedCategoriesModel,
+                Topics = topicModel,
+                NewProductsEnabled = _catalogSettings.NewProductsEnabled,
+                BlogEnabled = _blogSettings.Enabled,
+                ForumEnabled = _forumSettings.ForumsEnabled,
+                DisplayHomepageMenuItem = _displayDefaultMenuItemSettings.DisplayHomepageMenuItem,
+                DisplayNewProductsMenuItem = _displayDefaultMenuItemSettings.DisplayNewProductsMenuItem,
+                DisplayProductSearchMenuItem = _displayDefaultMenuItemSettings.DisplayProductSearchMenuItem,
+                DisplayCustomerInfoMenuItem = _displayDefaultMenuItemSettings.DisplayCustomerInfoMenuItem,
+                DisplayBlogMenuItem = _displayDefaultMenuItemSettings.DisplayBlogMenuItem,
+                DisplayForumsMenuItem = _displayDefaultMenuItemSettings.DisplayForumsMenuItem,
+                DisplayContactUsMenuItem = _displayDefaultMenuItemSettings.DisplayContactUsMenuItem,
+                UseAjaxMenu = _catalogSettings.UseAjaxLoadMenu
+            };
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepare homepage category models
+        /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the list of homepage category models
+        /// </returns>
+        public virtual async Task<List<CategoryModel>> PrepareHomepageCategoryModelsAsync()
+        {
+            var language = await _workContext.GetWorkingLanguageAsync();
+            var customer = await _workContext.GetCurrentCustomerAsync();
+            var customerRoleIds = await _customerService.GetCustomerRoleIdsAsync(customer);
+            var store = await _storeContext.GetCurrentStoreAsync();
+            var pictureSize = _mediaSettings.CategoryThumbPictureSize;
+            var categoriesCacheKey = _staticCacheManager.PrepareKeyForDefaultCache(NopModelCacheDefaults.CategoryHomepageKey,
+                store, customerRoleIds, pictureSize, language, _webHelper.IsCurrentConnectionSecured());
+
+            var model = await _staticCacheManager.GetAsync(categoriesCacheKey, async () =>
+            {
+                var homepageCategories = await _categoryService.GetAllCategoriesDisplayedOnHomepageAsync();
+                return await homepageCategories.SelectAwait(async category =>
+                {
+                    var catModel = new CategoryModel
+                    {
+                        Id = category.Id,
+                        Name = await _localizationService.GetLocalizedAsync(category, x => x.Name),
+                        Description = await _localizationService.GetLocalizedAsync(category, x => x.Description),
+                        MetaKeywords = await _localizationService.GetLocalizedAsync(category, x => x.MetaKeywords),
+                        MetaDescription = await _localizationService.GetLocalizedAsync(category, x => x.MetaDescription),
+                        MetaTitle = await _localizationService.GetLocalizedAsync(category, x => x.MetaTitle),
+                        SeName = await _urlRecordService.GetSeNameAsync(category),
+                    };
+
+                    //prepare picture model
+                    var secured = _webHelper.IsCurrentConnectionSecured();
+                    var categoryPictureCacheKey = _staticCacheManager.PrepareKeyForDefaultCache(NopModelCacheDefaults.CategoryPictureModelKey,
+                        category, pictureSize, true, language, secured, store);
+                    catModel.PictureModel = await _staticCacheManager.GetAsync(categoryPictureCacheKey, async () =>
+                    {
+                        var picture = await _pictureService.GetPictureByIdAsync(category.PictureId);
+                        string fullSizeImageUrl, imageUrl;
+
+                        (fullSizeImageUrl, picture) = await _pictureService.GetPictureUrlAsync(picture);
+                        (imageUrl, _) = await _pictureService.GetPictureUrlAsync(picture, pictureSize);
+
+                        var titleLocale = await _localizationService.GetResourceAsync("Media.Category.ImageLinkTitleFormat");
+                        var altLocale = await _localizationService.GetResourceAsync("Media.Category.ImageAlternateTextFormat");
+                        return new PictureModel
+                        {
+                            FullSizeImageUrl = fullSizeImageUrl,
+                            ImageUrl = imageUrl,
+                            Title = string.Format(titleLocale, catModel.Name),
+                            AlternateText = string.Format(altLocale, catModel.Name)
+                        };
+                    });
+
+                    return catModel;
+                }).ToListAsync();
             });
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepare root categories for menu
+        /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the list of category (simple) models
+        /// </returns>
+        public virtual async Task<List<CategorySimpleModel>> PrepareRootCategoriesAsync()
+        {
+            var doc = await PrepareCategoryXmlDocumentAsync();
+
+            var models = from xe in doc.Root.XPathSelectElements("CategorySimpleModel")
+                         select GetCategorySimpleModel(xe);
+
+            return models.ToList();
+        }
+
+        /// <summary>
+        /// Prepare subcategories for menu
+        /// </summary>
+        /// <param name="id">Id of category to get subcategory</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the 
+        /// </returns>
+        public virtual async Task<List<CategorySimpleModel>> PrepareSubCategoriesAsync(int id)
+        {
+            var doc = await PrepareCategoryXmlDocumentAsync();
+
+            var model = from xe in doc.Descendants("CategorySimpleModel")
+                        where xe.XPathSelectElement("Id").Value == id.ToString()
+                        select xe;
+
+            var models = from xe in model.First().XPathSelectElements("SubCategories/CategorySimpleModel")
+                         select GetCategorySimpleModel(xe);
+
+            return models.ToList();
+        }
+
+        /// <summary>
+        /// Prepares the category products model
+        /// </summary>
+        /// <param name="category">Category</param>
+        /// <param name="command">Model to get the catalog products</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the category products model
+        /// </returns>
+        public virtual async Task<CatalogProductsModel> PrepareCategoryProductsModelAsync(Category category, CatalogProductsCommand command)
+        {
+            if (category == null)
+                throw new ArgumentNullException(nameof(category));
+
+            if (command == null)
+                throw new ArgumentNullException(nameof(command));
+
+            var model = new CatalogProductsModel
+            {
+                UseAjaxLoading = _catalogSettings.UseAjaxCatalogProductsLoading
+            };
+
+            var currentStore = await _storeContext.GetCurrentStoreAsync();
+
+            //sorting
+            await PrepareSortingOptionsAsync(model, command);
+            //view mode
+            await PrepareViewModesAsync(model, command);
+            //page size
+            await PreparePageSizeOptionsAsync(model, command, category.AllowCustomersToSelectPageSize, 
+                category.PageSizeOptions, category.PageSize);
+
+            var categoryIds = new List<int> { category.Id };
+
+            //include subcategories
+            if (_catalogSettings.ShowProductsFromSubcategories)
+                categoryIds.AddRange(await _categoryService.GetChildCategoryIdsAsync(category.Id, currentStore.Id));
+
+            //price range
+            PriceRangeModel selectedPriceRange = null;
+            if (_catalogSettings.EnablePriceRangeFiltering && category.PriceRangeFiltering)
+            {
+                selectedPriceRange = await GetConvertedPriceRangeAsync(command);
+
+                PriceRangeModel availablePriceRange = null;
+                if (!category.ManuallyPriceRange)
+                {
+                    async Task<decimal?> getProductPriceAsync(ProductSortingEnum orderBy)
+                    {
+                        var products = await _productService.SearchProductsAsync(0, 1,
+                            categoryIds: categoryIds,
+                            storeId: currentStore.Id,
+                            visibleIndividuallyOnly: true,
+                            excludeFeaturedProducts: !_catalogSettings.IgnoreFeaturedProducts && !_catalogSettings.IncludeFeaturedProductsInNormalLists,
+                            orderBy: orderBy);
+
+                        return products?.FirstOrDefault()?.Price ?? 0;
+                    }
+
+                    availablePriceRange = new PriceRangeModel
+                    {
+                        From = await getProductPriceAsync(ProductSortingEnum.PriceAsc),
+                        To = await getProductPriceAsync(ProductSortingEnum.PriceDesc)
+                    };
+                }
+                else
+                {
+                    availablePriceRange = new PriceRangeModel
+                    {
+                        From = category.PriceFrom,
+                        To = category.PriceTo
+                    };
+                }
+
+                model.PriceRangeFilter = await PreparePriceRangeFilterAsync(selectedPriceRange, availablePriceRange);
+            }
+
+            //filterable options
+            var filterableOptions = await _specificationAttributeService
+                .GetFiltrableSpecificationAttributeOptionsByCategoryIdAsync(category.Id);
+
+            model.SpecificationFilter = await PrepareSpecificationFilterModel(command.SpecificationOptionIds, filterableOptions);
+
+            //filterable manufacturers
+            if (_catalogSettings.EnableManufacturerFiltering)
+            {
+                var manufacturers = await _manufacturerService.GetManufacturersByCategoryIdAsync(category.Id);
+
+                model.ManufacturerFilter = await PrepareManufacturerFilterModel(command.ManufacturerIds, manufacturers);
+            }
+
+            var filteredSpecs = command.SpecificationOptionIds is null ? null : filterableOptions.Where(fo => command.SpecificationOptionIds.Contains(fo.Id)).ToList();
+
+            //products
+            var products = await _productService.SearchProductsAsync(
+                command.PageNumber - 1,
+                command.PageSize,
+                categoryIds: categoryIds,
+                storeId: currentStore.Id,
+                visibleIndividuallyOnly: true,
+                excludeFeaturedProducts: !_catalogSettings.IgnoreFeaturedProducts && !_catalogSettings.IncludeFeaturedProductsInNormalLists,
+                priceMin: selectedPriceRange?.From,
+                priceMax: selectedPriceRange?.To,
+                manufacturerIds: command.ManufacturerIds,
+                filteredSpecOptions: filteredSpecs,
+                orderBy: (ProductSortingEnum)command.OrderBy);
+
+            var isFiltering = filterableOptions.Any() || selectedPriceRange?.From is not null;
+            await PrepareCatalogProductsAsync(model, products, isFiltering);
+
+            return model;
+        }
+        
+        /// <summary>
+        /// Prepare category (simple) models
+        /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the list of category (simple) models
+        /// </returns>
+        public virtual async Task<List<CategorySimpleModel>> PrepareCategorySimpleModelsAsync()
+        {
+            //load and cache them
+            var language = await _workContext.GetWorkingLanguageAsync();
+            var customer = await _workContext.GetCurrentCustomerAsync();
+            var customerRoleIds = await _customerService.GetCustomerRoleIdsAsync(customer);
+            var store = await _storeContext.GetCurrentStoreAsync();
+            var cacheKey = _staticCacheManager.PrepareKeyForDefaultCache(NopModelCacheDefaults.CategoryAllModelKey,
+                language, customerRoleIds, store);
+
+            return await _staticCacheManager.GetAsync(cacheKey, async () => await PrepareCategorySimpleModelsAsync(0));
+        }
+
+        /// <summary>
+        /// Prepare category (simple) models
+        /// </summary>
+        /// <param name="rootCategoryId">Root category identifier</param>
+        /// <param name="loadSubCategories">A value indicating whether subcategories should be loaded</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the list of category (simple) models
+        /// </returns>
+        public virtual async Task<List<CategorySimpleModel>> PrepareCategorySimpleModelsAsync(int rootCategoryId, bool loadSubCategories = true)
+        {
+            var result = new List<CategorySimpleModel>();
+
+            //little hack for performance optimization
+            //we know that this method is used to load top and left menu for categories.
+            //it'll load all categories anyway.
+            //so there's no need to invoke "GetAllCategoriesByParentCategoryId" multiple times (extra SQL commands) to load childs
+            //so we load all categories at once (we know they are cached)
+            var allCategories = await _categoryService.GetAllCategoriesAsync(storeId: (await _storeContext.GetCurrentStoreAsync()).Id);
+            var categories = allCategories.Where(c => c.ParentCategoryId == rootCategoryId).OrderBy(c => c.DisplayOrder).ToList();
+            foreach (var category in categories)
+            {
+                var categoryModel = new CategorySimpleModel
+                {
+                    Id = category.Id,
+                    Name = await _localizationService.GetLocalizedAsync(category, x => x.Name),
+                    SeName = await _urlRecordService.GetSeNameAsync(category),
+                    IncludeInTopMenu = category.IncludeInTopMenu
+                };
+
+                //number of products in each category
+                if (_catalogSettings.ShowCategoryProductNumber)
+                {
+                    var categoryIds = new List<int> { category.Id };
+                    //include subcategories
+                    if (_catalogSettings.ShowCategoryProductNumberIncludingSubcategories)
+                        categoryIds.AddRange(
+                            await _categoryService.GetChildCategoryIdsAsync(category.Id, (await _storeContext.GetCurrentStoreAsync()).Id));
+
+                    categoryModel.NumberOfProducts =
+                        await _productService.GetNumberOfProductsInCategoryAsync(categoryIds, (await _storeContext.GetCurrentStoreAsync()).Id);
+                }
+
+                if (loadSubCategories)
+                {
+                    var subCategories = await PrepareCategorySimpleModelsAsync(category.Id);
+                    categoryModel.SubCategories.AddRange(subCategories);
+                }
+
+                categoryModel.HaveSubCategories = categoryModel.SubCategories.Count > 0 &
+                    categoryModel.SubCategories.Any(x => x.IncludeInTopMenu);
+
+                result.Add(categoryModel);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Prepare category (simple) xml document
+        /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the xml document of category (simple) models
+        /// </returns>
+        public virtual async Task<XDocument> PrepareCategoryXmlDocumentAsync()
+        {
+            var language = await _workContext.GetWorkingLanguageAsync();
+            var customer = await _workContext.GetCurrentCustomerAsync();
+            var customerRoleIds = await _customerService.GetCustomerRoleIdsAsync(customer);
+            var store = await _storeContext.GetCurrentStoreAsync();
+            var cacheKey = _staticCacheManager.PrepareKeyForDefaultCache(NopModelCacheDefaults.CategoryXmlAllModelKey,
+                language, customerRoleIds, store);
+
+            return await _staticCacheManager.GetAsync(cacheKey, async () =>
+            {
+                var categories = await PrepareCategorySimpleModelsAsync();
+
+                var xsSubmit = new XmlSerializer(typeof(List<CategorySimpleModel>));
+
+                var settings = new XmlWriterSettings
+                {
+                    Async = true,
+                    ConformanceLevel = ConformanceLevel.Auto
+                };
+
+                await using var strWriter = new StringWriter();
+                await using var writer = XmlWriter.Create(strWriter, settings);
+                xsSubmit.Serialize(writer, categories);
+                var xml = strWriter.ToString();
+
+                return XDocument.Parse(xml);
+            });
+        }
+        
+        #endregion
+
+        #region Manufacturers
+
+        /// <summary>
+        /// Prepare manufacturer model
+        /// </summary>
+        /// <param name="manufacturer">Manufacturer identifier</param>
+        /// <param name="command">Model to get the catalog products</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the manufacturer model
+        /// </returns>
+        public virtual async Task<ManufacturerModel> PrepareManufacturerModelAsync(Manufacturer manufacturer, CatalogProductsCommand command)
+        {
+            var currentStore = await _storeContext.GetCurrentStoreAsync();
+            if (manufacturer == null)
+                throw new ArgumentNullException(nameof(manufacturer));
+
+            if (command == null)
+                throw new ArgumentNullException(nameof(command));
+
+            var model = new ManufacturerModel
+            {
+                Id = manufacturer.Id,
+                Name = await _localizationService.GetLocalizedAsync(manufacturer, x => x.Name),
+                Description = await _localizationService.GetLocalizedAsync(manufacturer, x => x.Description),
+                MetaKeywords = await _localizationService.GetLocalizedAsync(manufacturer, x => x.MetaKeywords),
+                MetaDescription = await _localizationService.GetLocalizedAsync(manufacturer, x => x.MetaDescription),
+                MetaTitle = await _localizationService.GetLocalizedAsync(manufacturer, x => x.MetaTitle),
+                SeName = await _urlRecordService.GetSeNameAsync(manufacturer),
+                CatalogProductsModel = await PrepareManufacturerProductsModelAsync(manufacturer, command)
+            };
+
+            var pictureSize = _mediaSettings.ManufacturerThumbPictureSize;
+            var manufacturerPictureCacheKey = _staticCacheManager.PrepareKeyForDefaultCache(NopModelCacheDefaults.ManufacturerPictureModelKey,
+                manufacturer, pictureSize, true, await _workContext.GetWorkingLanguageAsync(),
+                _webHelper.IsCurrentConnectionSecured(), currentStore);
+            model.PictureModel = await _staticCacheManager.GetAsync(manufacturerPictureCacheKey, async () =>
+            {
+                var picture = await _pictureService.GetPictureByIdAsync(manufacturer.PictureId);
+                string fullSizeImageUrl, imageUrl;
+
+                (fullSizeImageUrl, picture) = await _pictureService.GetPictureUrlAsync(picture);
+                (imageUrl, _) = await _pictureService.GetPictureUrlAsync(picture, pictureSize);
+
+                var pictureModel = new PictureModel
+                {
+                    FullSizeImageUrl = fullSizeImageUrl,
+                    ImageUrl = imageUrl,
+                    Title = string.Format(await _localizationService.GetResourceAsync("Media.Manufacturer.ImageLinkTitleFormat"), model.Name),
+                    AlternateText = string.Format(await _localizationService.GetResourceAsync("Media.Manufacturer.ImageAlternateTextFormat"), model.Name)
+                };
+
+                return pictureModel;
+            });
+
+           
+            //featured products
+            if (!_catalogSettings.IgnoreFeaturedProducts)
+            {
+                var storeId = (await _storeContext.GetCurrentStoreAsync()).Id;
+                var featuredProducts = await _productService.GetManufacturerFeaturedProductsAsync(manufacturer.Id, storeId);
+                if (featuredProducts != null)
+                    model.FeaturedProducts = (await _productModelFactory.PrepareProductOverviewModelsAsync(featuredProducts)).ToList();
+            }
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepares the manufacturer products model
+        /// </summary>
+        /// <param name="manufacturer">Manufacturer</param>
+        /// <param name="command">Model to get the catalog products</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the manufacturer products model
+        /// </returns>
+        public virtual async Task<CatalogProductsModel> PrepareManufacturerProductsModelAsync(Manufacturer manufacturer, CatalogProductsCommand command)
+        {
+            if (manufacturer == null)
+                throw new ArgumentNullException(nameof(manufacturer));
+
+            if (command == null)
+                throw new ArgumentNullException(nameof(command));
+
+            var model = new CatalogProductsModel
+            {
+                UseAjaxLoading = _catalogSettings.UseAjaxCatalogProductsLoading
+            };
+
+            var manufacturerIds = new List<int> { manufacturer.Id };
+            var currentStore = await _storeContext.GetCurrentStoreAsync();
+
+            //sorting
+            await PrepareSortingOptionsAsync(model, command);
+            //view mode
+            await PrepareViewModesAsync(model, command);
+            //page size
+            await PreparePageSizeOptionsAsync(model, command, manufacturer.AllowCustomersToSelectPageSize,
+                manufacturer.PageSizeOptions, manufacturer.PageSize);
+
+            //price range
+            PriceRangeModel selectedPriceRange = null;
+            if (_catalogSettings.EnablePriceRangeFiltering && manufacturer.PriceRangeFiltering)
+            {
+                selectedPriceRange = await GetConvertedPriceRangeAsync(command);
+
+                PriceRangeModel availablePriceRange = null;
+                if (!manufacturer.ManuallyPriceRange)
+                {
+                    async Task<decimal?> getProductPriceAsync(ProductSortingEnum orderBy)
+                    {
+                        var products = await _productService.SearchProductsAsync(0, 1,
+                            manufacturerIds: manufacturerIds,
+                            storeId: currentStore.Id,
+                            visibleIndividuallyOnly: true,
+                            excludeFeaturedProducts: !_catalogSettings.IgnoreFeaturedProducts && !_catalogSettings.IncludeFeaturedProductsInNormalLists,
+                            orderBy: orderBy);
+
+                        return products?.FirstOrDefault()?.Price ?? 0;
+                    }
+
+                    availablePriceRange = new PriceRangeModel
+                    {
+                        From = await getProductPriceAsync(ProductSortingEnum.PriceAsc),
+                        To = await getProductPriceAsync(ProductSortingEnum.PriceDesc)
+                    };
+                }
+                else
+                {
+                    availablePriceRange = new PriceRangeModel
+                    {
+                        From = manufacturer.PriceFrom,
+                        To = manufacturer.PriceTo
+                    };
+                }
+
+                model.PriceRangeFilter = await PreparePriceRangeFilterAsync(selectedPriceRange, availablePriceRange);
+            }
+
+            // filterable options
+            var filterableOptions = await _specificationAttributeService
+                .GetFiltrableSpecificationAttributeOptionsByManufacturerIdAsync(manufacturer.Id);
+
+            model.SpecificationFilter = await PrepareSpecificationFilterModel(command.SpecificationOptionIds, filterableOptions);
+
+            var filteredSpecs = command.SpecificationOptionIds is null ? null : filterableOptions.Where(fo => command.SpecificationOptionIds.Contains(fo.Id)).ToList();
+
+            //products
+            var products = await _productService.SearchProductsAsync(
+                command.PageNumber - 1,
+                command.PageSize,
+                manufacturerIds: manufacturerIds,
+                storeId: currentStore.Id,
+                visibleIndividuallyOnly: true,
+                excludeFeaturedProducts: !_catalogSettings.IgnoreFeaturedProducts && !_catalogSettings.IncludeFeaturedProductsInNormalLists,
+                priceMin: selectedPriceRange?.From,
+                priceMax: selectedPriceRange?.To,
+                filteredSpecOptions: filteredSpecs,
+                orderBy: (ProductSortingEnum)command.OrderBy);
+
+            var isFiltering = filterableOptions.Any() || selectedPriceRange?.From is not null;
+            await PrepareCatalogProductsAsync(model, products, isFiltering);
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepare manufacturer template view path
+        /// </summary>
+        /// <param name="templateId">Template identifier</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the manufacturer template view path
+        /// </returns>
+        public virtual async Task<string> PrepareManufacturerTemplateViewPathAsync(int templateId)
+        {
+            var template = await _manufacturerTemplateService.GetManufacturerTemplateByIdAsync(templateId) ??
+                           (await _manufacturerTemplateService.GetAllManufacturerTemplatesAsync()).FirstOrDefault();
+
+            if (template == null)
+                throw new Exception("No default template could be loaded");
+
+            return template.ViewPath;
+        }
+
+        /// <summary>
+        /// Prepare manufacturer all models
+        /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the list of manufacturer models
+        /// </returns>
+        public virtual async Task<List<ManufacturerModel>> PrepareManufacturerAllModelsAsync()
+        {
+            var model = new List<ManufacturerModel>();
+
+            var currentStore = await _storeContext.GetCurrentStoreAsync();
+            var manufacturers = await _manufacturerService.GetAllManufacturersAsync(storeId: currentStore.Id);
+            foreach (var manufacturer in manufacturers)
+            {
+                var modelMan = new ManufacturerModel
+                {
+                    Id = manufacturer.Id,
+                    Name = await _localizationService.GetLocalizedAsync(manufacturer, x => x.Name),
+                    Description = await _localizationService.GetLocalizedAsync(manufacturer, x => x.Description),
+                    MetaKeywords = await _localizationService.GetLocalizedAsync(manufacturer, x => x.MetaKeywords),
+                    MetaDescription = await _localizationService.GetLocalizedAsync(manufacturer, x => x.MetaDescription),
+                    MetaTitle = await _localizationService.GetLocalizedAsync(manufacturer, x => x.MetaTitle),
+                    SeName = await _urlRecordService.GetSeNameAsync(manufacturer),
+                };
+
+                //prepare picture model
+                var pictureSize = _mediaSettings.ManufacturerThumbPictureSize;
+                var manufacturerPictureCacheKey = _staticCacheManager.PrepareKeyForDefaultCache(NopModelCacheDefaults.ManufacturerPictureModelKey,
+                    manufacturer, pictureSize, true, await _workContext.GetWorkingLanguageAsync(),
+                    _webHelper.IsCurrentConnectionSecured(), currentStore);
+                modelMan.PictureModel = await _staticCacheManager.GetAsync(manufacturerPictureCacheKey, async () =>
+                {
+                    var picture = await _pictureService.GetPictureByIdAsync(manufacturer.PictureId);
+                    string fullSizeImageUrl, imageUrl;
+
+                    (fullSizeImageUrl, picture) = await _pictureService.GetPictureUrlAsync(picture);
+                    (imageUrl, _) = await _pictureService.GetPictureUrlAsync(picture, pictureSize);
+
+                    var pictureModel = new PictureModel
+                    {
+                        FullSizeImageUrl = fullSizeImageUrl,
+                        ImageUrl = imageUrl,
+                        Title = string.Format(await _localizationService.GetResourceAsync("Media.Manufacturer.ImageLinkTitleFormat"), modelMan.Name),
+                        AlternateText = string.Format(await _localizationService.GetResourceAsync("Media.Manufacturer.ImageAlternateTextFormat"), modelMan.Name)
+                    };
+
+                    return pictureModel;
+                });
+
+                model.Add(modelMan);
+            }
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepare manufacturer navigation model
+        /// </summary>
+        /// <param name="currentManufacturerId">Current manufacturer identifier</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the manufacturer navigation model
+        /// </returns>
+        public virtual async Task<ManufacturerNavigationModel> PrepareManufacturerNavigationModelAsync(int currentManufacturerId)
+        {
+            var language = await _workContext.GetWorkingLanguageAsync();
+            var customer = await _workContext.GetCurrentCustomerAsync();
+            var customerRoleIds = await _customerService.GetCustomerRoleIdsAsync(customer);
+            var store = await _storeContext.GetCurrentStoreAsync();
+            var cacheKey = _staticCacheManager.PrepareKeyForDefaultCache(NopModelCacheDefaults.ManufacturerNavigationModelKey,
+                currentManufacturerId, language, customerRoleIds, store);
+            var cachedModel = await _staticCacheManager.GetAsync(cacheKey, async () =>
+            {
+                var currentManufacturer = await _manufacturerService.GetManufacturerByIdAsync(currentManufacturerId);
+                var currentStore = await _storeContext.GetCurrentStoreAsync();
+
+                var manufacturers = await _manufacturerService.GetAllManufacturersAsync(storeId: store.Id,
+                    pageSize: _catalogSettings.ManufacturersBlockItemsToDisplay);
+                var model = new ManufacturerNavigationModel
+                {
+                    TotalManufacturers = manufacturers.TotalCount
+                };
+
+                foreach (var manufacturer in manufacturers)
+                {
+                    var modelMan = new ManufacturerBriefInfoModel
+                    {
+                        Id = manufacturer.Id,
+                        Name = await _localizationService.GetLocalizedAsync(manufacturer, x => x.Name),
+                        SeName = await _urlRecordService.GetSeNameAsync(manufacturer),
+                        IsActive = currentManufacturer != null && currentManufacturer.Id == manufacturer.Id,
+                    };
+                    var pictureSize = _mediaSettings.ManufacturerThumbPictureSize;
+                    var manufacturerPictureCacheKey = _staticCacheManager.PrepareKeyForDefaultCache(NopModelCacheDefaults.ManufacturerPictureModelKey,
+                        manufacturer, pictureSize, true, await _workContext.GetWorkingLanguageAsync(),
+                        _webHelper.IsCurrentConnectionSecured(), currentStore);
+                    modelMan.PictureModel = await _staticCacheManager.GetAsync(manufacturerPictureCacheKey, async () =>
+                    {
+                        var picture = await _pictureService.GetPictureByIdAsync(manufacturer.PictureId);
+                        string fullSizeImageUrl, imageUrl;
+
+                        (fullSizeImageUrl, picture) = await _pictureService.GetPictureUrlAsync(picture);
+                        (imageUrl, _) = await _pictureService.GetPictureUrlAsync(picture, pictureSize);
+
+                        var pictureModel = new PictureModel
+                        {
+                            FullSizeImageUrl = fullSizeImageUrl,
+                            ImageUrl = imageUrl,
+                            Title = string.Format(await _localizationService.GetResourceAsync("Media.Manufacturer.ImageLinkTitleFormat"), modelMan.Name),
+                            AlternateText = string.Format(await _localizationService.GetResourceAsync("Media.Manufacturer.ImageAlternateTextFormat"), modelMan.Name)
+                        };
+
+                        return pictureModel;
+                    });
+
+                    /*int pictureSize = _mediaSettings.ManufacturerThumbPictureSize;
+                    var manufacturerPictureCacheKey = string.Format(NopModelCacheDefaults.ManufacturerPicturePrefixCacheKeyById, manufacturer.Id, pictureSize, true, (await _workContext.GetWorkingLanguageAsync()).Id, _webHelper.IsCurrentConnectionSecured(), (_storeContext.GetCurrentStore()).Id);
+                    modelMan.PictureModel =  _staticCacheManager.Get(manufacturerPictureCacheKey,async () =>
+                    {
+                        var picture = await _pictureService.GetPictureByIdAsync(manufacturer.PictureId);
+                        var pictureUrl = await _pictureService.GetPictureUrlAsync(picture);
+                        var pictureModel = new PictureModel
+                        {
+                            FullSizeImageUrl = pictureUrl.Url,
+                            ImageUrl = pictureUrl.Url,//await _pictureService.GetPictureUrlAsync(picture, pictureSize),
+                            Title = string.Format(await _localizationService.GetResourceAsync("Media.Manufacturer.ImageLinkTitleFormat"), modelMan.Name),
+                            AlternateText = string.Format(await _localizationService.GetResourceAsync("Media.Manufacturer.ImageAlternateTextFormat"), modelMan.Name)
+                        };
+                        return pictureModel;
+                    });
+                    */
+                    model.Manufacturers.Add(modelMan);
+                }
+
+                return model;
+            });
+
+            return cachedModel;
+        }
+
+        #endregion
+
+        #region Vendors
+
+        /// <summary>
+        /// Prepare vendor model
+        /// </summary>
+        /// <param name="vendor">Vendor</param>
+        /// <param name="command">Model to get the catalog products</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the vendor model
+        /// </returns>
+        public virtual async Task<VendorModel> PrepareVendorModelAsync(Vendor vendor, CatalogProductsCommand command)
+        {
+            if (vendor == null)
+                throw new ArgumentNullException(nameof(vendor));
+
+            if (command == null)
+                throw new ArgumentNullException(nameof(command));
+
+            var model = new VendorModel
+            {
+                Id = vendor.Id,
+                Name = await _localizationService.GetLocalizedAsync(vendor, x => x.Name),
+                Description = await _localizationService.GetLocalizedAsync(vendor, x => x.Description),
+                MetaKeywords = await _localizationService.GetLocalizedAsync(vendor, x => x.MetaKeywords),
+                MetaDescription = await _localizationService.GetLocalizedAsync(vendor, x => x.MetaDescription),
+                MetaTitle = await _localizationService.GetLocalizedAsync(vendor, x => x.MetaTitle),
+                SeName = await _urlRecordService.GetSeNameAsync(vendor),
+                AllowCustomersToContactVendors = _vendorSettings.AllowCustomersToContactVendors,
+                CatalogProductsModel = await PrepareVendorProductsModelAsync(vendor, command)
+            };
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepares the vendor products model
+        /// </summary>
+        /// <param name="vendor">Vendor</param>
+        /// <param name="command">Model to get the catalog products</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the vendor products model
+        /// </returns>
+        public virtual async Task<CatalogProductsModel> PrepareVendorProductsModelAsync(Vendor vendor, CatalogProductsCommand command)
+        {
+            if (vendor == null)
+                throw new ArgumentNullException(nameof(vendor));
+
+            if (command == null)
+                throw new ArgumentNullException(nameof(command));
+
+            var model = new CatalogProductsModel
+            {
+                UseAjaxLoading = _catalogSettings.UseAjaxCatalogProductsLoading
+            };
+
+            //sorting
+            await PrepareSortingOptionsAsync(model, command);
+            //view mode
+            await PrepareViewModesAsync(model, command);
+            //page size
+            await PreparePageSizeOptionsAsync(model, command, vendor.AllowCustomersToSelectPageSize,
+                vendor.PageSizeOptions, vendor.PageSize);
+
+            //price range
+            PriceRangeModel selectedPriceRange = null;
+            if (_catalogSettings.EnablePriceRangeFiltering && vendor.PriceRangeFiltering)
+            {
+                selectedPriceRange = await GetConvertedPriceRangeAsync(command);
+
+                PriceRangeModel availablePriceRange = null;
+                if (!vendor.ManuallyPriceRange)
+                {
+                    async Task<decimal?> getProductPriceAsync(ProductSortingEnum orderBy)
+                    {
+                        var products = await _productService.SearchProductsAsync(0, 1,
+                            vendorId: vendor.Id,
+                            storeId: (await _storeContext.GetCurrentStoreAsync()).Id,
+                            visibleIndividuallyOnly: true,
+                            orderBy: orderBy);
+
+                        return products?.FirstOrDefault()?.Price ?? 0;
+                    }
+
+                    availablePriceRange = new PriceRangeModel
+                    {
+                        From = await getProductPriceAsync(ProductSortingEnum.PriceAsc),
+                        To = await getProductPriceAsync(ProductSortingEnum.PriceDesc)
+                    };
+                }
+                else
+                {
+                    availablePriceRange = new PriceRangeModel
+                    {
+                        From = vendor.PriceFrom,
+                        To = vendor.PriceTo
+                    };
+                }
+
+                model.PriceRangeFilter = await PreparePriceRangeFilterAsync(selectedPriceRange, availablePriceRange);
+            }
+
+            //products
+            var products = await _productService.SearchProductsAsync(
+                command.PageNumber - 1,
+                command.PageSize,
+                vendorId: vendor.Id,
+                priceMin: selectedPriceRange?.From,
+                priceMax: selectedPriceRange?.To,
+                storeId: (await _storeContext.GetCurrentStoreAsync()).Id,
+                visibleIndividuallyOnly: true,
+                orderBy: (ProductSortingEnum)command.OrderBy);
+
+            var isFiltering = selectedPriceRange?.From is not null;
+            await PrepareCatalogProductsAsync(model, products, isFiltering);
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepare vendor all models
+        /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the list of vendor models
+        /// </returns>
+        public virtual async Task<List<VendorModel>> PrepareVendorAllModelsAsync()
+        {
+            var model = new List<VendorModel>();
+            var vendors = await _vendorService.GetAllVendorsAsync();
+            foreach (var vendor in vendors)
+            {
+                var vendorModel = new VendorModel
+                {
+                    Id = vendor.Id,
+                    Name = await _localizationService.GetLocalizedAsync(vendor, x => x.Name),
+                    Description = await _localizationService.GetLocalizedAsync(vendor, x => x.Description),
+                    MetaKeywords = await _localizationService.GetLocalizedAsync(vendor, x => x.MetaKeywords),
+                    MetaDescription = await _localizationService.GetLocalizedAsync(vendor, x => x.MetaDescription),
+                    MetaTitle = await _localizationService.GetLocalizedAsync(vendor, x => x.MetaTitle),
+                    SeName = await _urlRecordService.GetSeNameAsync(vendor),
+                    AllowCustomersToContactVendors = _vendorSettings.AllowCustomersToContactVendors
+                };
+
+                //prepare picture model
+                var pictureSize = _mediaSettings.VendorThumbPictureSize;
+                var pictureCacheKey = _staticCacheManager.PrepareKeyForDefaultCache(NopModelCacheDefaults.VendorPictureModelKey,
+                    vendor, pictureSize, true, await _workContext.GetWorkingLanguageAsync(), _webHelper.IsCurrentConnectionSecured(), await _storeContext.GetCurrentStoreAsync());
+                vendorModel.PictureModel = await _staticCacheManager.GetAsync(pictureCacheKey, async () =>
+                {
+                    var picture = await _pictureService.GetPictureByIdAsync(vendor.PictureId);
+                    string fullSizeImageUrl, imageUrl;
+
+                    (fullSizeImageUrl, picture) = await _pictureService.GetPictureUrlAsync(picture);
+                    (imageUrl, _) = await _pictureService.GetPictureUrlAsync(picture, pictureSize);
+
+                    var pictureModel = new PictureModel
+                    {
+                        FullSizeImageUrl = fullSizeImageUrl,
+                        ImageUrl = imageUrl,
+                        Title = string.Format(await _localizationService.GetResourceAsync("Media.Vendor.ImageLinkTitleFormat"), vendorModel.Name),
+                        AlternateText = string.Format(await _localizationService.GetResourceAsync("Media.Vendor.ImageAlternateTextFormat"), vendorModel.Name)
+                    };
+
+                    return pictureModel;
+                });
+
+                model.Add(vendorModel);
+            }
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepare vendor navigation model
+        /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the vendor navigation model
+        /// </returns>
+        public virtual async Task<VendorNavigationModel> PrepareVendorNavigationModelAsync()
+        {
+            var cacheKey = NopModelCacheDefaults.VendorNavigationModelKey;
+            var cachedModel = await _staticCacheManager.GetAsync(cacheKey, async () =>
+            {
+                var vendors = await _vendorService.GetAllVendorsAsync(pageSize: _vendorSettings.VendorsBlockItemsToDisplay);
+                var model = new VendorNavigationModel
+                {
+                    TotalVendors = vendors.TotalCount
+                };
+
+                foreach (var vendor in vendors)
+                {
+                    model.Vendors.Add(new VendorBriefInfoModel
+                    {
+                        Id = vendor.Id,
+                        Name = await _localizationService.GetLocalizedAsync(vendor, x => x.Name),
+                        SeName = await _urlRecordService.GetSeNameAsync(vendor),
+                    });
+                }
+
+                return model;
+            });
+
+            return cachedModel;
+        }
+
+        #endregion
+
+        #region Product tags
+
+        /// <summary>
+        /// Prepare popular product tags model
+        /// </summary>
+        /// <param name="numberTagsToReturn">The number of tags to be returned; pass 0 to get all tags</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the product tags model
+        /// </returns>
+        public virtual async Task<PopularProductTagsModel> PreparePopularProductTagsModelAsync(int numberTagsToReturn = 0)
+        {
+            var model = new PopularProductTagsModel();
+
+            var currentStore = await _storeContext.GetCurrentStoreAsync();
+
+            var tagStats = await _productTagService.GetProductCountAsync(currentStore.Id);
+
+            model.TotalTags = tagStats.Count;
+
+            model.Tags.AddRange(await tagStats
+                //Take the most popular tags if specified
+                .OrderByDescending(x => x.Value).Take(numberTagsToReturn > 0 ? numberTagsToReturn : tagStats.Count)
+                .SelectAwait(async tagStat =>
+                {
+                    var tag = await _productTagService.GetProductTagByIdAsync(tagStat.Key);
+
+                    return new ProductTagModel
+                    {
+                        Id = tag.Id,
+                        Name = await _localizationService.GetLocalizedAsync(tag, t => t.Name),
+                        SeName = await _urlRecordService.GetSeNameAsync(tag),
+                        ProductCount = tagStat.Value
+                    };
+                })
+                //sorting result
+                .OrderBy(x => x.Name)
+                .ToListAsync());
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepare products by tag model
+        /// </summary>
+        /// <param name="productTag">Product tag</param>
+        /// <param name="command">Model to get the catalog products</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the products by tag model
+        /// </returns>
+        public virtual async Task<ProductsByTagModel> PrepareProductsByTagModelAsync(ProductTag productTag, CatalogProductsCommand command)
+        {
+            if (productTag == null)
+                throw new ArgumentNullException(nameof(productTag));
+
+            if (command == null)
+                throw new ArgumentNullException(nameof(command));
+
+            var model = new ProductsByTagModel
+            {
+                Id = productTag.Id,
+                TagName = await _localizationService.GetLocalizedAsync(productTag, y => y.Name),
+                TagSeName = await _urlRecordService.GetSeNameAsync(productTag),
+                CatalogProductsModel = await PrepareTagProductsModelAsync(productTag, command)
+            };
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepares the tag products model
+        /// </summary>
+        /// <param name="productTag">Product tag</param>
+        /// <param name="command">Model to get the catalog products</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the ag products model
+        /// </returns>
+        public virtual async Task<CatalogProductsModel> PrepareTagProductsModelAsync(ProductTag productTag, CatalogProductsCommand command)
+        {
+            if (productTag == null)
+                throw new ArgumentNullException(nameof(productTag));
+
+            if (command == null)
+                throw new ArgumentNullException(nameof(command));
+
+            var model = new CatalogProductsModel
+            {
+                UseAjaxLoading = _catalogSettings.UseAjaxCatalogProductsLoading
+            };
+
+            //sorting
+            await PrepareSortingOptionsAsync(model, command);
+            //view mode
+            await PrepareViewModesAsync(model, command);
+            //page size
+            await PreparePageSizeOptionsAsync(model, command, _catalogSettings.ProductsByTagAllowCustomersToSelectPageSize,
+                _catalogSettings.ProductsByTagPageSizeOptions, _catalogSettings.ProductsByTagPageSize);
+
+            //price range
+            PriceRangeModel selectedPriceRange = null;
+            if (_catalogSettings.EnablePriceRangeFiltering && _catalogSettings.ProductsByTagPriceRangeFiltering)
+            {
+                selectedPriceRange = await GetConvertedPriceRangeAsync(command);
+
+                PriceRangeModel availablePriceRange = null;
+                if (!_catalogSettings.ProductsByTagManuallyPriceRange)
+                {
+                    async Task<decimal?> getProductPriceAsync(ProductSortingEnum orderBy)
+                    {
+                        var products = await _productService.SearchProductsAsync(0, 1,
+                            storeId: (await _storeContext.GetCurrentStoreAsync()).Id,
+                            productTagId: productTag.Id,
+                            visibleIndividuallyOnly: true,
+                            orderBy: orderBy);
+
+                        return products?.FirstOrDefault()?.Price ?? 0;
+                    }
+
+                    availablePriceRange = new PriceRangeModel
+                    {
+                        From = await getProductPriceAsync(ProductSortingEnum.PriceAsc),
+                        To = await getProductPriceAsync(ProductSortingEnum.PriceDesc)
+                    };
+                }
+                else
+                {
+                    availablePriceRange = new PriceRangeModel
+                    {
+                        From = _catalogSettings.ProductsByTagPriceFrom,
+                        To = _catalogSettings.ProductsByTagPriceTo
+                    };
+                }
+
+                model.PriceRangeFilter = await PreparePriceRangeFilterAsync(selectedPriceRange, availablePriceRange);
+            }
+
+            //products
+            var products = await _productService.SearchProductsAsync(
+                command.PageNumber - 1,
+                command.PageSize,
+                priceMin: selectedPriceRange?.From,
+                priceMax: selectedPriceRange?.To,
+                storeId: (await _storeContext.GetCurrentStoreAsync()).Id,
+                productTagId: productTag.Id,
+                visibleIndividuallyOnly: true,
+                orderBy: (ProductSortingEnum)command.OrderBy);
+
+            var isFiltering = selectedPriceRange?.From is not null;
+            await PrepareCatalogProductsAsync(model, products, isFiltering);
+
+            return model;
+        }
+
+        #endregion
+
+        #region Searching
+
+        /// <summary>
+        /// Prepare search model
+        /// </summary>
+        /// <param name="model">Search model</param>
+        /// <param name="command">Model to get the catalog products</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the search model
+        /// </returns>
+        public virtual async Task<SearchModel> PrepareSearchModelAsync(SearchModel model, CatalogProductsCommand command)
+        {
+            if (model == null)
+                throw new ArgumentNullException(nameof(model));
+
+            if (command == null)
+                throw new ArgumentNullException(nameof(command));
+
+            var currentStore = await _storeContext.GetCurrentStoreAsync();
+            var categoriesModels = new List<SearchModel.CategoryModel>();
+            //all categories
+            var allCategories = await _categoryService.GetAllCategoriesAsync(storeId: currentStore.Id);
+            foreach (var c in allCategories)
+            {
+                //generate full category name (breadcrumb)
+                var categoryBreadcrumb = string.Empty;
+                var breadcrumb = await _categoryService.GetCategoryBreadCrumbAsync(c, allCategories);
+                for (var i = 0; i <= breadcrumb.Count - 1; i++)
+                {
+                    categoryBreadcrumb += await _localizationService.GetLocalizedAsync(breadcrumb[i], x => x.Name);
+                    if (i != breadcrumb.Count - 1)
+                        categoryBreadcrumb += " >> ";
+                }
+
+                categoriesModels.Add(new SearchModel.CategoryModel
+                {
+                    Id = c.Id,
+                    Breadcrumb = categoryBreadcrumb
+                });
+            }
+
+            if (categoriesModels.Any())
+            {
+                //first empty entry
+                model.AvailableCategories.Add(new SelectListItem
+                {
+                    Value = "0",
+                    Text = await _localizationService.GetResourceAsync("Common.All")
+                });
+                //all other categories
+                foreach (var c in categoriesModels)
+                {
+                    model.AvailableCategories.Add(new SelectListItem
+                    {
+                        Value = c.Id.ToString(),
+                        Text = c.Breadcrumb,
+                        Selected = model.cid == c.Id
+                    });
+                }
+            }
+
+            var manufacturers = await _manufacturerService.GetAllManufacturersAsync(storeId: currentStore.Id);
+            if (manufacturers.Any())
+            {
+                model.AvailableManufacturers.Add(new SelectListItem
+                {
+                    Value = "0",
+                    Text = await _localizationService.GetResourceAsync("Common.All")
+                });
+                foreach (var m in manufacturers)
+                    model.AvailableManufacturers.Add(new SelectListItem
+                    {
+                        Value = m.Id.ToString(),
+                        Text = await _localizationService.GetLocalizedAsync(m, x => x.Name),
+                        Selected = model.mid == m.Id
+                    });
+            }
+
+            model.asv = _vendorSettings.AllowSearchByVendor;
+            if (model.asv)
+            {
+                var vendors = await _vendorService.GetAllVendorsAsync();
+                if (vendors.Any())
+                {
+                    model.AvailableVendors.Add(new SelectListItem
+                    {
+                        Value = "0",
+                        Text = await _localizationService.GetResourceAsync("Common.All")
+                    });
+                    foreach (var vendor in vendors)
+                        model.AvailableVendors.Add(new SelectListItem
+                        {
+                            Value = vendor.Id.ToString(),
+                            Text = await _localizationService.GetLocalizedAsync(vendor, x => x.Name),
+                            Selected = model.vid == vendor.Id
+                        });
+                }
+            }
+
+            model.CatalogProductsModel = await PrepareSearchProductsModelAsync(model, command);
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepares the search products model
+        /// </summary>
+        /// <param name="model">Search model</param>
+        /// <param name="command">Model to get the catalog products</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the search products model
+        /// </returns>
+        public virtual async Task<CatalogProductsModel> PrepareSearchProductsModelAsync(SearchModel searchModel, CatalogProductsCommand command)
+        {
+            if (command == null)
+                throw new ArgumentNullException(nameof(command));
+
+            var model = new CatalogProductsModel
+            {
+                UseAjaxLoading = _catalogSettings.UseAjaxCatalogProductsLoading
+            };
+
+            //sorting
+            await PrepareSortingOptionsAsync(model, command);
+            //view mode
+            await PrepareViewModesAsync(model, command);
+            //page size
+            await PreparePageSizeOptionsAsync(model, command, _catalogSettings.SearchPageAllowCustomersToSelectPageSize,
+                _catalogSettings.SearchPagePageSizeOptions, _catalogSettings.SearchPageProductsPerPage);
+
+            var searchTerms = searchModel.q == null
+                ? string.Empty
+                : searchModel.q.Trim();
+
+            IPagedList<Product> products = new PagedList<Product>(new List<Product>(), 0, 1);
+            // only search if query string search keyword is set (used to aasync Task searching or displaying search term min length error message on /search page load)
+            //we don't use "!string.IsNullOrEmpty(searchTerms)" in cases of "ProductSearchTermMinimumLength" set to 0 but searching by other parameters (e.g. category or price filter)
+            var isSearchTermSpecified = _httpContextAccessor.HttpContext.Request.Query.ContainsKey("q");
+            if (isSearchTermSpecified)
+            {
+                var currentStore = await _storeContext.GetCurrentStoreAsync();
+
+                if (searchTerms.Length < _catalogSettings.ProductSearchTermMinimumLength)
+                {
+                    model.WarningMessage =
+                        string.Format(await _localizationService.GetResourceAsync("Search.SearchTermMinimumLengthIsNCharacters"),
+                            _catalogSettings.ProductSearchTermMinimumLength);
+                }
+                else
+                {
+                    var categoryIds = new List<int>();
+                    var manufacturerId = 0;
+                    var searchInDescriptions = false;
+                    var vendorId = 0;
+                    if (searchModel.advs)
+                    {
+                        //advanced search
+                        var categoryId = searchModel.cid;
+                        if (categoryId > 0)
+                        {
+                            categoryIds.Add(categoryId);
+                            if (searchModel.isc)
+                            {
+                                //include subcategories
+                                categoryIds.AddRange(
+                                    await _categoryService.GetChildCategoryIdsAsync(categoryId, currentStore.Id));
+                            }
+                        }
+
+                        manufacturerId = searchModel.mid;
+
+                        if (searchModel.asv)
+                            vendorId = searchModel.vid;
+
+                        searchInDescriptions = searchModel.sid;
+                    }
+
+                    //var searchInProductTags = false;
+                    var searchInProductTags = searchInDescriptions;
+                    var workingLanguage = await _workContext.GetWorkingLanguageAsync();
+
+                    //price range
+                    PriceRangeModel selectedPriceRange = null;
+                    if (_catalogSettings.EnablePriceRangeFiltering && _catalogSettings.SearchPagePriceRangeFiltering)
+                    {
+                        selectedPriceRange = await GetConvertedPriceRangeAsync(command);
+
+                        PriceRangeModel availablePriceRange = null;
+                        if (!_catalogSettings.SearchPageManuallyPriceRange)
+                        {
+                            async Task<decimal?> getProductPriceAsync(ProductSortingEnum orderBy)
+                            {
+                                var products = await _productService.SearchProductsAsync(0, 1,
+                                    categoryIds: categoryIds,
+                                    manufacturerIds: new List<int> { manufacturerId },
+                                    storeId: currentStore.Id,
+                                    visibleIndividuallyOnly: true,
+                                    keywords: searchTerms,
+                                    searchDescriptions: searchInDescriptions,
+                                    searchProductTags: searchInProductTags,
+                                    languageId: workingLanguage.Id,
+                                    vendorId: vendorId,
+                                    orderBy: orderBy);
+
+                                return products?.FirstOrDefault()?.Price ?? 0;
+                            }
+
+                            availablePriceRange = new PriceRangeModel
+                            {
+                                From = await getProductPriceAsync(ProductSortingEnum.PriceAsc),
+                                To = await getProductPriceAsync(ProductSortingEnum.PriceDesc)
+                            };
+                        }
+                        else
+                        {
+                            availablePriceRange = new PriceRangeModel
+                            {
+                                From = _catalogSettings.SearchPagePriceFrom,
+                                To = _catalogSettings.SearchPagePriceTo
+                            };
+                        }
+
+                        model.PriceRangeFilter = await PreparePriceRangeFilterAsync(selectedPriceRange, availablePriceRange);
+                    }
+
+                    //products
+                    products = await _productService.SearchProductsAsync(
+                        command.PageNumber - 1,
+                        command.PageSize,
+                        categoryIds: categoryIds,
+                        manufacturerIds: new List<int> { manufacturerId },
+                        storeId: currentStore.Id,
+                        visibleIndividuallyOnly: true,
+                        keywords: searchTerms,
+                        priceMin: selectedPriceRange?.From,
+                        priceMax: selectedPriceRange?.To,
+                        searchDescriptions: searchInDescriptions,
+                        searchProductTags: searchInProductTags,
+                        languageId: workingLanguage.Id,
+                        orderBy: (ProductSortingEnum)command.OrderBy,
+                        vendorId: vendorId);
+
+                    //search term statistics
+                    if (!string.IsNullOrEmpty(searchTerms))
+                    {
+                        var searchTerm =
+                            await _searchTermService.GetSearchTermByKeywordAsync(searchTerms, currentStore.Id);
+                        if (searchTerm != null)
+                        {
+                            searchTerm.Count++;
+                            await _searchTermService.UpdateSearchTermAsync(searchTerm);
+                        }
+                        else
+                        {
+                            searchTerm = new SearchTerm
+                            {
+                                Keyword = searchTerms,
+                                StoreId = currentStore.Id,
+                                Count = 1
+                            };
+                            await _searchTermService.InsertSearchTermAsync(searchTerm);
+                        }
+                    }
+
+                    //event
+                    await _eventPublisher.PublishAsync(new ProductSearchEvent
+                    {
+                        SearchTerm = searchTerms,
+                        SearchInDescriptions = searchInDescriptions,
+                        CategoryIds = categoryIds,
+                        ManufacturerId = manufacturerId,
+                        WorkingLanguageId = workingLanguage.Id,
+                        VendorId = vendorId
+                    });
+                }
+            }
+
+            var isFiltering = !string.IsNullOrEmpty(searchTerms);
+            await PrepareCatalogProductsAsync(model, products, isFiltering);
+
+            return model;
+        }
+
+        /// <summary>
+        /// Prepare search box model
+        /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the search box model
+        /// </returns>
+        public virtual Task<SearchBoxModel> PrepareSearchBoxModelAsync()
+        {
+            var model = new SearchBoxModel
+            {
+                AutoCompleteEnabled = _catalogSettings.ProductSearchAutoCompleteEnabled,
+                ShowProductImagesInSearchAutoComplete = _catalogSettings.ShowProductImagesInSearchAutoComplete,
+                SearchTermMinimumLength = _catalogSettings.ProductSearchTermMinimumLength,
+                ShowSearchBox = _catalogSettings.ProductSearchEnabled
+            };
+
+            return Task.FromResult(model);
         }
 
         #endregion
 
         #region Common
-
+        
         /// <summary>
         /// Prepare sorting options
         /// </summary>
-        /// <param name="pagingFilteringModel">Catalog paging filtering model</param>
-        /// <param name="command">Catalog paging filtering command</param>
-        public virtual void PrepareSortingOptions(CatalogPagingFilteringModel pagingFilteringModel, CatalogPagingFilteringModel command)
+        /// <param name="model">Catalog products model</param>
+        /// <param name="command">Model to get the catalog products</param>
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task PrepareSortingOptionsAsync(CatalogProductsModel model, CatalogProductsCommand command)
         {
-            if (pagingFilteringModel == null)
-                throw new ArgumentNullException("pagingFilteringModel");
+            //set the order by position by default
+            model.OrderBy = command.OrderBy;
+            command.OrderBy = (int)ProductSortingEnum.Position;
 
-            if (command == null)
-                throw new ArgumentNullException("command");
+            //ensure that product sorting is enabled
+            if (!_catalogSettings.AllowProductSorting)
+                return;
 
-            var allDisabled = _catalogSettings.ProductSortingEnumDisabled.Count == Enum.GetValues(typeof(ProductSortingEnum)).Length;
-            pagingFilteringModel.AllowProductSorting = _catalogSettings.AllowProductSorting && !allDisabled;
+            //get active sorting options
+            var activeSortingOptionsIds = Enum.GetValues(typeof(ProductSortingEnum)).Cast<int>()
+                .Except(_catalogSettings.ProductSortingEnumDisabled).ToList();
+            if (!activeSortingOptionsIds.Any())
+                return;
 
-            var activeOptions = Enum.GetValues(typeof(ProductSortingEnum)).Cast<int>()
-                .Except(_catalogSettings.ProductSortingEnumDisabled)
-                .Select((idOption) =>
-                {
-                    int order;
-                    return new KeyValuePair<int, int>(idOption, _catalogSettings.ProductSortingEnumDisplayOrder.TryGetValue(idOption, out order) ? order : idOption);
-                })
-                .OrderBy(x => x.Value);
-            if (command.OrderBy == null)
-                command.OrderBy = allDisabled ? 0 : activeOptions.First().Key;
+            //order sorting options
+            var orderedActiveSortingOptions = activeSortingOptionsIds
+                .Select(id => new { Id = id, Order = _catalogSettings.ProductSortingEnumDisplayOrder.TryGetValue(id, out var order) ? order : id })
+                .OrderBy(option => option.Order).ToList();
 
-            if (pagingFilteringModel.AllowProductSorting)
+            model.AllowProductSorting = true;
+            command.OrderBy = model.OrderBy ?? orderedActiveSortingOptions.FirstOrDefault().Id;
+
+            //prepare available model sorting options
+            foreach (var option in orderedActiveSortingOptions)
             {
-                foreach (var option in activeOptions)
+                model.AvailableSortOptions.Add(new SelectListItem
                 {
-                    var currentPageUrl = _webHelper.GetThisPageUrl(true);
-                    var sortUrl = _webHelper.ModifyQueryString(currentPageUrl, "orderby=" + (option.Key).ToString(), null);
-
-                    var sortValue = ((ProductSortingEnum)option.Key).GetLocalizedEnum(_localizationService, _workContext);
-                    pagingFilteringModel.AvailableSortOptions.Add(new SelectListItem
-                    {
-                        Text = sortValue,
-                        Value = sortUrl,
-                        Selected = option.Key == command.OrderBy
-                    });
-                }
+                    Text = await _localizationService.GetLocalizedEnumAsync((ProductSortingEnum)option.Id),
+                    Value = option.Id.ToString(),
+                    Selected = option.Id == command.OrderBy
+                });
             }
         }
 
         /// <summary>
         /// Prepare view modes
         /// </summary>
-        /// <param name="pagingFilteringModel">Catalog paging filtering model</param>
-        /// <param name="command">Catalog paging filtering command</param>
-        public virtual void PrepareViewModes(CatalogPagingFilteringModel pagingFilteringModel, CatalogPagingFilteringModel command)
+        /// <param name="model">Catalog products model</param>
+        /// <param name="command">Model to get the catalog products</param>
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task PrepareViewModesAsync(CatalogProductsModel model, CatalogProductsCommand command)
         {
-            if (pagingFilteringModel == null)
-                throw new ArgumentNullException("pagingFilteringModel");
-
-            if (command == null)
-                throw new ArgumentNullException("command");
-
-            pagingFilteringModel.AllowProductViewModeChanging = _catalogSettings.AllowProductViewModeChanging;
+            model.AllowProductViewModeChanging = _catalogSettings.AllowProductViewModeChanging;
 
             var viewMode = !string.IsNullOrEmpty(command.ViewMode)
                 ? command.ViewMode
                 : _catalogSettings.DefaultViewMode;
-            pagingFilteringModel.ViewMode = viewMode;
-            if (pagingFilteringModel.AllowProductViewModeChanging)
+            model.ViewMode = viewMode;
+            if (model.AllowProductViewModeChanging)
             {
-                var currentPageUrl = _webHelper.GetThisPageUrl(true);
                 //grid
-                pagingFilteringModel.AvailableViewModes.Add(new SelectListItem
+                model.AvailableViewModes.Add(new SelectListItem
                 {
-                    Text = _localizationService.GetResource("Catalog.ViewMode.Grid"),
-                    Value = _webHelper.ModifyQueryString(currentPageUrl, "viewmode=grid", null),
+                    Text = await _localizationService.GetResourceAsync("Catalog.ViewMode.Grid"),
+                    Value = "grid",
                     Selected = viewMode == "grid"
                 });
                 //list
-                pagingFilteringModel.AvailableViewModes.Add(new SelectListItem
+                model.AvailableViewModes.Add(new SelectListItem
                 {
-                    Text = _localizationService.GetResource("Catalog.ViewMode.List"),
-                    Value = _webHelper.ModifyQueryString(currentPageUrl, "viewmode=list", null),
+                    Text = await _localizationService.GetResourceAsync("Catalog.ViewMode.List"),
+                    Value = "list",
                     Selected = viewMode == "list"
                 });
             }
-
         }
 
         /// <summary>
         /// Prepare page size options
         /// </summary>
-        /// <param name="pagingFilteringModel">Catalog paging filtering model</param>
-        /// <param name="command">Catalog paging filtering command</param>
+        /// <param name="model">Catalog products model</param>
+        /// <param name="command">Model to get the catalog products</param>
         /// <param name="allowCustomersToSelectPageSize">Are customers allowed to select page size?</param>
         /// <param name="pageSizeOptions">Page size options</param>
         /// <param name="fixedPageSize">Fixed page size</param>
-        public virtual void PreparePageSizeOptions(CatalogPagingFilteringModel pagingFilteringModel, CatalogPagingFilteringModel command,
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual Task PreparePageSizeOptionsAsync(CatalogProductsModel model, CatalogProductsCommand command,
             bool allowCustomersToSelectPageSize, string pageSizeOptions, int fixedPageSize)
         {
-            if (pagingFilteringModel == null)
-                throw new ArgumentNullException("pagingFilteringModel");
-
-            if (command == null)
-                throw new ArgumentNullException("command");
-
             if (command.PageNumber <= 0)
-            {
                 command.PageNumber = 1;
-            }
-            pagingFilteringModel.AllowCustomersToSelectPageSize = false;
+
+            model.AllowCustomersToSelectPageSize = false;
             if (allowCustomersToSelectPageSize && pageSizeOptions != null)
             {
-                var pageSizes = pageSizeOptions.Split(new [] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                var pageSizes = pageSizeOptions.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
 
                 if (pageSizes.Any())
                 {
                     // get the first page size entry to use as the default (category page load) or if customer enters invalid value via query string
                     if (command.PageSize <= 0 || !pageSizes.Contains(command.PageSize.ToString()))
                     {
-                        int temp;
-                        if (int.TryParse(pageSizes.FirstOrDefault(), out temp))
+                        if (int.TryParse(pageSizes.FirstOrDefault(), out var temp))
                         {
                             if (temp > 0)
-                            {
                                 command.PageSize = temp;
-                            }
                         }
                     }
 
-                    var currentPageUrl = _webHelper.GetThisPageUrl(true);
-                    var sortUrl = _webHelper.ModifyQueryString(currentPageUrl, "pagesize={0}", null);
-                    sortUrl = _webHelper.RemoveQueryString(sortUrl, "pagenumber");
-
                     foreach (var pageSize in pageSizes)
                     {
-                        int temp;
-                        if (!int.TryParse(pageSize, out temp))
-                        {
+                        if (!int.TryParse(pageSize, out var temp))
                             continue;
-                        }
-                        if (temp <= 0)
-                        {
-                            continue;
-                        }
 
-                        pagingFilteringModel.PageSizeOptions.Add(new SelectListItem
+                        if (temp <= 0)
+                            continue;
+
+                        model.PageSizeOptions.Add(new SelectListItem
                         {
                             Text = pageSize,
-                            Value = String.Format(sortUrl, pageSize),
+                            Value = pageSize,
                             Selected = pageSize.Equals(command.PageSize.ToString(), StringComparison.InvariantCultureIgnoreCase)
                         });
                     }
 
-                    if (pagingFilteringModel.PageSizeOptions.Any())
+                    if (model.PageSizeOptions.Any())
                     {
-                        pagingFilteringModel.PageSizeOptions = pagingFilteringModel.PageSizeOptions.OrderBy(x => int.Parse(x.Text)).ToList();
-                        pagingFilteringModel.AllowCustomersToSelectPageSize = true;
+                        model.PageSizeOptions = model.PageSizeOptions.OrderBy(x => int.Parse(x.Value)).ToList();
+                        model.AllowCustomersToSelectPageSize = true;
 
                         if (command.PageSize <= 0)
-                        {
-                            command.PageSize = int.Parse(pagingFilteringModel.PageSizeOptions.FirstOrDefault().Text);
-                        }
+                            command.PageSize = int.Parse(model.PageSizeOptions.First().Value);
                     }
                 }
             }
@@ -334,1183 +2050,10 @@ namespace Nop.Web.Factories
             {
                 command.PageSize = fixedPageSize;
             }
+
+            return Task.CompletedTask;
         }
-
-        #endregion
-
-        #region Categories
-
-        /// <summary>
-        /// Prepare category model
-        /// </summary>
-        /// <param name="category">Category</param>
-        /// <param name="command">Catalog paging filtering command</param>
-        /// <returns>Category model</returns>
-        public virtual CategoryModel PrepareCategoryModel(Category category, CatalogPagingFilteringModel command)
-        {
-            if (category == null)
-                throw new ArgumentNullException("category");
-
-            var model = new CategoryModel
-            {
-                Id = category.Id,
-                Name = category.GetLocalized(x => x.Name),
-                Description = category.GetLocalized(x => x.Description),
-                MetaKeywords = category.GetLocalized(x => x.MetaKeywords),
-                MetaDescription = category.GetLocalized(x => x.MetaDescription),
-                MetaTitle = category.GetLocalized(x => x.MetaTitle),
-                SeName = category.GetSeName(),
-            };
-
-            //sorting
-            PrepareSortingOptions(model.PagingFilteringContext, command);
-            //view mode
-            PrepareViewModes(model.PagingFilteringContext, command);
-            //page size
-            PreparePageSizeOptions(model.PagingFilteringContext, command,
-                category.AllowCustomersToSelectPageSize, 
-                category.PageSizeOptions, 
-                category.PageSize);
-
-            //price ranges
-            model.PagingFilteringContext.PriceRangeFilter.LoadPriceRangeFilters(category.PriceRanges, _webHelper, _priceFormatter);
-            var selectedPriceRange = model.PagingFilteringContext.PriceRangeFilter.GetSelectedPriceRange(_webHelper, category.PriceRanges);
-            decimal? minPriceConverted = null;
-            decimal? maxPriceConverted = null;
-            if (selectedPriceRange != null)
-            {
-                if (selectedPriceRange.From.HasValue)
-                    minPriceConverted = _currencyService.ConvertToPrimaryStoreCurrency(selectedPriceRange.From.Value, _workContext.WorkingCurrency);
-
-                if (selectedPriceRange.To.HasValue)
-                    maxPriceConverted = _currencyService.ConvertToPrimaryStoreCurrency(selectedPriceRange.To.Value, _workContext.WorkingCurrency);
-            }
-
-
-            //category breadcrumb
-            if (_catalogSettings.CategoryBreadcrumbEnabled)
-            {
-                model.DisplayCategoryBreadcrumb = true;
-
-                string breadcrumbCacheKey = string.Format(ModelCacheEventConsumer.CATEGORY_BREADCRUMB_KEY,
-                    category.Id,
-                    string.Join(",", _workContext.CurrentCustomer.GetCustomerRoleIds()),
-                    _storeContext.CurrentStore.Id,
-                    _workContext.WorkingLanguage.Id);
-                model.CategoryBreadcrumb = _cacheManager.Get(breadcrumbCacheKey, () =>
-                    category
-                    .GetCategoryBreadCrumb(_categoryService, _aclService, _storeMappingService)
-                    .Select(catBr => new CategoryModel
-                    {
-                        Id = catBr.Id,
-                        Name = catBr.GetLocalized(x => x.Name),
-                        SeName = catBr.GetSeName()
-                    })
-                    .ToList()
-                );
-            }
-
-
-            
-            var pictureSize = _mediaSettings.CategoryThumbPictureSize;
-
-            //subcategories
-            string subCategoriesCacheKey = string.Format(ModelCacheEventConsumer.CATEGORY_SUBCATEGORIES_KEY,
-                category.Id,
-                pictureSize,
-                string.Join(",", _workContext.CurrentCustomer.GetCustomerRoleIds()),
-                _storeContext.CurrentStore.Id,
-                _workContext.WorkingLanguage.Id,
-                _webHelper.IsCurrentConnectionSecured());
-            model.SubCategories = _cacheManager.Get(subCategoriesCacheKey, () =>
-                _categoryService.GetAllCategoriesByParentCategoryId(category.Id)
-                .Select(x =>
-                {
-                    var subCatModel = new CategoryModel.SubCategoryModel
-                    {
-                        Id = x.Id,
-                        Name = x.GetLocalized(y => y.Name),
-                        SeName = x.GetSeName(),
-                        Description = x.GetLocalized(y => y.Description)
-                    };
-
-                    //prepare picture model
-                    var categoryPictureCacheKey = string.Format(ModelCacheEventConsumer.CATEGORY_PICTURE_MODEL_KEY, x.Id, pictureSize, true, _workContext.WorkingLanguage.Id, _webHelper.IsCurrentConnectionSecured(), _storeContext.CurrentStore.Id);
-                    subCatModel.PictureModel = _cacheManager.Get(categoryPictureCacheKey, () =>
-                    {
-                        var picture = _pictureService.GetPictureById(x.PictureId);
-                        var pictureModel = new PictureModel
-                        {
-                            FullSizeImageUrl = _pictureService.GetPictureUrl(picture),
-                            ImageUrl = _pictureService.GetPictureUrl(picture, pictureSize),
-                            Title = string.Format(_localizationService.GetResource("Media.Category.ImageLinkTitleFormat"), subCatModel.Name),
-                            AlternateText = string.Format(_localizationService.GetResource("Media.Category.ImageAlternateTextFormat"), subCatModel.Name)
-                        };
-                        return pictureModel;
-                    });
-
-                    return subCatModel;
-                })
-                .ToList()
-            );
-
-
-
-
-            //featured products
-            if (!_catalogSettings.IgnoreFeaturedProducts)
-            {
-                //We cache a value indicating whether we have featured products
-                IPagedList<Product> featuredProducts = null;
-                string cacheKey = string.Format(ModelCacheEventConsumer.CATEGORY_HAS_FEATURED_PRODUCTS_KEY, category.Id,
-                    string.Join(",", _workContext.CurrentCustomer.GetCustomerRoleIds()), _storeContext.CurrentStore.Id);
-                var hasFeaturedProductsCache = _cacheManager.Get<bool?>(cacheKey);
-                if (!hasFeaturedProductsCache.HasValue)
-                {
-                    //no value in the cache yet
-                    //let's load products and cache the result (true/false)
-                    featuredProducts = _productService.SearchProducts(
-                       categoryIds: new List<int> { category.Id },
-                       storeId: _storeContext.CurrentStore.Id,
-                       visibleIndividuallyOnly: true,
-                       featuredProducts: true);
-                    hasFeaturedProductsCache = featuredProducts.TotalCount > 0;
-                    _cacheManager.Set(cacheKey, hasFeaturedProductsCache, 60);
-                }
-                if (hasFeaturedProductsCache.Value && featuredProducts == null)
-                {
-                    //cache indicates that the category has featured products
-                    //let's load them
-                    featuredProducts = _productService.SearchProducts(
-                       categoryIds: new List<int> { category.Id },
-                       storeId: _storeContext.CurrentStore.Id,
-                       visibleIndividuallyOnly: true,
-                       featuredProducts: true);
-                }
-                if (featuredProducts != null)
-                {
-                    model.FeaturedProducts = _productModelFactory.PrepareProductOverviewModels(featuredProducts).ToList();
-                }
-            }
-
-
-            var categoryIds = new List<int>();
-            categoryIds.Add(category.Id);
-            if (_catalogSettings.ShowProductsFromSubcategories)
-            {
-                //include subcategories
-                categoryIds.AddRange(GetChildCategoryIds(category.Id));
-            }
-            //products
-            IList<int> alreadyFilteredSpecOptionIds = model.PagingFilteringContext.SpecificationFilter.GetAlreadyFilteredSpecOptionIds(_webHelper);
-            IList<int> filterableSpecificationAttributeOptionIds;
-            var products = _productService.SearchProducts(out filterableSpecificationAttributeOptionIds,
-                true,
-                categoryIds: categoryIds,
-                storeId: _storeContext.CurrentStore.Id,
-                visibleIndividuallyOnly: true,
-                featuredProducts:_catalogSettings.IncludeFeaturedProductsInNormalLists ? null : (bool?)false,
-                priceMin:minPriceConverted, 
-                priceMax:maxPriceConverted,
-                filteredSpecs: alreadyFilteredSpecOptionIds,
-                orderBy: (ProductSortingEnum)command.OrderBy,
-                pageIndex: command.PageNumber - 1,
-                pageSize: command.PageSize);
-            model.Products = _productModelFactory.PrepareProductOverviewModels(products).ToList();
-
-            model.PagingFilteringContext.LoadPagedList(products);
-
-            //specs
-            model.PagingFilteringContext.SpecificationFilter.PrepareSpecsFilters(alreadyFilteredSpecOptionIds,
-                filterableSpecificationAttributeOptionIds != null ? filterableSpecificationAttributeOptionIds.ToArray() : null, 
-                _specificationAttributeService, 
-                _webHelper, 
-                _workContext,
-                _cacheManager);
-            
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare category template view path
-        /// </summary>
-        /// <param name="templateId">Template identifier</param>
-        /// <returns>Category template view path</returns>
-        public virtual string PrepareCategoryTemplateViewPath(int templateId)
-        {
-            var templateCacheKey = string.Format(ModelCacheEventConsumer.CATEGORY_TEMPLATE_MODEL_KEY, templateId);
-            var templateViewPath = _cacheManager.Get(templateCacheKey, () =>
-            {
-                var template = _categoryTemplateService.GetCategoryTemplateById(templateId);
-                if (template == null)
-                    template = _categoryTemplateService.GetAllCategoryTemplates().FirstOrDefault();
-                if (template == null)
-                    throw new Exception("No default template could be loaded");
-                return template.ViewPath;
-            });
-
-            return templateViewPath;
-        }
-
-        /// <summary>
-        /// Prepare category navigation model
-        /// </summary>
-        /// <param name="currentCategoryId">Current category identifier</param>
-        /// <param name="currentProductId">Current product identifier</param>
-        /// <returns>Category navigation model</returns>
-        public virtual CategoryNavigationModel PrepareCategoryNavigationModel(int currentCategoryId, int currentProductId)
-        {
-            //get active category
-            int activeCategoryId = 0;
-            if (currentCategoryId > 0)
-            {
-                //category details page
-                activeCategoryId = currentCategoryId;
-            }
-            else if (currentProductId > 0)
-            {
-                //product details page
-                var productCategories = _categoryService.GetProductCategoriesByProductId(currentProductId);
-                if (productCategories.Any())
-                    activeCategoryId = productCategories[0].CategoryId;
-            }
-
-            var cachedCategoriesModel = PrepareCategorySimpleModels();
-            var model = new CategoryNavigationModel
-            {
-                CurrentCategoryId = activeCategoryId,
-                Categories = cachedCategoriesModel
-            };
-
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare top menu model
-        /// </summary>
-        /// <returns>Top menu model</returns>
-        public virtual TopMenuModel PrepareTopMenuModel()
-        {
-            //categories
-            var cachedCategoriesModel = PrepareCategorySimpleModels();
-
-            //top menu topics
-            string topicCacheKey = string.Format(ModelCacheEventConsumer.TOPIC_TOP_MENU_MODEL_KEY, 
-                _workContext.WorkingLanguage.Id,
-                _storeContext.CurrentStore.Id,
-                string.Join(",", _workContext.CurrentCustomer.GetCustomerRoleIds()));
-            var cachedTopicModel = _cacheManager.Get(topicCacheKey, () =>
-                _topicService.GetAllTopics(_storeContext.CurrentStore.Id)
-                .Where(t => t.IncludeInTopMenu)
-                .Select(t => new TopMenuModel.TopMenuTopicModel
-                {
-                    Id = t.Id,
-                    Name = t.GetLocalized(x => x.Title),
-                    SeName = t.GetSeName()
-                })
-                .ToList()
-            );
-            var model = new TopMenuModel
-            {
-                Categories = cachedCategoriesModel,
-                Topics = cachedTopicModel,
-                NewProductsEnabled = _catalogSettings.NewProductsEnabled,
-                BlogEnabled = _blogSettings.Enabled,
-                ForumEnabled = _forumSettings.ForumsEnabled,
-                DisplayHomePageMenuItem = _displayDefaultMenuItemSettings.DisplayHomePageMenuItem,
-                DisplayNewProductsMenuItem = _displayDefaultMenuItemSettings.DisplayNewProductsMenuItem,
-                DisplayProductSearchMenuItem = _displayDefaultMenuItemSettings.DisplayProductSearchMenuItem,
-                DisplayCustomerInfoMenuItem = _displayDefaultMenuItemSettings.DisplayCustomerInfoMenuItem,
-                DisplayBlogMenuItem = _displayDefaultMenuItemSettings.DisplayBlogMenuItem,
-                DisplayForumsMenuItem = _displayDefaultMenuItemSettings.DisplayForumsMenuItem,
-                DisplayContactUsMenuItem = _displayDefaultMenuItemSettings.DisplayContactUsMenuItem
-            };
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare homepage category models
-        /// </summary>
-        /// <returns>List of homepage category models</returns>
-        public virtual List<CategoryModel> PrepareHomepageCategoryModels()
-        {
-            var pictureSize = _mediaSettings.CategoryThumbPictureSize;
-
-            string categoriesCacheKey = string.Format(ModelCacheEventConsumer.CATEGORY_HOMEPAGE_KEY,
-                string.Join(",", _workContext.CurrentCustomer.GetCustomerRoleIds()), 
-                pictureSize,
-                _storeContext.CurrentStore.Id,
-                _workContext.WorkingLanguage.Id, 
-                _webHelper.IsCurrentConnectionSecured());
-
-            var model = _cacheManager.Get(categoriesCacheKey, () =>
-                _categoryService.GetAllCategoriesDisplayedOnHomePage()
-                .Select(category =>
-                {
-                    var catModel = new CategoryModel
-                    {
-                        Id = category.Id,
-                        Name = category.GetLocalized(x => x.Name),
-                        Description = category.GetLocalized(x => x.Description),
-                        MetaKeywords = category.GetLocalized(x => x.MetaKeywords),
-                        MetaDescription = category.GetLocalized(x => x.MetaDescription),
-                        MetaTitle = category.GetLocalized(x => x.MetaTitle),
-                        SeName = category.GetSeName(),
-                    };
-
-                    //prepare picture model
-                    var categoryPictureCacheKey = string.Format(ModelCacheEventConsumer.CATEGORY_PICTURE_MODEL_KEY, category.Id, pictureSize, true, _workContext.WorkingLanguage.Id, _webHelper.IsCurrentConnectionSecured(), _storeContext.CurrentStore.Id);
-                    catModel.PictureModel = _cacheManager.Get(categoryPictureCacheKey, () =>
-                    {
-                        var picture = _pictureService.GetPictureById(category.PictureId);
-                        var pictureModel = new PictureModel
-                        {
-                            FullSizeImageUrl = _pictureService.GetPictureUrl(picture),
-                            ImageUrl = _pictureService.GetPictureUrl(picture, pictureSize),
-                            Title = string.Format(_localizationService.GetResource("Media.Category.ImageLinkTitleFormat"), catModel.Name),
-                            AlternateText = string.Format(_localizationService.GetResource("Media.Category.ImageAlternateTextFormat"), catModel.Name)
-                        };
-                        return pictureModel;
-                    });
-
-                    return catModel;
-                })
-                .ToList()
-            );
-
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare category (simple) models
-        /// </summary>
-        /// <returns>List of category (simple) models</returns>
-        public virtual List<CategorySimpleModel> PrepareCategorySimpleModels()
-        {
-            //load and cache them
-            string cacheKey = string.Format(ModelCacheEventConsumer.CATEGORY_ALL_MODEL_KEY,
-                _workContext.WorkingLanguage.Id,
-                string.Join(",", _workContext.CurrentCustomer.GetCustomerRoleIds()),
-                _storeContext.CurrentStore.Id);
-            return _cacheManager.Get(cacheKey, () => PrepareCategorySimpleModels(0));
-        }
-
-        /// <summary>
-        /// Prepare category (simple) models
-        /// </summary>
-        /// <param name="rootCategoryId">Root category identifier</param>
-        /// <param name="loadSubCategories">A value indicating whether subcategories should be loaded</param>
-        /// <param name="allCategories">All available categories; pass null to load them internally</param>
-        /// <returns>List of category (simple) models</returns>
-        public virtual List<CategorySimpleModel> PrepareCategorySimpleModels(int rootCategoryId,
-            bool loadSubCategories = true, IList<Category> allCategories = null)
-        {
-            var result = new List<CategorySimpleModel>();
-
-            //little hack for performance optimization.
-            //we know that this method is used to load top and left menu for categories.
-            //it'll load all categories anyway.
-            //so there's no need to invoke "GetAllCategoriesByParentCategoryId" multiple times (extra SQL commands) to load childs
-            //so we load all categories at once
-            //if you don't like this implementation if you can uncomment the line below (old behavior) and comment several next lines (before foreach)
-            //var categories = _categoryService.GetAllCategoriesByParentCategoryId(rootCategoryId);
-            if (allCategories == null)
-            {
-                //load categories if null passed
-                //we implemeneted it this way for performance optimization - recursive iterations (below)
-                //this way all categories are loaded only once
-                allCategories = _categoryService.GetAllCategories(storeId: _storeContext.CurrentStore.Id);
-            }
-            var categories = allCategories.Where(c => c.ParentCategoryId == rootCategoryId).ToList();
-            foreach (var category in categories)
-            {
-                var categoryModel = new CategorySimpleModel
-                {
-                    Id = category.Id,
-                    Name = category.GetLocalized(x => x.Name),
-                    SeName = category.GetSeName(),
-                    IncludeInTopMenu = category.IncludeInTopMenu
-                };
-
-                //number of products in each category
-                if (_catalogSettings.ShowCategoryProductNumber)
-                {
-                    string cacheKey = string.Format(ModelCacheEventConsumer.CATEGORY_NUMBER_OF_PRODUCTS_MODEL_KEY,
-                        string.Join(",", _workContext.CurrentCustomer.GetCustomerRoleIds()),
-                        _storeContext.CurrentStore.Id,
-                        category.Id);
-                    categoryModel.NumberOfProducts = _cacheManager.Get(cacheKey, () =>
-                    {
-                        var categoryIds = new List<int>();
-                        categoryIds.Add(category.Id);
-                        //include subcategories
-                        if (_catalogSettings.ShowCategoryProductNumberIncludingSubcategories)
-                            categoryIds.AddRange(GetChildCategoryIds(category.Id));
-                        return _productService.GetNumberOfProductsInCategory(categoryIds, _storeContext.CurrentStore.Id);
-                    });
-                }
-
-                if (loadSubCategories)
-                {
-                    var subCategories = PrepareCategorySimpleModels(category.Id, loadSubCategories, allCategories);
-                    categoryModel.SubCategories.AddRange(subCategories);
-                }
-                result.Add(categoryModel);
-            }
-
-            return result;
-        }
-
-        #endregion
-
-        #region Manufacturers
-
-        /// <summary>
-        /// Prepare manufacturer model
-        /// </summary>
-        /// <param name="manufacturer">Manufacturer identifier</param>
-        /// <param name="command">Catalog paging filtering command</param>
-        /// <returns>Manufacturer model</returns>
-        public virtual ManufacturerModel PrepareManufacturerModel(Manufacturer manufacturer, CatalogPagingFilteringModel command)
-        {
-            if (manufacturer == null)
-                throw new ArgumentNullException("manufacturer");
-
-            var model = new ManufacturerModel
-            {
-                Id = manufacturer.Id,
-                Name = manufacturer.GetLocalized(x => x.Name),
-                Description = manufacturer.GetLocalized(x => x.Description),
-                MetaKeywords = manufacturer.GetLocalized(x => x.MetaKeywords),
-                MetaDescription = manufacturer.GetLocalized(x => x.MetaDescription),
-                MetaTitle = manufacturer.GetLocalized(x => x.MetaTitle),
-                SeName = manufacturer.GetSeName(),
-            };
-            int pictureSize = _mediaSettings.ManufacturerThumbPictureSize;
-            var manufacturerPictureCacheKey = string.Format(ModelCacheEventConsumer.MANUFACTURER_PICTURE_MODEL_KEY, manufacturer.Id, pictureSize, true, _workContext.WorkingLanguage.Id, _webHelper.IsCurrentConnectionSecured(), _storeContext.CurrentStore.Id);
-            model.PictureModel = _cacheManager.Get(manufacturerPictureCacheKey, () =>
-            {
-                var picture = _pictureService.GetPictureById(manufacturer.PictureId);
-                var pictureModel = new PictureModel
-                {
-                    FullSizeImageUrl = _pictureService.GetPictureUrl(picture),
-                    ImageUrl = _pictureService.GetPictureUrl(picture, pictureSize),
-                    Title = string.Format(_localizationService.GetResource("Media.Manufacturer.ImageLinkTitleFormat"), model.Name),
-                    AlternateText = string.Format(_localizationService.GetResource("Media.Manufacturer.ImageAlternateTextFormat"), model.Name)
-                };
-                return pictureModel;
-            });
-            //sorting
-            PrepareSortingOptions(model.PagingFilteringContext, command);
-            //view mode
-            PrepareViewModes(model.PagingFilteringContext, command);
-            //page size
-            PreparePageSizeOptions(model.PagingFilteringContext, command,
-                manufacturer.AllowCustomersToSelectPageSize,
-                manufacturer.PageSizeOptions,
-                manufacturer.PageSize);
-
-
-            //price ranges
-            model.PagingFilteringContext.PriceRangeFilter.LoadPriceRangeFilters(manufacturer.PriceRanges, _webHelper, _priceFormatter);
-            var selectedPriceRange = model.PagingFilteringContext.PriceRangeFilter.GetSelectedPriceRange(_webHelper, manufacturer.PriceRanges);
-            decimal? minPriceConverted = null;
-            decimal? maxPriceConverted = null;
-            if (selectedPriceRange != null)
-            {
-                if (selectedPriceRange.From.HasValue)
-                    minPriceConverted = _currencyService.ConvertToPrimaryStoreCurrency(selectedPriceRange.From.Value, _workContext.WorkingCurrency);
-
-                if (selectedPriceRange.To.HasValue)
-                    maxPriceConverted = _currencyService.ConvertToPrimaryStoreCurrency(selectedPriceRange.To.Value, _workContext.WorkingCurrency);
-            }
-
-
-
-            //featured products
-            if (!_catalogSettings.IgnoreFeaturedProducts)
-            {
-                IPagedList<Product> featuredProducts = null;
-
-                //We cache a value indicating whether we have featured products
-                string cacheKey = string.Format(ModelCacheEventConsumer.MANUFACTURER_HAS_FEATURED_PRODUCTS_KEY, 
-                    manufacturer.Id,
-                    string.Join(",", _workContext.CurrentCustomer.GetCustomerRoleIds()),
-                    _storeContext.CurrentStore.Id);
-                var hasFeaturedProductsCache = _cacheManager.Get<bool?>(cacheKey);
-                if (!hasFeaturedProductsCache.HasValue)
-                {
-                    //no value in the cache yet
-                    //let's load products and cache the result (true/false)
-                    featuredProducts = _productService.SearchProducts(
-                       manufacturerId: manufacturer.Id,
-                       storeId: _storeContext.CurrentStore.Id,
-                       visibleIndividuallyOnly: true,
-                       featuredProducts: true);
-                    hasFeaturedProductsCache = featuredProducts.TotalCount > 0;
-                    _cacheManager.Set(cacheKey, hasFeaturedProductsCache, 60);
-                }
-                if (hasFeaturedProductsCache.Value && featuredProducts == null)
-                {
-                    //cache indicates that the manufacturer has featured products
-                    //let's load them
-                    featuredProducts = _productService.SearchProducts(
-                       manufacturerId: manufacturer.Id,
-                       storeId: _storeContext.CurrentStore.Id,
-                       visibleIndividuallyOnly: true,
-                       featuredProducts: true);
-                }
-                if (featuredProducts != null)
-                {
-                    model.FeaturedProducts = _productModelFactory.PrepareProductOverviewModels(featuredProducts).ToList();
-                }
-            }
-
-
-
-            //products
-            IList<int> filterableSpecificationAttributeOptionIds;
-            var products = _productService.SearchProducts(out filterableSpecificationAttributeOptionIds, true,
-                manufacturerId: manufacturer.Id,
-                storeId: _storeContext.CurrentStore.Id,
-                visibleIndividuallyOnly: true,
-                featuredProducts: _catalogSettings.IncludeFeaturedProductsInNormalLists ? null : (bool?)false,
-                priceMin: minPriceConverted, 
-                priceMax: maxPriceConverted,
-                orderBy: (ProductSortingEnum)command.OrderBy,
-                pageIndex: command.PageNumber - 1,
-                pageSize: command.PageSize);
-            model.Products = _productModelFactory.PrepareProductOverviewModels(products).ToList();
-
-            model.PagingFilteringContext.LoadPagedList(products);
-
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare manufacturer template view path
-        /// </summary>
-        /// <param name="templateId">Template identifier</param>
-        /// <returns>Manufacturer template view path</returns>
-        public virtual string PrepareManufacturerTemplateViewPath(int templateId)
-        {
-            var templateCacheKey = string.Format(ModelCacheEventConsumer.MANUFACTURER_TEMPLATE_MODEL_KEY, templateId);
-            var templateViewPath = _cacheManager.Get(templateCacheKey, () =>
-            {
-                var template = _manufacturerTemplateService.GetManufacturerTemplateById(templateId);
-                if (template == null)
-                    template = _manufacturerTemplateService.GetAllManufacturerTemplates().FirstOrDefault();
-                if (template == null)
-                    throw new Exception("No default template could be loaded");
-                return template.ViewPath;
-            });
-
-            return templateViewPath;
-        }
-
-        /// <summary>
-        /// Prepare manufacturer all models
-        /// </summary>
-        /// <returns>List of manufacturer models</returns>
-        public virtual List<ManufacturerModel> PrepareManufacturerAllModels()
-        {
-            var model = new List<ManufacturerModel>();
-            var manufacturers = _manufacturerService.GetAllManufacturers(storeId: _storeContext.CurrentStore.Id);
-            foreach (var manufacturer in manufacturers)
-            {
-                var modelMan = new ManufacturerModel
-                {
-                    Id = manufacturer.Id,
-                    Name = manufacturer.GetLocalized(x => x.Name),
-                    Description = manufacturer.GetLocalized(x => x.Description),
-                    MetaKeywords = manufacturer.GetLocalized(x => x.MetaKeywords),
-                    MetaDescription = manufacturer.GetLocalized(x => x.MetaDescription),
-                    MetaTitle = manufacturer.GetLocalized(x => x.MetaTitle),
-                    SeName = manufacturer.GetSeName(),
-                };
-
-                //prepare picture model
-                int pictureSize = _mediaSettings.ManufacturerThumbPictureSize;
-                var manufacturerPictureCacheKey = string.Format(ModelCacheEventConsumer.MANUFACTURER_PICTURE_MODEL_KEY, manufacturer.Id, pictureSize, true, _workContext.WorkingLanguage.Id, _webHelper.IsCurrentConnectionSecured(), _storeContext.CurrentStore.Id);
-                modelMan.PictureModel = _cacheManager.Get(manufacturerPictureCacheKey, () =>
-                {
-                    var picture = _pictureService.GetPictureById(manufacturer.PictureId);
-                    var pictureModel = new PictureModel
-                    {
-                        FullSizeImageUrl = _pictureService.GetPictureUrl(picture),
-                        ImageUrl = _pictureService.GetPictureUrl(picture, pictureSize),
-                        Title = string.Format(_localizationService.GetResource("Media.Manufacturer.ImageLinkTitleFormat"), modelMan.Name),
-                        AlternateText = string.Format(_localizationService.GetResource("Media.Manufacturer.ImageAlternateTextFormat"), modelMan.Name)
-                    };
-                    return pictureModel;
-                });
-                model.Add(modelMan);
-            }
-
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare manufacturer navigation model
-        /// </summary>
-        /// <param name="currentManufacturerId">Current manufacturer identifier</param>
-        /// <returns>Manufacturer navigation model</returns>
-        public virtual ManufacturerNavigationModel PrepareManufacturerNavigationModel(int currentManufacturerId)
-        {
-            string cacheKey = string.Format(ModelCacheEventConsumer.MANUFACTURER_NAVIGATION_MODEL_KEY, 
-                currentManufacturerId, 
-                _workContext.WorkingLanguage.Id,
-                string.Join(",", _workContext.CurrentCustomer.GetCustomerRoleIds()),
-                _storeContext.CurrentStore.Id);
-            var cachedModel = _cacheManager.Get(cacheKey, () =>
-            {
-                var currentManufacturer = _manufacturerService.GetManufacturerById(currentManufacturerId);
-
-                var manufacturers = _manufacturerService.GetAllManufacturers(storeId: _storeContext.CurrentStore.Id,
-                    pageSize: _catalogSettings.ManufacturersBlockItemsToDisplay);
-                var model = new ManufacturerNavigationModel
-                {
-                    TotalManufacturers = manufacturers.TotalCount
-                };
-
-                foreach (var manufacturer in manufacturers)
-                {
-                    var modelMan = new ManufacturerBriefInfoModel
-                    {
-                        Id = manufacturer.Id,
-                        Name = manufacturer.GetLocalized(x => x.Name),
-                        SeName = manufacturer.GetSeName(),
-                        IsActive = currentManufacturer != null && currentManufacturer.Id == manufacturer.Id,
-                    };
-                    int pictureSize = _mediaSettings.ManufacturerThumbPictureSize;
-                    var manufacturerPictureCacheKey = string.Format(ModelCacheEventConsumer.MANUFACTURER_PICTURE_MODEL_KEY, manufacturer.Id, pictureSize, true, _workContext.WorkingLanguage.Id, _webHelper.IsCurrentConnectionSecured(), _storeContext.CurrentStore.Id);
-                    modelMan.PictureModel = _cacheManager.Get(manufacturerPictureCacheKey, () =>
-                    {
-                        var picture = _pictureService.GetPictureById(manufacturer.PictureId);
-                        var pictureModel = new PictureModel
-                        {
-                            FullSizeImageUrl = _pictureService.GetPictureUrl(picture),
-                            ImageUrl = _pictureService.GetPictureUrl(picture, pictureSize),
-                            Title = string.Format(_localizationService.GetResource("Media.Manufacturer.ImageLinkTitleFormat"), modelMan.Name),
-                            AlternateText = string.Format(_localizationService.GetResource("Media.Manufacturer.ImageAlternateTextFormat"), modelMan.Name)
-                        };
-                        return pictureModel;
-                    });
-                    model.Manufacturers.Add(modelMan);
-                }
-                return model;
-            });
-            
-            
-            return cachedModel;
-        }
-
-        #endregion
-
-        #region Vendors
-
-        /// <summary>
-        /// Prepare vendor model
-        /// </summary>
-        /// <param name="vendor">Vendor</param>
-        /// <param name="command">Catalog paging filtering command</param>
-        /// <returns>Vendor model</returns>
-        public virtual VendorModel PrepareVendorModel(Vendor vendor, CatalogPagingFilteringModel command)
-        {
-            if (vendor == null)
-                throw new ArgumentNullException("vendor");
-
-            var model = new VendorModel
-            {
-                Id = vendor.Id,
-                Name = vendor.GetLocalized(x => x.Name),
-                Description = vendor.GetLocalized(x => x.Description),
-                MetaKeywords = vendor.GetLocalized(x => x.MetaKeywords),
-                MetaDescription = vendor.GetLocalized(x => x.MetaDescription),
-                MetaTitle = vendor.GetLocalized(x => x.MetaTitle),
-                SeName = vendor.GetSeName(),
-                AllowCustomersToContactVendors = _vendorSettings.AllowCustomersToContactVendors
-            };
-
-
-
-            //sorting
-            PrepareSortingOptions(model.PagingFilteringContext, command);
-            //view mode
-            PrepareViewModes(model.PagingFilteringContext, command);
-            //page size
-            PreparePageSizeOptions(model.PagingFilteringContext, command,
-                vendor.AllowCustomersToSelectPageSize,
-                vendor.PageSizeOptions,
-                vendor.PageSize);
-
-            //products
-            IList<int> filterableSpecificationAttributeOptionIds;
-            var products = _productService.SearchProducts(out filterableSpecificationAttributeOptionIds, true,
-                vendorId: vendor.Id,
-                storeId: _storeContext.CurrentStore.Id,
-                visibleIndividuallyOnly: true,
-                orderBy: (ProductSortingEnum)command.OrderBy,
-                pageIndex: command.PageNumber - 1,
-                pageSize: command.PageSize);
-            model.Products = _productModelFactory.PrepareProductOverviewModels(products).ToList();
-
-            model.PagingFilteringContext.LoadPagedList(products);
-
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare vendor all models
-        /// </summary>
-        /// <returns>List of vendor models</returns>
-        public virtual List<VendorModel> PrepareVendorAllModels()
-        {
-            var model = new List<VendorModel>();
-            var vendors = _vendorService.GetAllVendors();
-            foreach (var vendor in vendors)
-            {
-                var vendorModel = new VendorModel
-                {
-                    Id = vendor.Id,
-                    Name = vendor.GetLocalized(x => x.Name),
-                    Description = vendor.GetLocalized(x => x.Description),
-                    MetaKeywords = vendor.GetLocalized(x => x.MetaKeywords),
-                    MetaDescription = vendor.GetLocalized(x => x.MetaDescription),
-                    MetaTitle = vendor.GetLocalized(x => x.MetaTitle),
-                    SeName = vendor.GetSeName(),
-                    AllowCustomersToContactVendors = _vendorSettings.AllowCustomersToContactVendors
-                };
-
-                //prepare picture model
-                int pictureSize = _mediaSettings.VendorThumbPictureSize;
-                var pictureCacheKey = string.Format(ModelCacheEventConsumer.VENDOR_PICTURE_MODEL_KEY, vendor.Id, pictureSize, true, _workContext.WorkingLanguage.Id, _webHelper.IsCurrentConnectionSecured(), _storeContext.CurrentStore.Id);
-                vendorModel.PictureModel = _cacheManager.Get(pictureCacheKey, () =>
-                {
-                    var picture = _pictureService.GetPictureById(vendor.PictureId);
-                    var pictureModel = new PictureModel
-                    {
-                        FullSizeImageUrl = _pictureService.GetPictureUrl(picture),
-                        ImageUrl = _pictureService.GetPictureUrl(picture, pictureSize),
-                        Title = string.Format(_localizationService.GetResource("Media.Vendor.ImageLinkTitleFormat"), vendorModel.Name),
-                        AlternateText = string.Format(_localizationService.GetResource("Media.Vendor.ImageAlternateTextFormat"), vendorModel.Name)
-                    };
-                    return pictureModel;
-                });
-                model.Add(vendorModel);
-            }
-
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare vendor navigation model
-        /// </summary>
-        /// <returns>Vendor navigation model</returns>
-        public virtual VendorNavigationModel PrepareVendorNavigationModel()
-        {
-            string cacheKey = ModelCacheEventConsumer.VENDOR_NAVIGATION_MODEL_KEY;
-            var cachedModel = _cacheManager.Get(cacheKey, () =>
-            {
-                var vendors = _vendorService.GetAllVendors(pageSize: _vendorSettings.VendorsBlockItemsToDisplay);
-                var model = new VendorNavigationModel
-                {
-                    TotalVendors = vendors.TotalCount
-                };
-
-                foreach (var vendor in vendors)
-                {
-                    model.Vendors.Add(new VendorBriefInfoModel
-                    {
-                        Id = vendor.Id,
-                        Name = vendor.GetLocalized(x => x.Name),
-                        SeName = vendor.GetSeName(),
-                    });
-                }
-                return model;
-            });
-            
-            return cachedModel;
-        }
-
-        #endregion
-
-        #region Product tags
-
-        /// <summary>
-        /// Prepare popular product tags model
-        /// </summary>
-        /// <returns>Product tags model</returns>
-        public virtual PopularProductTagsModel PreparePopularProductTagsModel()
-        {
-            var cacheKey = string.Format(ModelCacheEventConsumer.PRODUCTTAG_POPULAR_MODEL_KEY, _workContext.WorkingLanguage.Id, _storeContext.CurrentStore.Id);
-            var cachedModel = _cacheManager.Get(cacheKey, () =>
-            {
-                var model = new PopularProductTagsModel();
-
-                //get all tags
-                var allTags = _productTagService
-                    .GetAllProductTags()
-                    //filter by current store
-                    .Where(x => _productTagService.GetProductCount(x.Id, _storeContext.CurrentStore.Id) > 0)
-                    //order by product count
-                    .OrderByDescending(x => _productTagService.GetProductCount(x.Id, _storeContext.CurrentStore.Id))
-                    .ToList();
-
-                var tags = allTags
-                    .Take(_catalogSettings.NumberOfProductTags)
-                    .ToList();
-                //sorting
-                tags = tags.OrderBy(x => x.GetLocalized(y => y.Name)).ToList();
-
-                model.TotalTags = allTags.Count;
-
-                foreach (var tag in tags)
-                    model.Tags.Add(new ProductTagModel
-                    {
-                        Id = tag.Id,
-                        Name = tag.GetLocalized(y => y.Name),
-                        SeName = tag.GetSeName(),
-                        ProductCount = _productTagService.GetProductCount(tag.Id, _storeContext.CurrentStore.Id)
-                    });
-                return model;
-            });
-
-            return cachedModel;
-        }
-
-        /// <summary>
-        /// Prepare products by tag model
-        /// </summary>
-        /// <param name="productTag">Product tag</param>
-        /// <param name="command">Catalog paging filtering command</param>
-        /// <returns>Products by tag model</returns>
-        public virtual ProductsByTagModel PrepareProductsByTagModel(ProductTag productTag, CatalogPagingFilteringModel command)
-        {
-            if (productTag == null)
-                throw new ArgumentNullException("productTag");
-
-            var model = new ProductsByTagModel
-            {
-                Id = productTag.Id,
-                TagName = productTag.GetLocalized(y => y.Name),
-                TagSeName = productTag.GetSeName()
-            };
-
-
-            //sorting
-            PrepareSortingOptions(model.PagingFilteringContext, command);
-            //view mode
-            PrepareViewModes(model.PagingFilteringContext, command);
-            //page size
-            PreparePageSizeOptions(model.PagingFilteringContext, command,
-                _catalogSettings.ProductsByTagAllowCustomersToSelectPageSize,
-                _catalogSettings.ProductsByTagPageSizeOptions,
-                _catalogSettings.ProductsByTagPageSize);
-
-
-            //products
-            var products = _productService.SearchProducts(
-                storeId: _storeContext.CurrentStore.Id,
-                productTagId: productTag.Id,
-                visibleIndividuallyOnly: true,
-                orderBy: (ProductSortingEnum)command.OrderBy,
-                pageIndex: command.PageNumber - 1,
-                pageSize: command.PageSize);
-            model.Products = _productModelFactory.PrepareProductOverviewModels(products).ToList();
-
-            model.PagingFilteringContext.LoadPagedList(products);
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare product tags all model
-        /// </summary>
-        /// <returns>Popular product tags model</returns>
-        public virtual PopularProductTagsModel PrepareProductTagsAllModel()
-        {
-            var model = new PopularProductTagsModel();
-            model.Tags = _productTagService
-                .GetAllProductTags()
-                //filter by current store
-                .Where(x => _productTagService.GetProductCount(x.Id, _storeContext.CurrentStore.Id) > 0)
-                //sort by name
-                .OrderBy(x => x.GetLocalized(y => y.Name))
-                .Select(x =>
-                {
-                    var ptModel = new ProductTagModel
-                    {
-                        Id = x.Id,
-                        Name = x.GetLocalized(y => y.Name),
-                        SeName = x.GetSeName(),
-                        ProductCount = _productTagService.GetProductCount(x.Id, _storeContext.CurrentStore.Id)
-                    };
-                    return ptModel;
-                })
-                .ToList();
-            return model;
-        }
-
-        #endregion
-
-        #region Searching
-
-        /// <summary>
-        /// Prepare search model
-        /// </summary>
-        /// <param name="model">Search model</param>
-        /// <param name="command">Catalog paging filtering command</param>
-        /// <returns>Search model</returns>
-        public virtual SearchModel PrepareSearchModel(SearchModel model, CatalogPagingFilteringModel command)
-        {
-            if (model == null)
-                throw new ArgumentNullException("model");
-
-            var searchTerms = model.q;
-            if (searchTerms == null)
-                searchTerms = "";
-            searchTerms = searchTerms.Trim();
-
-            //sorting
-            PrepareSortingOptions(model.PagingFilteringContext, command);
-            //view mode
-            PrepareViewModes(model.PagingFilteringContext, command);
-            //page size
-            PreparePageSizeOptions(model.PagingFilteringContext, command,
-                _catalogSettings.SearchPageAllowCustomersToSelectPageSize,
-                _catalogSettings.SearchPagePageSizeOptions,
-                _catalogSettings.SearchPageProductsPerPage);
-
-
-            string cacheKey = string.Format(ModelCacheEventConsumer.SEARCH_CATEGORIES_MODEL_KEY, 
-                _workContext.WorkingLanguage.Id,
-                string.Join(",", _workContext.CurrentCustomer.GetCustomerRoleIds()), 
-                _storeContext.CurrentStore.Id); 
-            var categories = _cacheManager.Get(cacheKey, () =>
-            {
-                var categoriesModel = new List<SearchModel.CategoryModel>();
-                //all categories
-                var allCategories = _categoryService.GetAllCategories(storeId: _storeContext.CurrentStore.Id);
-                foreach (var c in allCategories)
-                {
-                    //generate full category name (breadcrumb)
-                    string categoryBreadcrumb= "";
-                    var breadcrumb = c.GetCategoryBreadCrumb(allCategories, _aclService, _storeMappingService);
-                    for (int i = 0; i <= breadcrumb.Count - 1; i++)
-                    {
-                        categoryBreadcrumb += breadcrumb[i].GetLocalized(x => x.Name);
-                        if (i != breadcrumb.Count - 1)
-                            categoryBreadcrumb += " >> ";
-                    }
-                    categoriesModel.Add(new SearchModel.CategoryModel
-                    {
-                        Id = c.Id,
-                        Breadcrumb = categoryBreadcrumb
-                    });
-                }
-                return categoriesModel;
-            });
-            if (categories.Any())
-            {
-                //first empty entry
-                model.AvailableCategories.Add(new SelectListItem
-                    {
-                         Value = "0",
-                         Text = _localizationService.GetResource("Common.All")
-                    });
-                //all other categories
-                foreach (var c in categories)
-                {
-                    model.AvailableCategories.Add(new SelectListItem
-                    {
-                        Value = c.Id.ToString(),
-                        Text = c.Breadcrumb,
-                        Selected = model.cid == c.Id
-                    });
-                }
-            }
-
-            var manufacturers = _manufacturerService.GetAllManufacturers(storeId: _storeContext.CurrentStore.Id);
-            if (manufacturers.Any())
-            {
-                model.AvailableManufacturers.Add(new SelectListItem
-                {
-                    Value = "0",
-                    Text = _localizationService.GetResource("Common.All")
-                });
-                foreach (var m in manufacturers)
-                    model.AvailableManufacturers.Add(new SelectListItem
-                    {
-                        Value = m.Id.ToString(),
-                        Text = m.GetLocalized(x => x.Name),
-                        Selected = model.mid == m.Id
-                    });
-            }
-
-            model.asv = _vendorSettings.AllowSearchByVendor;
-            if (model.asv)
-            {
-                var vendors = _vendorService.GetAllVendors();
-                if (vendors.Any())
-                {
-                    model.AvailableVendors.Add(new SelectListItem
-                    {
-                        Value = "0",
-                        Text = _localizationService.GetResource("Common.All")
-                    });
-                    foreach (var vendor in vendors)
-                        model.AvailableVendors.Add(new SelectListItem
-                        {
-                            Value = vendor.Id.ToString(),
-                            Text = vendor.GetLocalized(x => x.Name),
-                            Selected = model.vid == vendor.Id
-                        });
-                }
-            }
-
-            IPagedList<Product> products = new PagedList<Product>(new List<Product>(), 0, 1);
-            var isSearchTermSpecified = false;
-            try
-            {
-                // only search if query string search keyword is set (used to avoid searching or displaying search term min length error message on /search page load)
-                isSearchTermSpecified = _httpContext.Request.Params["q"] != null;
-            }
-            catch
-            {
-                //the "A potentially dangerous Request.QueryString value was detected from the client" exception could be thrown here when some wrong char is specified (e.g. <)
-                //although we [ValidateInput(false)] attribute here we try to access "Request.Params" directly
-                //that's why we do not re-throw it
-
-                //just ensure that some search term is specified (0 length is not supported inthis case)
-                isSearchTermSpecified = !String.IsNullOrEmpty(searchTerms);
-            }
-            if (isSearchTermSpecified)
-            {
-                if (searchTerms.Length < _catalogSettings.ProductSearchTermMinimumLength)
-                {
-                    model.Warning = string.Format(_localizationService.GetResource("Search.SearchTermMinimumLengthIsNCharacters"), _catalogSettings.ProductSearchTermMinimumLength);
-                }
-                else
-                {
-                    var categoryIds = new List<int>();
-                    int manufacturerId = 0;
-                    decimal? minPriceConverted = null;
-                    decimal? maxPriceConverted = null;
-                    bool searchInDescriptions = false;
-                    int vendorId = 0;
-                    if (model.adv)
-                    {
-                        //advanced search
-                        var categoryId = model.cid;
-                        if (categoryId > 0)
-                        {
-                            categoryIds.Add(categoryId);
-                            if (model.isc)
-                            {
-                                //include subcategories
-                                categoryIds.AddRange(GetChildCategoryIds(categoryId));
-                            }
-                        }
-
-                        manufacturerId = model.mid;
-
-                        //min price
-                        if (!string.IsNullOrEmpty(model.pf))
-                        {
-                            decimal minPrice;
-                            if (decimal.TryParse(model.pf, out minPrice))
-                                minPriceConverted = _currencyService.ConvertToPrimaryStoreCurrency(minPrice, _workContext.WorkingCurrency);
-                        }
-                        //max price
-                        if (!string.IsNullOrEmpty(model.pt))
-                        {
-                            decimal maxPrice;
-                            if (decimal.TryParse(model.pt, out maxPrice))
-                                maxPriceConverted = _currencyService.ConvertToPrimaryStoreCurrency(maxPrice, _workContext.WorkingCurrency);
-                        }
-
-                        if (model.asv)
-                            vendorId = model.vid;
-
-                        searchInDescriptions = model.sid;
-                    }
-                    
-                    //var searchInProductTags = false;
-                    var searchInProductTags = searchInDescriptions;
-
-                    //products
-                    products = _productService.SearchProducts(
-                        categoryIds: categoryIds,
-                        manufacturerId: manufacturerId,
-                        storeId: _storeContext.CurrentStore.Id,
-                        visibleIndividuallyOnly: true,
-                        priceMin: minPriceConverted,
-                        priceMax: maxPriceConverted,
-                        keywords: searchTerms,
-                        searchDescriptions: searchInDescriptions,
-                        searchProductTags: searchInProductTags,
-                        languageId: _workContext.WorkingLanguage.Id,
-                        orderBy: (ProductSortingEnum)command.OrderBy,
-                        pageIndex: command.PageNumber - 1,
-                        pageSize: command.PageSize,
-                        vendorId: vendorId);
-                    model.Products = _productModelFactory.PrepareProductOverviewModels(products).ToList();
-
-                    model.NoResults = !model.Products.Any();
-
-                    //search term statistics
-                    if (!String.IsNullOrEmpty(searchTerms))
-                    {
-                        var searchTerm = _searchTermService.GetSearchTermByKeyword(searchTerms, _storeContext.CurrentStore.Id);
-                        if (searchTerm != null)
-                        {
-                            searchTerm.Count++;
-                            _searchTermService.UpdateSearchTerm(searchTerm);
-                        }
-                        else
-                        {
-                            searchTerm = new SearchTerm
-                            {
-                                Keyword = searchTerms,
-                                StoreId = _storeContext.CurrentStore.Id,
-                                Count = 1
-                            };
-                            _searchTermService.InsertSearchTerm(searchTerm);
-                        }
-                    }
-
-                    //event
-                    _eventPublisher.Publish(new ProductSearchEvent
-                    {
-                        SearchTerm = searchTerms,
-                        SearchInDescriptions = searchInDescriptions,
-                        CategoryIds = categoryIds,
-                        ManufacturerId = manufacturerId,
-                        WorkingLanguageId = _workContext.WorkingLanguage.Id,
-                        VendorId = vendorId
-                    });
-                }
-            }
-
-            model.PagingFilteringContext.LoadPagedList(products);
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare search box model
-        /// </summary>
-        /// <returns>Search box model</returns>
-        public virtual SearchBoxModel PrepareSearchBoxModel()
-        {
-            var model = new SearchBoxModel
-            {
-                AutoCompleteEnabled = _catalogSettings.ProductSearchAutoCompleteEnabled,
-                ShowProductImagesInSearchAutoComplete = _catalogSettings.ShowProductImagesInSearchAutoComplete,
-                SearchTermMinimumLength = _catalogSettings.ProductSearchTermMinimumLength
-            };
-            return model;
-        }
-
+        
         #endregion
     }
 }

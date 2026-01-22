@@ -1,7 +1,6 @@
 ﻿@model AccountActivationModel
-@using Nop.Web.Models.Customer;
 @{
-    Layout = "~/Views/Shared/_ColumnsTwo.cshtml";
+    Layout = "_ColumnsTwo";
 
     //title
     Html.AddTitleParts(T("PageTitle.AccountActivation").Text);
@@ -13,8 +12,11 @@
         <h1>@T("Account.AccountActivation")</h1>
     </div>
     <div class="page-body">
-        <strong>
+        <strong class="result">
             @Model.Result
         </strong>
+        <div class="buttons">
+            <a href="@Model.ReturnUrl" class="button-1 btn btn-primary">@T("Common.Continue")</a>
+        </div>
     </div>
 </div>

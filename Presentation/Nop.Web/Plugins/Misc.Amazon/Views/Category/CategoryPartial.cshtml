@@ -1,0 +1,173 @@
+﻿@model CategoryModel
+@using Nop4you.Plugin.Misc.Amazon.Models;
+
+<div id="AmazonCategory-form">
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(model => model.AmazonNopCategoryId)
+    @Html.HiddenFor(model => model.AmazonItemType)
+
+
+    <section class="content">
+        <div class="container-fluid">
+            <div class="cards-group">
+                <div class="card card-default">
+                    <div class="card-body">
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="AmazonCategoryName" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-select asp-for="AmazonCategoryName" asp-items="Model.AmazonListingCategorys" />
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="AmazonProductType" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-select asp-for="AmazonProductType" asp-items="Model.AmazonProductTypes" />
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="AmazonTaxCode" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-select asp-for="AmazonTaxCode" asp-items="Model.AmazonListingTax" />
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <div class="label-wrapper">
+                                    <label class="control-label">@T("Admin.Amazon.Category.Keywords")</label>
+                                </div>
+                            </div>
+                            <div class="col-md-9" id="keywords"></div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-9 col-md-offset-3">
+                                <input type="button" class="k-button" title="@T("Admin.Amazon.Category.SaveCategory")" value="@T("Admin.Amazon.Category.SaveCategory")" onclick="Amazon.SaveCategory()" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="dvAmazonCatName" style="font-weight: bold; padding:10px;">
+                        @T("Admin.Amazon.Category.Select"):   @Model.AmazonCategoryName
+                    </div>
+
+                    <div class="card-body">
+                        <div id="amazoncategory-treeview"></div>
+
+
+                        <script>
+                    var amazoncategories = new kendo.data.HierarchicalDataSource({
+                        transport: {
+                            read: {
+                                url: "@Html.Raw(Url.Action("TreeLoadChildren", "AmazonCategory"))",
+                                type: "POST",
+                                dataType: "json",
+                                data: addAntiForgeryToken
+                            }
+                        },
+                        schema: {
+                            model: {
+                                id: "Id",
+                                hasChildren: "hasChildren"
+                            }
+                        }
+                    });
+
+                    $(document).ready(function () {
+                        var amazontreeView = $("#amazoncategory-treeview").kendoTreeView({
+                            dataSource: amazoncategories,
+                            dataTextField: "Name",
+                            select: function (e) {
+                                var itemId = e.item;
+                                var dataItem = this.dataItem(e.node);
+                                var attributes = JSON.parse(dataItem.Attributes);
+                                if(attributes!=null){
+                                    $('#keywords').text($.map(attributes, function(v,i){
+                                        return i + ": " + v;
+                                    }).join());
+                                    $("#@Html.IdFor(model => model.AmazonItemType)").val(dataItem.id);
+                                    var kitems = $(e.node).add($(e.node).parentsUntil('.k-treeview', '.k-item'));
+
+                                    var texts = $.map(kitems, function (kitem) {
+                                        return $(kitem).find('>div span.k-in').text();
+                                    });
+                                    var file = texts.join(' > ');
+
+                                    $("#dvAmazonCatName").text(file);
+                                }
+                                else{
+                                    $('#keywords, #dvAmazonCatName').text('');
+                                    //$("").text('');
+                                    $("#@Html.IdFor(model => model.AmazonItemType)").val('');
+                                }
+                                if (dataItem.hasChildren) {
+                                    this.toggle(e.node);
+                                    e.preventDefault();
+                                }
+                            }
+                        });
+                    });
+                    function openPath(treeview, path) {
+
+                        var ds = treeview.dataSource;
+                        var node = ds.get(path[0]);
+                        // skip already expanded and loaded nodes
+                        while (path.length > 1 && (node.expanded || node.loaded())) {
+                            node.set("expanded", true);
+                            path.shift();
+                            node = ds.get(path[0]);
+                        }
+
+                        // if there are levels to expand, expand them
+                        if (path.length > 0) {
+
+                            // listen to the change event to know when the node has been loaded
+                            ds.bind("change", function expandLevel(e) {
+                                var id = e.node && e.node.id;
+
+                                // proceed if the change is caused by the last fetching
+                                if (id == path[0]) {
+                                    path.shift();
+                                    ds.unbind("change", expandLevel);
+
+                                    openPath(treeview, path);
+                                }
+                            });
+
+                            ds.get(path[0]).set("expanded", true);
+                        } else {
+
+                            var activeNode = @(Model.AmazonItemType ??"null");
+                            node = treeview.findByUid(ds.get(@Model.AmazonItemType).uid);
+                            treeview.select(node);
+                            treeview.trigger("select", { node: node });
+                        }
+                    }
+                    $(document).ready(function(e) {
+
+						@if(Model.AmazonItemTypeParents != null)
+                        {
+						 <text>	window.parents = @Html.Raw("["+string.Join(",", Model.AmazonItemTypeParents)+"]");  </text>
+						}
+                        var amazontreeView = $('#amazoncategory-treeview').data('kendoTreeView');
+                        amazontreeView.setOptions({ animation: false });
+                        if (amazontreeView.element.find(".k-item").length&&window.parents!=null) {
+                            openPath(amazontreeView, window.parents);
+                            amazontreeView.setOptions({ animation: kendo.ui.TreeView.fn.options.animation });
+                        } else {
+                            amazontreeView.one("dataBound", arguments.callee)
+                        }
+                    });
+                        </script>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+</div>

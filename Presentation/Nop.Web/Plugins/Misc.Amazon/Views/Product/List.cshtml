@@ -1,0 +1,300 @@
+﻿@model List<Nop4you.Plugin.Misc.Amazon.Models.ProductModel>
+
+@using Nop.Core.Infrastructure
+
+@using Nop.Web.Framework
+@using Nop.Web.Framework.UI
+@using Nop.Web.Framework.Controllers
+@using Nop.Web.Framework.Mvc
+@Html.AntiForgeryToken()
+@{
+    //Layout = "~/Administration/Views/Shared/_AdminLayout.cshtml";
+    Layout = "~/Plugins/Misc.Amazon/Views/_ConfigurePluginWorkaround.cshtml";
+    Html.AppendScriptParts($"~/Plugins/Misc.Amazon/Content/kendo.grid.js");
+    Html.AddCssFileParts($"~/Plugins/Misc.Amazon/Content/kendo.custom.css");
+    var gridPageSize = Nop.Core.Infrastructure.EngineContext.Current.Resolve<Nop.Core.Domain.Common.AdminAreaSettings>().DefaultGridPageSize;
+    var storeLocation = Nop.Core.Infrastructure.EngineContext.Current.Resolve<Nop.Core.IWebHelper>().GetStoreLocation();
+    var CheckStatus = Url.Action("CheckStatusList", "AmazonProduct");
+    var UpdateProduct = Url.Action("UpdateProduct", "AmazonProduct");
+    Html.SetActiveMenuItemSystemName("Amazon");
+}
+<style>
+    .messageBoxError td, .messageBoxError th {
+        padding: 0 10px;
+    }
+
+    .messageBoxError {
+        margin-bottom: 20px;
+    }
+</style>
+<script type="text/javascript">
+
+    var mjob = false;
+
+    var Amazon = {
+        myurlCheck: false,
+        myurlUpdate: false,
+
+        init: function (sUrl, uUrl) {
+            this.myurlCheck = sUrl;
+            this.myurlUpdate = uUrl;
+        },
+
+        Check: function (vid, itemid) {
+            mjob = true;
+
+            $('.messageBox.messageBoxError').html('').hide();
+            $('.messageBox.messageBoxSuccess').html('').hide();
+            $.ajax({
+                url: this.myurlCheck,
+                data: { "id": vid, "FeedId": itemid },
+                type: "GET",
+                success: this.nextStep,
+                error: this.ajaxFailure
+            });
+        },
+
+        UpdateProduct: function (id, typ) {
+            mjob = true;
+
+            $('.messageBox.messageBoxError').html('').hide();
+            $('.messageBox.messageBoxSuccess').html('').hide();
+            $.ajax({
+                url: this.myurlUpdate,
+                data: { "id": id , "typ": typ },
+                type: "GET",
+                success: this.nextStep,
+                error: this.ajaxFailure
+            });
+        },
+
+        ajaxFailure: function () {
+            alert('@T("Admin.Amazon.Product.AjaxFailure")');
+        },
+
+        nextStep: function (response) {
+            if (response.feedsubmissionId) {
+                $('#FeedSubmissionId').val(response.feedsubmissionId.toString()).change();
+            }
+            //  the success message
+            if (response.message) {
+                $('.messageBox.messageBoxSuccess').show().text(response.message);
+            }
+            //  now the errors
+            if (typeof response.errors != 'undefined' && response.errors.length) {
+                var errorBox = $("<ul>");
+                var errorData = $.map(response.errors, function (v, i) {
+                    return $("<li>").text(v);
+                });
+                $.each(errorData, function (i, v) { errorBox.append(v); });
+                console.log(errorData.join(''));
+
+                $('.messageBox.messageBoxError').show().html(errorBox);
+            }
+            if (response.success)
+                $('.messageBox.messageBoxSuccess').show().append($('<div>').text('@T("Admin.Amazon.Product.Response.StatusOK")'));
+            //  now the amazon response messages
+            if (typeof response.messages != 'undefined' && response.messages.length) {
+                var messageBox = $("<table>", { border: "1" });
+                var headers = $.map(['@T("Admin.Amazon.AmazonMessage.Fields.MessageId")', '@T("Admin.Amazon.AmazonMessage.Fields.MessageType")', '@T("Admin.Amazon.AmazonMessage.Fields.ProductSKU")','@T("Admin.Amazon.AmazonMessage.Fields.Code")','@T("Admin.Amazon.AmazonMessage.Fields.MessageText")'], function (v, i) {
+                    return $('<th>').text(v);
+                });
+                var headerRow = $('<tr>');
+                $.each(headers, function (i, v) { headerRow.append(v) });
+                messageBox.append(headerRow);
+                var errorData = $.map(response.messages, function (v, i) {
+                    var row = $('<tr>');
+                    var values=$.map([v.MessageId, (v.MessageType > 0 ? 'Error' : 'Warning'), v.ProductSKU, v.Code, v.MessageText],function(value,index){
+                        console.log(value);
+                        return $('<td>').text(value);
+                    });
+                    $.each(values, function (ii, vv) {
+                        console.log($(vv));
+                        row.append($(vv));
+                    });
+                    return row;
+                });
+                $.each(errorData, function (i, v) { messageBox.append(v); });
+                console.log(errorData.join(''));
+
+                if(response.success)
+                    $('.messageBox.messageBoxSuccess').show().append(messageBox);
+                else
+                    $('.messageBox.messageBoxError').show().append(messageBox);
+            }
+            //mjob = false;
+
+            //refresh
+
+            var gridTable = $('#product-grid').data('kendoGrid');
+            gridTable.dataSource.read();
+
+        }
+
+    }
+
+    Amazon.init('@(CheckStatus)', '@(UpdateProduct)');
+
+</script>
+
+
+
+@using (Html.BeginForm())
+{
+
+    @Html.AntiForgeryToken()
+
+    <div class="content-header clearfix">
+        <h1 class="pull-left">
+            @T("Admin.Amazon.Products")
+        </h1>
+    </div>
+
+
+
+
+    <div class="content">
+        <div class="form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default">
+                    <div class="card-body">
+
+                        <div>
+                            <div class="messageBox messageBoxError" style="display:none">
+
+                            </div>
+                            <div class="messageBox messageBoxSuccess" style="display:none">
+                            </div>
+                        </div>
+
+                        <div id="product-grid"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <script>
+    $(document).ready(function () {
+        $("#product-grid").kendoGrid({
+            dataSource: {
+                type: "json",
+                transport: {
+                    read: {
+                        url: "@Html.Raw(Url.Action("SelectProduct", "AmazonProduct"))",
+                        type: "POST",
+                        dataType: "json",
+                        data: addAntiForgeryToken
+                    },
+                    destroy: {
+                        url: "@Html.Raw(Url.Action("DeleteProduct", "AmazonProduct")) ",
+                                    type: "POST",
+                                    dataType: "json",
+
+                                    data: addAntiForgeryToken
+                                },
+                            },
+                            schema: {
+                                data: "Data",
+                                total: "Total",
+                                errors: "Errors",
+                                model: {
+                                    id: "Id",
+                                    fields: {
+                                        ProductName: { type: "string" },
+                                        FeedSubmissionId: { type: "string" },
+
+                                    }
+                                }
+                            },
+                            error: function (e) {
+                                display_kendoui_grid_error(e);
+                                // Cancel the changes
+                                this.cancelChanges();
+                            },
+                            pageSize:  @(gridPageSize),
+                            serverPaging: true,
+                            serverFiltering: true,
+                            serverSorting: true
+                        },
+                        //filterable: {
+                        //    mode: "row"
+                        //},
+                        pageable: {
+                            refresh: true,
+                        },
+                        editable: {
+                            confirmation: false,
+                            mode: "inline"
+                        },
+                        scrollable: false,
+                        columns: [{
+                            field: "ProductName",
+                            title: "@T("Admin.Amazon.Product.Fields.ProductName")",
+                            width: 200,
+                            //filterable: {
+                            //    cell: {
+                            //        operator: "contains"
+                            //    }
+                            //}
+                        }, {
+                            field: "FeedSubmissionId",
+                            title: "@T("Admin.Amazon.Product.Fields.FeedSubmissionId")",
+                            //filterable: true,
+                            width: 20
+                        },
+                        {
+                            field: "Id",
+                            title: "@T("Admin.Amazon.Message.Check")",
+                            headerAttributes: { style: "text-align:center" },
+                            attributes: { style: "text-align:center" },
+                            template: '# if(FeedSubmissionId!=null) { #<input type="button" class="k-button" # if(FeedSubmissionId==null) { #disabled# } # title="@T("Admin.Amazon.Message.Check")" value="@T("Admin.Amazon.Message.Check") " onclick="Amazon.Check(#= Id #, \'#: FeedSubmissionId #\')" /># } #',
+                            filterable: false,
+                            widh: 10
+                        }, {
+                            field: "Id",
+                            title: "@T("Admin.Amazon.Product.UpdatePriceProduct")",
+                            headerAttributes: { style: "text-align:center" },
+                            attributes: { style: "text-align:center" },
+                            template: '# if(FeedSubmissionId!=null) { #<input type="button" class="k-button" title="@T("Admin.Amazon.Product.UpdatePriceProduct")" value="@T("Admin.Amazon.Product.UpdatePriceProduct") " onclick="Amazon.UpdateProduct(#= Id #, \'Price\')" /># } #',
+                            filterable: false,
+                            widh: 10
+                        }, {
+                            field: "Id",
+                            title: "@T("Admin.Amazon.Product.UpdateStockProduct")",
+                            headerAttributes: { style: "text-align:center" },
+                            attributes: { style: "text-align:center" },
+                            template: '# if(FeedSubmissionId!=null) { #<input type="button" class="k-button" title="@T("Admin.Amazon.Product.UpdateStockProduct")" value="@T("Admin.Amazon.Product.UpdateStockProduct") " onclick="Amazon.UpdateProduct(#= Id #, \'Stock\')" /># } #',
+                            filterable: false,
+                            widh: 10
+                        }, {
+                            field: "Id",
+                            title: "@T("Admin.Amazon.Product.UpdatePictureProduct")",
+                            headerAttributes: { style: "text-align:center" },
+                            attributes: { style: "text-align:center" },
+                            template: '# if(FeedSubmissionId!=null) { #<input type="button" class="k-button" title="@T("Admin.Amazon.Product.UpdatePictureProduct")" value="@T("Admin.Amazon.Product.UpdatePictureProduct") " onclick="Amazon.UpdateProduct(#= Id #, \'Picture\')" /># } #',
+                            filterable: false,
+                            widh: 10
+                        }, {
+                            field: "productId",
+                            title: "@T("Admin.Common.View")",
+                            visible: "FeedSubmissionId",
+                            headerAttributes: { style: "text-align:center" },
+                            attributes: { style: "text-align:center" },
+                            template: "<a href=\"@Url.Content("~/Admin/Product/Edit/")#= productId #\">@T("Admin.Common.Edit")</a>",
+                            filterable: false
+                        }, {
+                            command: { name: "destroy", text: "@T("Admin.Common.Delete")" },
+                            title: "@T("Admin.Common.Delete")",
+                            width: 180
+                        }
+
+                        ]
+        });
+    });
+    </script>
+
+
+}

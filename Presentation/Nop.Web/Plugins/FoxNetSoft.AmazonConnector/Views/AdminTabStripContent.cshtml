@@ -1,0 +1,82 @@
+﻿@model FoxNetSoft.Plugin.Misc.AmazonConnector.Models.AmazonASINModel
+
+<div class="panel-group" id="amazonconnector-window">
+    <div class="panel panel-default">
+        <div class="panel-body">
+            <div class="form-group">
+                <div class="col-md-3">
+                    <nop-label asp-for="ASIN" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="ASIN" />
+                    <span asp-validation-for="ASIN"></span>
+                </div>
+            </div>
+            <div class="form-group">
+                <div class="col-md-3">
+                    &nbsp;
+                </div>
+                <div class="col-md-9">
+                    <input type="button" class="k-button" onclick='fnsAmazonConnectorEdit(@Model.ProductId);return false;' value="@T("Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ButtonEdit")" />
+                    <input type="button" class="k-button" onclick='fnsAmazonConnectorDelete(@Model.ProductId);return false;' value="@T("Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ButtonDelete")" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function fnsAmazonConnectorEdit(productId) {
+        if (!confirm('@T("Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.QuestionEdit")'))
+            return false;
+        var asin = $('#ASIN').val();
+        var postData = {
+            productId: productId,
+            asin: asin
+        };
+        addAntiForgeryToken(postData);
+        $.ajax({
+            cache: false,
+            type: 'POST',
+            url: '@Url.Action("EditASIN", "AmazonSettings")',
+            data: postData,
+            dataType: 'json',
+            success: function (data) {
+                if (data.message.length > 0) {
+                    alert(data.message);
+                }
+                //location.reload(true);
+            },
+            error: function (xhr, ajaxOptions, thrownError) {
+                alert('Failed to save ASIN.');
+            }
+        });
+    }
+
+    function fnsAmazonConnectorDelete(productId) {
+        if (!confirm('@T("Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.QuestionDelete")'))
+            return false;
+        var postData = {
+            productId: productId
+        };
+        addAntiForgeryToken(postData);
+        $.ajax({
+            cache: false,
+            type: 'POST',
+            url: '@Url.Action("DeleteASIN", "AmazonSettings")',
+            data: postData,
+            dataType: 'json',
+            success: function (data) {
+                if (data.message.length > 0) {
+                    alert(data.message);
+                }
+                if (data.success) {
+                    $('#ASIN').val("");
+                }
+            },
+            error: function (xhr, ajaxOptions, thrownError) {
+                alert('Failed to delete ASIN.');
+            }
+        });
+    }
+</script>

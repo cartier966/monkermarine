@@ -1,0 +1,259 @@
+﻿@model List<Nop4you.Plugin.Misc.Amazon.Models.AmazonModel>
+@using Nop.Core.Infrastructure
+@{
+    Layout = "~/Plugins/Misc.Amazon/Views/_ConfigurePluginWorkaround.cshtml";
+    Html.AppendScriptParts($"~/Plugins/Misc.Amazon/Content/kendo.grid.js");
+    Html.AddCssFileParts($"~/Plugins/Misc.Amazon/Content/kendo.custom.css");
+    Html.SetActiveMenuItemSystemName("Amazon");
+}
+
+@using Nop.Web.Framework.UI
+@using Nop.Web.Framework
+@using Nop.Web.Framework.Controllers
+@using Nop.Web.Framework.Mvc
+@Html.AntiForgeryToken()
+@{
+    var gridPageSize = Nop.Core.Infrastructure.EngineContext.Current.Resolve<Nop.Core.Domain.Common.AdminAreaSettings>().DefaultGridPageSize;
+    var storeLocation = Nop.Core.Infrastructure.EngineContext.Current.Resolve<Nop.Core.IWebHelper>().GetStoreLocation();
+    //var CheckStatus = storeLocation + "Admin/Plugins/Amazon/Admin/Message/CheckStatusMessage";
+
+    var CheckStatus = Url.Action("CheckStatusMessage", "AmazonMessage");
+}
+
+<script type="text/javascript">
+
+    var mjob = false;
+
+    var Amazon = {
+        myurlCheck: false,
+
+        init: function (sUrl ) {
+            this.myurlCheck = sUrl;
+        },
+
+        Check: function (vid, itemid) {
+            mjob = true;
+
+            $('.messageBox.messageBoxError').html('').hide();
+            $('.messageBox.messageBoxSuccess').html('').hide();
+            $.ajax({
+                url: this.myurlCheck,
+                data: { "id": vid, "FeedId": itemid },
+                type: "GET",
+                success: this.nextStep,
+                error: this.ajaxFailure
+            });
+        },
+
+
+        ajaxFailure: function () {
+            alert('@T("Admin.Amazon.Product.AjaxFailure")');
+        },
+
+        nextStep: function (response) {
+            //  the success message
+            if (response.message) {
+                $('.messageBox.messageBoxSuccess').show().text(response.message);
+            }
+            //  now the errors
+            if (typeof response.errors != 'undefined' && response.errors.length) {
+                var errorBox = $("<ul>");
+                var errorData = $.map(response.errors, function (v, i) {
+                    return $("<li>").text(v);
+                });
+                $.each(errorData, function (i, v) { errorBox.append(v); });
+
+                $('.messageBox.messageBoxError').show().html(errorBox);
+            }
+            if (response.success)
+                $('.messageBox.messageBoxSuccess').show().append($('<div>').text('@T("Admin.Amazon.Product.Response.StatusOK")'));
+            //  now the amazon response messages
+            if (typeof response.messages != 'undefined' && response.messages.length) {
+                var messageBox = $("<table>", { border: "1" });
+                var headers = $.map(['@T("Admin.Amazon.AmazonMessage.Fields.MessageId")', '@T("Admin.Amazon.AmazonMessage.Fields.MessageType")', '@T("Admin.Amazon.AmazonMessage.Fields.ProductSKU")','@T("Admin.Amazon.AmazonMessage.Fields.Code")','@T("Admin.Amazon.AmazonMessage.Fields.MessageText")'], function (v, i) {
+                    return $('<th>').text(v);
+                });
+                var headerRow = $('<tr>');
+                $.each(headers, function (i, v) { headerRow.append(v) });
+                messageBox.append(headerRow);
+                var errorData = $.map(response.messages, function (v, i) {
+                    var row = $('<tr>');
+                    var values=$.map([v.MessageId, (v.MessageType > 0 ? 'Error' : 'Warning'), v.ProductSKU, v.Code, v.MessageText],function(value,index){
+                        return $('<td>').text(value);
+                    });
+                    $.each(values, function (ii, vv) {
+                        row.append($(vv));
+                    });
+                    return row;
+                });
+                $.each(errorData, function (i, v) { messageBox.append(v); });
+
+                if(response.success)
+                    $('.messageBox.messageBoxSuccess').show().html(messageBox);
+                else
+                    $('.messageBox.messageBoxError').show().html(messageBox);
+            }
+
+
+            mjob = false;
+
+            //refresh
+            //var optionsGrid = $("#amazon-grid");
+            //optionsGrid.data('tGrid').ajaxRequest();
+            var gridTable = $('#amazon-grid').data('kendoGrid');
+            gridTable.dataSource.read();
+        }
+
+    }
+    Amazon.init('@Url.Action("CheckStatusMessage")');
+    @*Amazon.init('@(CheckStatus)');*@
+
+</script>
+
+
+
+@using (Html.BeginForm())
+{
+    @Html.AntiForgeryToken()
+
+    
+
+    <section class="content">
+        <div class="container-fluid">
+            <div class="cards-group">
+                <div class="card card-default">
+                    <div class="card-header">
+                        <div class="row">
+                            <div class="col-md-3">
+                                @T("Admin.Amazon.Messages")
+                            </div>
+                            <div class="col-md-9">
+                                <div class="float-right">
+                                    <input type="submit" name="clearall" class="btn btn-primary" value="@T("Admin.Amazon.Message.Log.Clear")" onclick="return confirm('@T("Admin.Common.AreYouSure")'); " />
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="card-body">
+                        <div class="message-box message-box-error" style="display:none">
+                        </div>
+                        <div class="message-box message-box-success" style="display:none">
+                        </div>
+
+                        <div id="amazon-grid"></div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="form-group row">
+                            <div class="col-md-9 offset-md-3">
+                                <button type="submit" name="save" class="btn btn-primary">@T("Admin.Common.Save")</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+                    $(document).ready(function () {
+                        $("#amazon-grid").kendoGrid({
+                            dataSource: {
+                                type: "json",
+                                transport: {
+                                    read: {
+                                        url: "@Url.Action("SelectAmazon")",
+                                        type: "POST",
+                                        dataType: "json",
+
+                                        data: addAntiForgeryToken
+                                    },
+                                    destroy: {
+                                        url: "@Url.Action("DeleteAmazon")",
+                                        type: "POST",
+                                        dataType: "json",
+
+                                        data: addAntiForgeryToken
+                                    }
+                                },
+                                schema: {
+                                    data: "Data",
+                                    total: "Total",
+                                    errors: "Errors",
+                                    model: {
+                                        id: "Id",
+                                        fields: {
+                                            Id: { type: "number" },
+                                            SendDate: { type: "date" },
+                                            LastCheck: { type: "date" },
+                                            FeedSubmissionId: {type: "string"}
+                                        }
+                                    }
+                                },
+                                error: function (e) {
+                                    display_kendoui_grid_error(e);
+                                    // Cancel the changes
+                                    this.cancelChanges();
+                                },
+                                pageSize:  @(gridPageSize),
+                                serverPaging: true,
+                                serverFiltering: true,
+                                serverSorting: true
+                            },
+                            pageable: {
+                                refresh: true,
+                            },
+                            editable: {
+                                confirmation: false,
+                                mode: "inline"
+                            },
+                            scrollable: false,
+                            columns: [{
+                                field: "FeedSubmissionId",
+                                title: "@T("Admin.Amazon.Product.Fields.FeedSubmissionId")",
+                                //filterable: true
+                            }, {
+                                field: "SendDate",
+                                title: "@T("Admin.Amazon.Message.Fields.SendDate")",
+                                type: "date",
+                                format: "{0:G}"
+                            }, {
+                                field: "LastCheck",
+                                title: "@T("Admin.Amazon.Message.Fields.Lastcheck")",
+                                type: "date",
+                                format: "{0:G}"
+                            }, {
+                                field: "FeedType",
+                                title: "@T("Admin.Amazon.Message.Fields.Feedtype")",
+                                //filterable: true
+                            }, {
+                                field: "Status",
+                                title: "@T("Admin.Amazon.Message.Fields.Status")",
+                            }, {
+                                field: "Id",
+                                title: "@T("Admin.Common.View")",
+                                headerAttributes: { style: "text-align:center" },
+                                attributes: { style: "text-align:center" },
+                                template: "<a href=\"@Url.Action("View","AmazonMessage")/#= Id #\">@T("Admin.Amazon.ViewResult")</a>",
+                            }, {
+                                field: "Published",
+                                title: "@T("Admin.Configuration.Languages.Fields.Published")",
+                                headerAttributes: { style: "text-align:center" },
+                                attributes: { style: "text-align:center" },
+								template: '# if(Published) {# <i class="fa fa-check true-icon"></i> #} else {# <i class="fa fa-close false-icon"></i> #} #'
+                            }, {
+                                field: "Id",
+                                title: "@T("Admin.Amazon.Message.Check")",
+                                headerAttributes: { style: "text-align:center" },
+                                attributes: { style: "text-align:center" },
+                                template: '<input type="button" class="k-button" title="@T("Admin.Amazon.Message.Check")" value="@T("Admin.Amazon.Message.Check")" onclick="Amazon.Check(#= Id #, \'#: FeedSubmissionId #\')" />',
+                            }, {
+                                command: { name: "destroy", text: "@T("Admin.Common.Delete")" },
+                                title: "@T("Admin.Common.Delete")",
+                                width: 180
+                            }]
+                        });
+                    });
+    </script>
+
+}

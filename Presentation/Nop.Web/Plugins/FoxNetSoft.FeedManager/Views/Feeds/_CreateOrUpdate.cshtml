@@ -1,0 +1,30 @@
+@model FoxNetSoft.Plugin.Feed.Manager.Models.FeedRecModel
+@{ 
+    Html.AppendCssFileParts($"~/Plugins/FoxNetSoft.FeedManager/Lib/jstree/themes/default/style.min.css");
+    Html.AppendScriptParts("~/Plugins/FoxNetSoft.FeedManager/Lib/jstree/jstree.min.js");
+}
+<div asp-validation-summary="ModelOnly"></div>
+<input asp-for="Id" type="hidden" />
+
+<div class="content">
+    <div class="form-horizontal">
+        <div class="row">
+            <div class="col-md-12 clearfix">
+                <div class="float-left">
+                    @*
+                    @await Component.InvokeAsync("SettingMode", new { modeName = "feed-advanced-mode" })
+                    *@
+                </div>
+            </div>
+        </div>
+        <nop-tabs id="feed-edit">
+            <nop-tab asp-name="tab-info" asp-title="@T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Tab.Info")" asp-default="true">@await Html.PartialAsync("~/Plugins/FoxNetSoft.FeedManager/Views/Feeds/_CreateOrUpdate.Info.cshtml", Model)</nop-tab>
+            <nop-tab asp-name="tab-feedsettings" asp-title="@T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Tab.FeedSettings")">@await Html.PartialAsync("~/Plugins/FoxNetSoft.FeedManager/Views/Feeds/_CreateOrUpdate.FeedAttributes.cshtml", Model)</nop-tab>
+            <nop-tab asp-name="tab-productfilter" asp-title="@T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Tab.ProductFilter")">@await Html.PartialAsync("~/Plugins/FoxNetSoft.FeedManager/Views/Feeds/_CreateOrUpdate.ProductFilter.cshtml", Model)</nop-tab>
+            <nop-tab asp-name="tab-feedrequirements" asp-title="@T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Tab.Requirements")">@await Html.PartialAsync("~/Plugins/FoxNetSoft.FeedManager/Views/Feeds/_CreateOrUpdate.Requirements.cshtml", Model)</nop-tab>
+            <nop-tab asp-name="tab-shedulesettings" asp-title="@T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Tab.Shedule")">@await Html.PartialAsync("~/Plugins/FoxNetSoft.FeedManager/Views/Feeds/_CreateOrUpdate.SheduleSettings.cshtml", Model)</nop-tab>
+            <nop-tab asp-name="tab-ftpsettings" asp-title="@T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Tab.UploadSettings")">@await Html.PartialAsync("~/Plugins/FoxNetSoft.FeedManager/Views/Feeds/_CreateOrUpdate.FTPSettings.cshtml", Model)</nop-tab>
+            <nop-tab asp-name="tab-tools" asp-title="@T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Tab.Tools")">@await Html.PartialAsync("~/Plugins/FoxNetSoft.FeedManager/Views/Feeds/_CreateOrUpdate.Tools.cshtml", Model)</nop-tab>
+        </nop-tabs>
+    </div>
+</div>

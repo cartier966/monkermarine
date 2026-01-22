@@ -1,7 +1,6 @@
 ﻿@model EmailRevalidationModel
-@using Nop.Web.Models.Customer;
 @{
-    Layout = "~/Views/Shared/_ColumnsOne.cshtml";
+    Layout = "_ColumnsOne";
 
     //title
     Html.AddTitleParts(T("PageTitle.AccountActivation").Text);
@@ -15,6 +14,9 @@
     <div class="page-body">
         <div class="result">
             @Model.Result
+        </div>
+        <div class="buttons">
+            <a href="@Model.ReturnUrl" class="button-1">@T("Common.Continue")</a>
         </div>
     </div>
 </div>

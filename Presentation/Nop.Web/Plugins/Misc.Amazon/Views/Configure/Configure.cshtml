@@ -1,0 +1,117 @@
+﻿@{
+
+    //Layout = "";
+    Layout = "~/Plugins/Misc.Amazon/Views/_ConfigurePluginWorkaround.cshtml";
+    Html.SetActiveMenuItemSystemName("Amazon");
+}
+
+@model ConfigurationModel
+@using Nop4you.Plugin.Misc.Amazon.Models;
+@using Nop.Web.Framework;
+@using Nop.Web.Framework.UI;
+
+@using (Html.BeginForm())
+{
+    @Html.AntiForgeryToken()
+    <script type="text/javascript">
+        $(document).ready(function () {
+            $("#@Html.IdFor(model => model.TaskEnabledUpdateStock)").click(toggleTaskEnabledUpdateStock);
+            $("input[type=button][name=install-string-resources]").click(function () {
+                console.log(this);
+            });
+            toggleTaskEnabledUpdateStock();
+        });
+
+        function toggleTaskEnabledUpdateStock() {
+            if ($('#@Html.IdFor(model => model.TaskEnabledUpdateStock)').is(':checked')) {
+                $('#pnlUpdateStockEachMinutes').show();
+            }
+            else {
+                $('#pnlUpdateStockEachMinutes').hide();
+            }
+        }
+
+        $(document).ready(function () {
+            $("#@Html.IdFor(model => model.TaskEnabledAmazonMessage)").click(toggleTaskEnabledAmazonMessage);
+            toggleTaskEnabledAmazonMessage();
+        });
+
+        function toggleTaskEnabledAmazonMessage() {
+            if ($('#@Html.IdFor(model => model.TaskEnabledAmazonMessage)').is(':checked')) {
+                $('#pnlAmazonMessageEachMinutes').show();
+            }
+            else {
+                $('#pnlAmazonMessageEachMinutes').hide();
+            }
+        }
+
+
+        $(document).ready(function () {
+            $("#@Html.IdFor(model => model.TaskEnabledImportOrder)").click(toggleTaskEnabledImportOrder);
+            toggleTaskEnabledImportOrder();
+        });
+
+        function toggleTaskEnabledImportOrder() {
+            if ($('#@Html.IdFor(model => model.TaskEnabledImportOrder)').is(':checked')) {
+                $('#pnlImportOrderEachMinutes').show();
+            }
+            else {
+                $('#pnlImportOrderEachMinutes').hide();
+            }
+        }
+
+
+    </script>
+
+
+    <section class="content">
+        <div class="container-fluid">
+            <div class="cards-group">
+                <div class="card card-default">
+                    <div class="card-header">
+                        <div class="row">
+                            <div class="col-md-3">
+                                @T("Admin.Amazon.Settings.GlobalSettings")
+                            </div>
+                            <div class="col-md-9">
+                                <div class="float-right">
+                                    <button type="submit" name="save" class="btn btn-primary">
+                                        <i class="fa fa-floppy-o"></i>
+                                        @T("Admin.Common.Save")
+                                    </button>
+                                    <button type="submit" name="install-string-resources" class="btn btn-primary"
+                                            onclick="location.href='@Url.Action("InstallStringResources","AmazonConfiguration")'">
+                                        <i class="fa fa-download"></i>
+                                        @T("Admin.Configuration.Languages.Resources.Install")
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="amazonsettings-edit" class="nav-tabs-custom">
+                            <nop-tabs id="ebaysettings-edit">
+                                <nop-tab asp-name="tab-info" asp-title="@T("Admin.Amazon.General")" asp-default="true">@await Html.PartialAsync("Configure.TabGeneral.cshtml", Model)</nop-tab>
+                                <nop-tab asp-name="tab-import" asp-title="@T("Admin.Amazon.ImportExport")">@await Html.PartialAsync("Configure.TabImportExport.cshtml", Model)</nop-tab>
+                            </nop-tabs>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+    </section>
+
+    
+
+
+    <script>
+        $(document).ready(function () {
+            bindBootstrapTabSelectEvent('amazonsettings-edit');
+        });
+    </script>
+
+    @*save selected tab index*@
+    <input type="hidden" id="selected-tab-index" name="selected-tab-index" value="@(Html.GetSelectedTabName())">
+
+}

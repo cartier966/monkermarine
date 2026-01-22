@@ -1,12 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
-using System.Data;
-using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
+using System.Xml;
 using Nop.Core;
 using Nop.Core.Caching;
-using Nop.Core.Data;
 using Nop.Core.Domain.Blogs;
 using Nop.Core.Domain.Catalog;
 using Nop.Core.Domain.Common;
@@ -16,9 +15,11 @@ using Nop.Core.Domain.News;
 using Nop.Core.Domain.Orders;
 using Nop.Core.Domain.Polls;
 using Nop.Core.Domain.Shipping;
+using Nop.Core.Domain.Tax;
+using Nop.Core.Infrastructure;
 using Nop.Data;
 using Nop.Services.Common;
-using Nop.Services.Events;
+using Nop.Services.Localization;
 
 namespace Nop.Services.Customers
 {
@@ -27,94 +28,80 @@ namespace Nop.Services.Customers
     /// </summary>
     public partial class CustomerService : ICustomerService
     {
-        #region Constants
-
-        /// <summary>
-        /// Key for caching
-        /// </summary>
-        /// <remarks>
-        /// {0} : show hidden records?
-        /// </remarks>
-        private const string CUSTOMERROLES_ALL_KEY = "Nop.customerrole.all-{0}";
-        /// <summary>
-        /// Key for caching
-        /// </summary>
-        /// <remarks>
-        /// {0} : system name
-        /// </remarks>
-        private const string CUSTOMERROLES_BY_SYSTEMNAME_KEY = "Nop.customerrole.systemname-{0}";
-        /// <summary>
-        /// Key pattern to clear cache
-        /// </summary>
-        private const string CUSTOMERROLES_PATTERN_KEY = "Nop.customerrole.";
-
-        #endregion
-
         #region Fields
 
+        private readonly CustomerSettings _customerSettings;
+        private readonly IGenericAttributeService _genericAttributeService;
+        private readonly INopDataProvider _dataProvider;
+        private readonly IRepository<Address> _customerAddressRepository;
+        private readonly IRepository<BlogComment> _blogCommentRepository;
         private readonly IRepository<Customer> _customerRepository;
+        private readonly IRepository<CustomerAddressMapping> _customerAddressMappingRepository;
+        private readonly IRepository<CustomerCustomerRoleMapping> _customerCustomerRoleMappingRepository;
         private readonly IRepository<CustomerPassword> _customerPasswordRepository;
         private readonly IRepository<CustomerRole> _customerRoleRepository;
-        private readonly IRepository<GenericAttribute> _gaRepository;
-        private readonly IRepository<Order> _orderRepository;
         private readonly IRepository<ForumPost> _forumPostRepository;
         private readonly IRepository<ForumTopic> _forumTopicRepository;
-        private readonly IRepository<BlogComment> _blogCommentRepository;
+        private readonly IRepository<GenericAttribute> _gaRepository;
         private readonly IRepository<NewsComment> _newsCommentRepository;
-        private readonly IRepository<PollVotingRecord> _pollVotingRecordRepository;
+        private readonly IRepository<Order> _orderRepository;
         private readonly IRepository<ProductReview> _productReviewRepository;
         private readonly IRepository<ProductReviewHelpfulness> _productReviewHelpfulnessRepository;
-        private readonly IGenericAttributeService _genericAttributeService;
-        private readonly IDataProvider _dataProvider;
-        private readonly IDbContext _dbContext;
-        private readonly ICacheManager _cacheManager;
-        private readonly IEventPublisher _eventPublisher;
-        private readonly CustomerSettings _customerSettings;
-        private readonly CommonSettings _commonSettings;
+        private readonly IRepository<PollVotingRecord> _pollVotingRecordRepository;
+        private readonly IRepository<ShoppingCartItem> _shoppingCartRepository;
+        private readonly IStaticCacheManager _staticCacheManager;
+        private readonly IStoreContext _storeContext;
+        private readonly ShoppingCartSettings _shoppingCartSettings;
 
         #endregion
 
         #region Ctor
 
-        public CustomerService(ICacheManager cacheManager,
+        public CustomerService(CustomerSettings customerSettings,
+            IGenericAttributeService genericAttributeService,
+            INopDataProvider dataProvider,
+            IRepository<Address> customerAddressRepository,
+            IRepository<BlogComment> blogCommentRepository,
             IRepository<Customer> customerRepository,
+            IRepository<CustomerAddressMapping> customerAddressMappingRepository,
+            IRepository<CustomerCustomerRoleMapping> customerCustomerRoleMappingRepository,
             IRepository<CustomerPassword> customerPasswordRepository,
             IRepository<CustomerRole> customerRoleRepository,
-            IRepository<GenericAttribute> gaRepository,
-            IRepository<Order> orderRepository,
             IRepository<ForumPost> forumPostRepository,
             IRepository<ForumTopic> forumTopicRepository,
-            IRepository<BlogComment> blogCommentRepository,
+            IRepository<GenericAttribute> gaRepository,
             IRepository<NewsComment> newsCommentRepository,
-            IRepository<PollVotingRecord> pollVotingRecordRepository,
+            IRepository<Order> orderRepository,
             IRepository<ProductReview> productReviewRepository,
             IRepository<ProductReviewHelpfulness> productReviewHelpfulnessRepository,
-            IGenericAttributeService genericAttributeService,
-            IDataProvider dataProvider,
-            IDbContext dbContext,
-            IEventPublisher eventPublisher, 
-            CustomerSettings customerSettings,
-            CommonSettings commonSettings)
+            IRepository<PollVotingRecord> pollVotingRecordRepository,
+            IRepository<ShoppingCartItem> shoppingCartRepository,
+            IStaticCacheManager staticCacheManager,
+            IStoreContext storeContext,
+            ShoppingCartSettings shoppingCartSettings)
         {
-            this._cacheManager = cacheManager;
-            this._customerRepository = customerRepository;
-            this._customerPasswordRepository = customerPasswordRepository;
-            this._customerRoleRepository = customerRoleRepository;
-            this._gaRepository = gaRepository;
-            this._orderRepository = orderRepository;
-            this._forumPostRepository = forumPostRepository;
-            this._forumTopicRepository = forumTopicRepository;
-            this._blogCommentRepository = blogCommentRepository;
-            this._newsCommentRepository = newsCommentRepository;
-            this._pollVotingRecordRepository = pollVotingRecordRepository;
-            this._productReviewRepository = productReviewRepository;
-            this._productReviewHelpfulnessRepository = productReviewHelpfulnessRepository;
-            this._genericAttributeService = genericAttributeService;
-            this._dataProvider = dataProvider;
-            this._dbContext = dbContext;
-            this._eventPublisher = eventPublisher;
-            this._customerSettings = customerSettings;
-            this._commonSettings = commonSettings;
+            _customerSettings = customerSettings;
+            _genericAttributeService = genericAttributeService;
+            _dataProvider = dataProvider;
+            _customerAddressRepository = customerAddressRepository;
+            _blogCommentRepository = blogCommentRepository;
+            _customerRepository = customerRepository;
+            _customerAddressMappingRepository = customerAddressMappingRepository;
+            _customerCustomerRoleMappingRepository = customerCustomerRoleMappingRepository;
+            _customerPasswordRepository = customerPasswordRepository;
+            _customerRoleRepository = customerRoleRepository;
+            _forumPostRepository = forumPostRepository;
+            _forumTopicRepository = forumTopicRepository;
+            _gaRepository = gaRepository;
+            _newsCommentRepository = newsCommentRepository;
+            _orderRepository = orderRepository;
+            _productReviewRepository = productReviewRepository;
+            _productReviewHelpfulnessRepository = productReviewHelpfulnessRepository;
+            _pollVotingRecordRepository = pollVotingRecordRepository;
+            _shoppingCartRepository = shoppingCartRepository;
+            _staticCacheManager = staticCacheManager;
+            _storeContext = storeContext;
+            _shoppingCartSettings = shoppingCartSettings;
         }
 
         #endregion
@@ -141,153 +128,162 @@ namespace Nop.Services.Customers
         /// <param name="phone">Phone; null to load all customers</param>
         /// <param name="zipPostalCode">Phone; null to load all customers</param>
         /// <param name="ipAddress">IP address; null to load all customers</param>
-        /// <param name="loadOnlyWithShoppingCart">Value indicating whether to load customers only with shopping cart</param>
-        /// <param name="sct">Value indicating what shopping cart type to filter; userd when 'loadOnlyWithShoppingCart' param is 'true'</param>
         /// <param name="pageIndex">Page index</param>
         /// <param name="pageSize">Page size</param>
-        /// <returns>Customers</returns>
-        public virtual IPagedList<Customer> GetAllCustomers(DateTime? createdFromUtc = null,
-            DateTime? createdToUtc = null, int affiliateId = 0, int vendorId = 0,
-            int[] customerRoleIds = null, string email = null, string username = null,
-            string firstName = null, string lastName = null,
+        /// <param name="getOnlyTotalCount">A value in indicating whether you want to load only total number of records. Set to "true" if you don't want to load data from database</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the customers
+        /// </returns>
+        public virtual async Task<IPagedList<Customer>> GetAllCustomersAsync(DateTime? createdFromUtc = null, DateTime? createdToUtc = null,
+            int affiliateId = 0, int vendorId = 0, int[] customerRoleIds = null,
+            string email = null, string username = null, string firstName = null, string lastName = null,
             int dayOfBirth = 0, int monthOfBirth = 0,
-            string company = null, string phone = null, string zipPostalCode = null,
-            string ipAddress = null, bool loadOnlyWithShoppingCart = false, ShoppingCartType? sct = null,
-            int pageIndex = 0, int pageSize = int.MaxValue)
+            string company = null, string phone = null, string zipPostalCode = null, string ipAddress = null,
+            int pageIndex = 0, int pageSize = int.MaxValue, bool getOnlyTotalCount = false)
         {
-            var query = _customerRepository.Table;
-            if (createdFromUtc.HasValue)
-                query = query.Where(c => createdFromUtc.Value <= c.CreatedOnUtc);
-            if (createdToUtc.HasValue)
-                query = query.Where(c => createdToUtc.Value >= c.CreatedOnUtc);
-            if (affiliateId > 0)
-                query = query.Where(c => affiliateId == c.AffiliateId);
-            if (vendorId > 0)
-                query = query.Where(c => vendorId == c.VendorId);
-            query = query.Where(c => !c.Deleted);
-            if (customerRoleIds != null && customerRoleIds.Length > 0)
-                query = query.Where(c => c.CustomerRoles.Select(cr => cr.Id).Intersect(customerRoleIds).Any());
-            if (!String.IsNullOrWhiteSpace(email))
-                query = query.Where(c => c.Email.Contains(email));
-            if (!String.IsNullOrWhiteSpace(username))
-                query = query.Where(c => c.Username.Contains(username));
-            if (!String.IsNullOrWhiteSpace(firstName))
+            var customers = await _customerRepository.GetAllPagedAsync(query =>
             {
-                query = query
-                    .Join(_gaRepository.Table, x => x.Id, y => y.EntityId, (x, y) => new { Customer = x, Attribute = y })
-                    .Where((z => z.Attribute.KeyGroup == "Customer" &&
-                        z.Attribute.Key == SystemCustomerAttributeNames.FirstName &&
-                        z.Attribute.Value.Contains(firstName)))
-                    .Select(z => z.Customer);
-            }
-            if (!String.IsNullOrWhiteSpace(lastName))
-            {
-                query = query
-                    .Join(_gaRepository.Table, x => x.Id, y => y.EntityId, (x, y) => new { Customer = x, Attribute = y })
-                    .Where((z => z.Attribute.KeyGroup == "Customer" &&
-                        z.Attribute.Key == SystemCustomerAttributeNames.LastName &&
-                        z.Attribute.Value.Contains(lastName)))
-                    .Select(z => z.Customer);
-            }
-            //date of birth is stored as a string into database.
-            //we also know that date of birth is stored in the following format YYYY-MM-DD (for example, 1983-02-18).
-            //so let's search it as a string
-            if (dayOfBirth > 0 && monthOfBirth > 0)
-            {
-                //both are specified
-                string dateOfBirthStr = monthOfBirth.ToString("00", CultureInfo.InvariantCulture) + "-" + dayOfBirth.ToString("00", CultureInfo.InvariantCulture);
-                //EndsWith is not supported by SQL Server Compact
-                //so let's use the following workaround http://social.msdn.microsoft.com/Forums/is/sqlce/thread/0f810be1-2132-4c59-b9ae-8f7013c0cc00
-                
-                //we also cannot use Length function in SQL Server Compact (not supported in this context)
-                //z.Attribute.Value.Length - dateOfBirthStr.Length = 5
-                //dateOfBirthStr.Length = 5
-                query = query
-                    .Join(_gaRepository.Table, x => x.Id, y => y.EntityId, (x, y) => new { Customer = x, Attribute = y })
-                    .Where((z => z.Attribute.KeyGroup == "Customer" &&
-                        z.Attribute.Key == SystemCustomerAttributeNames.DateOfBirth &&
-                        z.Attribute.Value.Substring(5, 5) == dateOfBirthStr))
-                    .Select(z => z.Customer);
-            }
-            else if (dayOfBirth > 0)
-            {
-                //only day is specified
-                string dateOfBirthStr = dayOfBirth.ToString("00", CultureInfo.InvariantCulture);
-                //EndsWith is not supported by SQL Server Compact
-                //so let's use the following workaround http://social.msdn.microsoft.com/Forums/is/sqlce/thread/0f810be1-2132-4c59-b9ae-8f7013c0cc00
-                
-                //we also cannot use Length function in SQL Server Compact (not supported in this context)
-                //z.Attribute.Value.Length - dateOfBirthStr.Length = 8
-                //dateOfBirthStr.Length = 2
-                query = query
-                    .Join(_gaRepository.Table, x => x.Id, y => y.EntityId, (x, y) => new { Customer = x, Attribute = y })
-                    .Where((z => z.Attribute.KeyGroup == "Customer" &&
-                        z.Attribute.Key == SystemCustomerAttributeNames.DateOfBirth &&
-                        z.Attribute.Value.Substring(8, 2) == dateOfBirthStr))
-                    .Select(z => z.Customer);
-            }
-            else if (monthOfBirth > 0)
-            {
-                //only month is specified
-                string dateOfBirthStr = "-" + monthOfBirth.ToString("00", CultureInfo.InvariantCulture) + "-";
-                query = query
-                    .Join(_gaRepository.Table, x => x.Id, y => y.EntityId, (x, y) => new { Customer = x, Attribute = y })
-                    .Where((z => z.Attribute.KeyGroup == "Customer" &&
-                        z.Attribute.Key == SystemCustomerAttributeNames.DateOfBirth &&
-                        z.Attribute.Value.Contains(dateOfBirthStr)))
-                    .Select(z => z.Customer);
-            }
-            //search by company
-            if (!String.IsNullOrWhiteSpace(company))
-            {
-                query = query
-                    .Join(_gaRepository.Table, x => x.Id, y => y.EntityId, (x, y) => new { Customer = x, Attribute = y })
-                    .Where((z => z.Attribute.KeyGroup == "Customer" &&
-                        z.Attribute.Key == SystemCustomerAttributeNames.Company &&
-                        z.Attribute.Value.Contains(company)))
-                    .Select(z => z.Customer);
-            }
-            //search by phone
-            if (!String.IsNullOrWhiteSpace(phone))
-            {
-                query = query
-                    .Join(_gaRepository.Table, x => x.Id, y => y.EntityId, (x, y) => new { Customer = x, Attribute = y })
-                    .Where((z => z.Attribute.KeyGroup == "Customer" &&
-                        z.Attribute.Key == SystemCustomerAttributeNames.Phone &&
-                        z.Attribute.Value.Contains(phone)))
-                    .Select(z => z.Customer);
-            }
-            //search by zip
-            if (!String.IsNullOrWhiteSpace(zipPostalCode))
-            {
-                query = query
-                    .Join(_gaRepository.Table, x => x.Id, y => y.EntityId, (x, y) => new { Customer = x, Attribute = y })
-                    .Where((z => z.Attribute.KeyGroup == "Customer" &&
-                        z.Attribute.Key == SystemCustomerAttributeNames.ZipPostalCode &&
-                        z.Attribute.Value.Contains(zipPostalCode)))
-                    .Select(z => z.Customer);
-            }
+                if (createdFromUtc.HasValue)
+                    query = query.Where(c => createdFromUtc.Value <= c.CreatedOnUtc);
+                if (createdToUtc.HasValue)
+                    query = query.Where(c => createdToUtc.Value >= c.CreatedOnUtc);
+                if (affiliateId > 0)
+                    query = query.Where(c => affiliateId == c.AffiliateId);
+                if (vendorId > 0)
+                    query = query.Where(c => vendorId == c.VendorId);
 
-            //search by IpAddress
-            if (!String.IsNullOrWhiteSpace(ipAddress) && CommonHelper.IsValidIpAddress(ipAddress))
-            {
+                query = query.Where(c => !c.Deleted);
+
+                if (customerRoleIds != null && customerRoleIds.Length > 0)
+                {
+                    query = query.Join(_customerCustomerRoleMappingRepository.Table, x => x.Id, y => y.CustomerId,
+                            (x, y) => new { Customer = x, Mapping = y })
+                        .Where(z => customerRoleIds.Contains(z.Mapping.CustomerRoleId))
+                        .Select(z => z.Customer)
+                        .Distinct();
+                }
+
+                if (!string.IsNullOrWhiteSpace(email))
+                    query = query.Where(c => c.Email.Contains(email));
+                if (!string.IsNullOrWhiteSpace(username))
+                    query = query.Where(c => c.Username.Contains(username));
+                if (!string.IsNullOrWhiteSpace(firstName))
+                {
+                    query = query
+                        .Join(_gaRepository.Table, x => x.Id, y => y.EntityId,
+                            (x, y) => new { Customer = x, Attribute = y })
+                        .Where(z => z.Attribute.KeyGroup == nameof(Customer) &&
+                                    z.Attribute.Key == NopCustomerDefaults.FirstNameAttribute &&
+                                    z.Attribute.Value.Contains(firstName))
+                        .Select(z => z.Customer);
+                }
+
+                if (!string.IsNullOrWhiteSpace(lastName))
+                {
+                    query = query
+                        .Join(_gaRepository.Table, x => x.Id, y => y.EntityId,
+                            (x, y) => new { Customer = x, Attribute = y })
+                        .Where(z => z.Attribute.KeyGroup == nameof(Customer) &&
+                                    z.Attribute.Key == NopCustomerDefaults.LastNameAttribute &&
+                                    z.Attribute.Value.Contains(lastName))
+                        .Select(z => z.Customer);
+                }
+
+                //date of birth is stored as a string into database.
+                //we also know that date of birth is stored in the following format YYYY-MM-DD (for example, 1983-02-18).
+                //so let's search it as a string
+                if (dayOfBirth > 0 && monthOfBirth > 0)
+                {
+                    //both are specified
+                    var dateOfBirthStr = monthOfBirth.ToString("00", CultureInfo.InvariantCulture) + "-" +
+                                         dayOfBirth.ToString("00", CultureInfo.InvariantCulture);
+
+                    //z.Attribute.Value.Length - dateOfBirthStr.Length = 5
+                    //dateOfBirthStr.Length = 5
+                    query = query
+                        .Join(_gaRepository.Table, x => x.Id, y => y.EntityId,
+                            (x, y) => new { Customer = x, Attribute = y })
+                        .Where(z => z.Attribute.KeyGroup == nameof(Customer) &&
+                                    z.Attribute.Key == NopCustomerDefaults.DateOfBirthAttribute &&
+                                    z.Attribute.Value.Substring(5, 5) == dateOfBirthStr)
+                        .Select(z => z.Customer);
+                }
+                else if (dayOfBirth > 0)
+                {
+                    //only day is specified
+                    var dateOfBirthStr = dayOfBirth.ToString("00", CultureInfo.InvariantCulture);
+
+                    //z.Attribute.Value.Length - dateOfBirthStr.Length = 8
+                    //dateOfBirthStr.Length = 2
+                    query = query
+                        .Join(_gaRepository.Table, x => x.Id, y => y.EntityId,
+                            (x, y) => new { Customer = x, Attribute = y })
+                        .Where(z => z.Attribute.KeyGroup == nameof(Customer) &&
+                                    z.Attribute.Key == NopCustomerDefaults.DateOfBirthAttribute &&
+                                    z.Attribute.Value.Substring(8, 2) == dateOfBirthStr)
+                        .Select(z => z.Customer);
+                }
+                else if (monthOfBirth > 0)
+                {
+                    //only month is specified
+                    var dateOfBirthStr = "-" + monthOfBirth.ToString("00", CultureInfo.InvariantCulture) + "-";
+                    query = query
+                        .Join(_gaRepository.Table, x => x.Id, y => y.EntityId,
+                            (x, y) => new { Customer = x, Attribute = y })
+                        .Where(z => z.Attribute.KeyGroup == nameof(Customer) &&
+                                    z.Attribute.Key == NopCustomerDefaults.DateOfBirthAttribute &&
+                                    z.Attribute.Value.Contains(dateOfBirthStr))
+                        .Select(z => z.Customer);
+                }
+
+                //search by company
+                if (!string.IsNullOrWhiteSpace(company))
+                {
+                    query = query
+                        .Join(_gaRepository.Table, x => x.Id, y => y.EntityId,
+                            (x, y) => new { Customer = x, Attribute = y })
+                        .Where(z => z.Attribute.KeyGroup == nameof(Customer) &&
+                                    z.Attribute.Key == NopCustomerDefaults.CompanyAttribute &&
+                                    z.Attribute.Value.Contains(company))
+                        .Select(z => z.Customer);
+                }
+
+                //search by phone
+                if (!string.IsNullOrWhiteSpace(phone))
+                {
+                    query = query
+                        .Join(_gaRepository.Table, x => x.Id, y => y.EntityId,
+                            (x, y) => new { Customer = x, Attribute = y })
+                        .Where(z => z.Attribute.KeyGroup == nameof(Customer) &&
+                                    z.Attribute.Key == NopCustomerDefaults.PhoneAttribute &&
+                                    z.Attribute.Value.Contains(phone))
+                        .Select(z => z.Customer);
+                }
+
+                //search by zip
+                if (!string.IsNullOrWhiteSpace(zipPostalCode))
+                {
+                    query = query
+                        .Join(_gaRepository.Table, x => x.Id, y => y.EntityId,
+                            (x, y) => new { Customer = x, Attribute = y })
+                        .Where(z => z.Attribute.KeyGroup == nameof(Customer) &&
+                                    z.Attribute.Key == NopCustomerDefaults.ZipPostalCodeAttribute &&
+                                    z.Attribute.Value.Contains(zipPostalCode))
+                        .Select(z => z.Customer);
+                }
+
+                //search by IpAddress
+                if (!string.IsNullOrWhiteSpace(ipAddress) && CommonHelper.IsValidIpAddress(ipAddress))
+                {
                     query = query.Where(w => w.LastIpAddress == ipAddress);
-            }
+                }
 
-            if (loadOnlyWithShoppingCart)
-            {
-                int? sctId = null;
-                if (sct.HasValue)
-                    sctId = (int)sct.Value;
+                query = query.OrderByDescending(c => c.CreatedOnUtc);
 
-                query = sct.HasValue ?
-                    query.Where(c => c.ShoppingCartItems.Any(x => x.ShoppingCartTypeId == sctId)) :
-                    query.Where(c => c.ShoppingCartItems.Any());
-            }
-            
-            query = query.OrderByDescending(c => c.CreatedOnUtc);
+                return query;
+            }, pageIndex, pageSize, getOnlyTotalCount);
 
-            var customers = new PagedList<Customer>(query, pageIndex, pageSize);
             return customers;
         }
 
@@ -298,93 +294,164 @@ namespace Nop.Services.Customers
         /// <param name="customerRoleIds">A list of customer role identifiers to filter by (at least one match); pass null or empty list in order to load all customers; </param>
         /// <param name="pageIndex">Page index</param>
         /// <param name="pageSize">Page size</param>
-        /// <returns>Customers</returns>
-        public virtual IPagedList<Customer> GetOnlineCustomers(DateTime lastActivityFromUtc,
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the customers
+        /// </returns>
+        public virtual async Task<IPagedList<Customer>> GetOnlineCustomersAsync(DateTime lastActivityFromUtc,
             int[] customerRoleIds, int pageIndex = 0, int pageSize = int.MaxValue)
         {
             var query = _customerRepository.Table;
             query = query.Where(c => lastActivityFromUtc <= c.LastActivityDateUtc);
             query = query.Where(c => !c.Deleted);
+
             if (customerRoleIds != null && customerRoleIds.Length > 0)
-                query = query.Where(c => c.CustomerRoles.Select(cr => cr.Id).Intersect(customerRoleIds).Any());
-            
+                query = query.Where(c => _customerCustomerRoleMappingRepository.Table.Any(ccrm => ccrm.CustomerId == c.Id && customerRoleIds.Contains(ccrm.CustomerRoleId)));
+
             query = query.OrderByDescending(c => c.LastActivityDateUtc);
-            var customers = new PagedList<Customer>(query, pageIndex, pageSize);
+            var customers = await query.ToPagedListAsync(pageIndex, pageSize);
+
             return customers;
+        }
+
+        /// <summary>
+        /// Gets customers with shopping carts
+        /// </summary>
+        /// <param name="shoppingCartType">Shopping cart type; pass null to load all records</param>
+        /// <param name="storeId">Store identifier; pass 0 to load all records</param>
+        /// <param name="productId">Product identifier; pass null to load all records</param>
+        /// <param name="createdFromUtc">Created date from (UTC); pass null to load all records</param>
+        /// <param name="createdToUtc">Created date to (UTC); pass null to load all records</param>
+        /// <param name="countryId">Billing country identifier; pass null to load all records</param>
+        /// <param name="pageIndex">Page index</param>
+        /// <param name="pageSize">Page size</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the customers
+        /// </returns>
+        public virtual async Task<IPagedList<Customer>> GetCustomersWithShoppingCartsAsync(ShoppingCartType? shoppingCartType = null,
+            int storeId = 0, int? productId = null,
+            DateTime? createdFromUtc = null, DateTime? createdToUtc = null, int? countryId = null,
+            int pageIndex = 0, int pageSize = int.MaxValue)
+        {
+            //get all shopping cart items
+            var items = _shoppingCartRepository.Table;
+
+            //filter by type
+            if (shoppingCartType.HasValue)
+                items = items.Where(item => item.ShoppingCartTypeId == (int)shoppingCartType.Value);
+
+            //filter shopping cart items by store
+            if (storeId > 0 && !_shoppingCartSettings.CartsSharedBetweenStores)
+                items = items.Where(item => item.StoreId == storeId);
+
+            //filter shopping cart items by product
+            if (productId > 0)
+                items = items.Where(item => item.ProductId == productId);
+
+            //filter shopping cart items by date
+            if (createdFromUtc.HasValue)
+                items = items.Where(item => createdFromUtc.Value <= item.CreatedOnUtc);
+            if (createdToUtc.HasValue)
+                items = items.Where(item => createdToUtc.Value >= item.CreatedOnUtc);
+
+            //get all active customers
+            var customers = _customerRepository.Table.Where(customer => customer.Active && !customer.Deleted);
+
+            //filter customers by billing country
+            if (countryId > 0)
+                customers = from c in customers
+                            join a in _customerAddressRepository.Table on c.BillingAddressId equals a.Id
+                            where a.CountryId == countryId
+                            select c;
+
+            var customersWithCarts = from c in customers
+                                     join item in items on c.Id equals item.CustomerId
+                                     //we change ordering for the MySQL engine to avoid problems with the ONLY_FULL_GROUP_BY server property that is set by default since the 5.7.5 version
+                                     orderby _dataProvider.ConfigurationName == "MySql" ? c.CreatedOnUtc : item.CreatedOnUtc descending
+                                     select c;
+
+            return await customersWithCarts.Distinct().ToPagedListAsync(pageIndex, pageSize);
+        }
+
+        /// <summary>
+        /// Gets customer for shopping cart
+        /// </summary>
+        /// <param name="shoppingCart">Shopping cart</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the result
+        /// </returns>
+        public virtual async Task<Customer> GetShoppingCartCustomerAsync(IList<ShoppingCartItem> shoppingCart)
+        {
+            var customerId = shoppingCart.FirstOrDefault()?.CustomerId;
+
+            return customerId.HasValue && customerId != 0 ? await GetCustomerByIdAsync(customerId.Value) : null;
         }
 
         /// <summary>
         /// Delete a customer
         /// </summary>
         /// <param name="customer">Customer</param>
-        public virtual void DeleteCustomer(Customer customer)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task DeleteCustomerAsync(Customer customer)
         {
             if (customer == null)
-                throw new ArgumentNullException("customer");
+                throw new ArgumentNullException(nameof(customer));
 
             if (customer.IsSystemAccount)
-                throw new NopException(string.Format("System customer account ({0}) could not be deleted", customer.SystemName));
+                throw new NopException($"System customer account ({customer.SystemName}) could not be deleted");
 
             customer.Deleted = true;
 
             if (_customerSettings.SuffixDeletedCustomers)
             {
-                if (!String.IsNullOrEmpty(customer.Email))
+                if (!string.IsNullOrEmpty(customer.Email))
                     customer.Email += "-DELETED";
-                if (!String.IsNullOrEmpty(customer.Username))
+                if (!string.IsNullOrEmpty(customer.Username))
                     customer.Username += "-DELETED";
             }
 
-            UpdateCustomer(customer);
-
-            //event notification
-            _eventPublisher.EntityDeleted(customer);
+            await _customerRepository.UpdateAsync(customer, false);
+            await _customerRepository.DeleteAsync(customer);
         }
 
         /// <summary>
         /// Gets a customer
         /// </summary>
         /// <param name="customerId">Customer identifier</param>
-        /// <returns>A customer</returns>
-        public virtual Customer GetCustomerById(int customerId)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains a customer
+        /// </returns>
+        public virtual async Task<Customer> GetCustomerByIdAsync(int customerId)
         {
-            if (customerId == 0)
-                return null;
-            
-            return _customerRepository.GetById(customerId);
+            return await _customerRepository.GetByIdAsync(customerId,
+                cache => cache.PrepareKeyForShortTermCache(NopEntityCacheDefaults<Customer>.ByIdCacheKey, customerId));
         }
 
         /// <summary>
         /// Get customers by identifiers
         /// </summary>
         /// <param name="customerIds">Customer identifiers</param>
-        /// <returns>Customers</returns>
-        public virtual IList<Customer> GetCustomersByIds(int[] customerIds)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the customers
+        /// </returns>
+        public virtual async Task<IList<Customer>> GetCustomersByIdsAsync(int[] customerIds)
         {
-            if (customerIds == null || customerIds.Length == 0)
-                return new List<Customer>();
-
-            var query = from c in _customerRepository.Table
-                        where customerIds.Contains(c.Id) && !c.Deleted
-                        select c;
-            var customers = query.ToList();
-            //sort by passed identifiers
-            var sortedCustomers = new List<Customer>();
-            foreach (int id in customerIds)
-            {
-                var customer = customers.Find(x => x.Id == id);
-                if (customer != null)
-                    sortedCustomers.Add(customer);
-            }
-            return sortedCustomers;
+            return await _customerRepository.GetByIdsAsync(customerIds, includeDeleted: false);
         }
-        
+
         /// <summary>
         /// Gets a customer by GUID
         /// </summary>
         /// <param name="customerGuid">Customer GUID</param>
-        /// <returns>A customer</returns>
-        public virtual Customer GetCustomerByGuid(Guid customerGuid)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains a customer
+        /// </returns>
+        public virtual async Task<Customer> GetCustomerByGuidAsync(Guid customerGuid)
         {
             if (customerGuid == Guid.Empty)
                 return null;
@@ -393,16 +460,21 @@ namespace Nop.Services.Customers
                         where c.CustomerGuid == customerGuid
                         orderby c.Id
                         select c;
-            var customer = query.FirstOrDefault();
-            return customer;
+           
+            var key = _staticCacheManager.PrepareKeyForShortTermCache(NopCustomerServicesDefaults.CustomerByGuidCacheKey, customerGuid);
+            
+            return await _staticCacheManager.GetAsync(key, async () => await query.FirstOrDefaultAsync());
         }
 
         /// <summary>
         /// Get customer by email
         /// </summary>
         /// <param name="email">Email</param>
-        /// <returns>Customer</returns>
-        public virtual Customer GetCustomerByEmail(string email)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the customer
+        /// </returns>
+        public virtual async Task<Customer> GetCustomerByEmailAsync(string email)
         {
             if (string.IsNullOrWhiteSpace(email))
                 return null;
@@ -411,7 +483,8 @@ namespace Nop.Services.Customers
                         orderby c.Id
                         where c.Email == email
                         select c;
-            var customer = query.FirstOrDefault();
+            var customer = await query.FirstOrDefaultAsync();
+
             return customer;
         }
 
@@ -419,26 +492,116 @@ namespace Nop.Services.Customers
         /// Get customer by system name
         /// </summary>
         /// <param name="systemName">System name</param>
-        /// <returns>Customer</returns>
-        public virtual Customer GetCustomerBySystemName(string systemName)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the customer
+        /// </returns>
+        public virtual async Task<Customer> GetCustomerBySystemNameAsync(string systemName)
         {
             if (string.IsNullOrWhiteSpace(systemName))
                 return null;
+
+            var key = _staticCacheManager.PrepareKeyForDefaultCache(NopCustomerServicesDefaults.CustomerBySystemNameCacheKey, systemName);
 
             var query = from c in _customerRepository.Table
                         orderby c.Id
                         where c.SystemName == systemName
                         select c;
-            var customer = query.FirstOrDefault();
+
+            var customer = await _staticCacheManager.GetAsync(key, async () => await query.FirstOrDefaultAsync());
+
             return customer;
+        }
+
+        /// <summary>
+        /// Gets built-in system record used for background tasks
+        /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains a customer object
+        /// </returns>
+        public virtual async Task<Customer> GetOrCreateBackgroundTaskUserAsync()
+        {
+            var backgroundTaskUser = await GetCustomerBySystemNameAsync(NopCustomerDefaults.BackgroundTaskCustomerName);
+
+            if (backgroundTaskUser is null)
+            {
+                //If for any reason the system user isn't in the database, then we add it
+                backgroundTaskUser = new Customer
+                {
+                    Email = "builtin@background-task-record.com",
+                    CustomerGuid = Guid.NewGuid(),
+                    AdminComment = "Built-in system record used for background tasks.",
+                    Active = true,
+                    IsSystemAccount = true,
+                    SystemName = NopCustomerDefaults.BackgroundTaskCustomerName,
+                    CreatedOnUtc = DateTime.UtcNow,
+                    LastActivityDateUtc = DateTime.UtcNow,
+                    RegisteredInStoreId = (await _storeContext.GetCurrentStoreAsync()).Id
+                };
+
+                await InsertCustomerAsync(backgroundTaskUser);
+
+                var guestRole = await GetCustomerRoleBySystemNameAsync(NopCustomerDefaults.GuestsRoleName);
+
+                if (guestRole is null)
+                    throw new NopException("'Guests' role could not be loaded");
+
+                await AddCustomerRoleMappingAsync(new CustomerCustomerRoleMapping { CustomerRoleId = guestRole.Id, CustomerId = backgroundTaskUser.Id });
+            }
+
+            return backgroundTaskUser;
+        }
+
+        /// <summary>
+        /// Gets built-in system guest record used for requests from search engines
+        /// </summary>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains a customer object
+        /// </returns>
+        public virtual async Task<Customer> GetOrCreateSearchEngineUserAsync()
+        {
+            var searchEngineUser = await GetCustomerBySystemNameAsync(NopCustomerDefaults.SearchEngineCustomerName);
+
+            if (searchEngineUser is null)
+            {
+                //If for any reason the system user isn't in the database, then we add it
+                searchEngineUser = new Customer
+                {
+                    Email = "builtin@search_engine_record.com",
+                    CustomerGuid = Guid.NewGuid(),
+                    AdminComment = "Built-in system guest record used for requests from search engines.",
+                    Active = true,
+                    IsSystemAccount = true,
+                    SystemName = NopCustomerDefaults.SearchEngineCustomerName,
+                    CreatedOnUtc = DateTime.UtcNow,
+                    LastActivityDateUtc = DateTime.UtcNow,
+                    RegisteredInStoreId = (await _storeContext.GetCurrentStoreAsync()).Id
+                };
+
+                await InsertCustomerAsync(searchEngineUser);
+
+                var guestRole = await GetCustomerRoleBySystemNameAsync(NopCustomerDefaults.GuestsRoleName);
+
+                if (guestRole is null)
+                    throw new NopException("'Guests' role could not be loaded");
+
+                await AddCustomerRoleMappingAsync(new CustomerCustomerRoleMapping { CustomerRoleId = guestRole.Id, CustomerId = searchEngineUser.Id });
+            }
+
+            return searchEngineUser;
         }
 
         /// <summary>
         /// Get customer by username
         /// </summary>
         /// <param name="username">Username</param>
-        /// <returns>Customer</returns>
-        public virtual Customer GetCustomerByUsername(string username)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the customer
+        /// </returns>
+        public virtual async Task<Customer> GetCustomerByUsernameAsync(string username)
         {
             if (string.IsNullOrWhiteSpace(username))
                 return null;
@@ -447,63 +610,58 @@ namespace Nop.Services.Customers
                         orderby c.Id
                         where c.Username == username
                         select c;
-            var customer = query.FirstOrDefault();
+            var customer = await query.FirstOrDefaultAsync();
+
             return customer;
         }
-        
+
         /// <summary>
         /// Insert a guest customer
         /// </summary>
-        /// <returns>Customer</returns>
-        public virtual Customer InsertGuestCustomer()
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the customer
+        /// </returns>
+        public virtual async Task<Customer> InsertGuestCustomerAsync()
         {
             var customer = new Customer
             {
                 CustomerGuid = Guid.NewGuid(),
                 Active = true,
                 CreatedOnUtc = DateTime.UtcNow,
-                LastActivityDateUtc = DateTime.UtcNow,
+                LastActivityDateUtc = DateTime.UtcNow
             };
 
             //add to 'Guests' role
-            var guestRole = GetCustomerRoleBySystemName(SystemCustomerRoleNames.Guests);
+            var guestRole = await GetCustomerRoleBySystemNameAsync(NopCustomerDefaults.GuestsRoleName);
             if (guestRole == null)
                 throw new NopException("'Guests' role could not be loaded");
-            customer.CustomerRoles.Add(guestRole);
 
-            _customerRepository.Insert(customer);
+            await _customerRepository.InsertAsync(customer);
+
+            await AddCustomerRoleMappingAsync(new CustomerCustomerRoleMapping { CustomerId = customer.Id, CustomerRoleId = guestRole.Id });
 
             return customer;
         }
-        
+
         /// <summary>
         /// Insert a customer
         /// </summary>
         /// <param name="customer">Customer</param>
-        public virtual void InsertCustomer(Customer customer)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task InsertCustomerAsync(Customer customer)
         {
-            if (customer == null)
-                throw new ArgumentNullException("customer");
-
-            _customerRepository.Insert(customer);
-
-            //event notification
-            _eventPublisher.EntityInserted(customer);
+            await _customerRepository.InsertAsync(customer);
         }
-        
+
         /// <summary>
         /// Updates the customer
         /// </summary>
         /// <param name="customer">Customer</param>
-        public virtual void UpdateCustomer(Customer customer)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task UpdateCustomerAsync(Customer customer)
         {
-            if (customer == null)
-                throw new ArgumentNullException("customer");
-
-            _customerRepository.Update(customer);
-
-            //event notification
-            _eventPublisher.EntityUpdated(customer);
+            await _customerRepository.UpdateAsync(customer);
         }
 
         /// <summary>
@@ -516,314 +674,739 @@ namespace Nop.Services.Customers
         /// <param name="clearRewardPoints">A value indicating whether to clear "Use reward points" flag</param>
         /// <param name="clearShippingMethod">A value indicating whether to clear selected shipping method</param>
         /// <param name="clearPaymentMethod">A value indicating whether to clear selected payment method</param>
-        public virtual void ResetCheckoutData(Customer customer, int storeId,
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task ResetCheckoutDataAsync(Customer customer, int storeId,
             bool clearCouponCodes = false, bool clearCheckoutAttributes = false,
             bool clearRewardPoints = true, bool clearShippingMethod = true,
             bool clearPaymentMethod = true)
         {
             if (customer == null)
                 throw new ArgumentNullException();
-            
+
             //clear entered coupon codes
             if (clearCouponCodes)
             {
-                _genericAttributeService.SaveAttribute<ShippingOption>(customer, SystemCustomerAttributeNames.DiscountCouponCode, null);
-                _genericAttributeService.SaveAttribute<ShippingOption>(customer, SystemCustomerAttributeNames.GiftCardCouponCodes, null);
+                await _genericAttributeService.SaveAttributeAsync<string>(customer, NopCustomerDefaults.DiscountCouponCodeAttribute, null);
+                await _genericAttributeService.SaveAttributeAsync<string>(customer, NopCustomerDefaults.GiftCardCouponCodesAttribute, null);
             }
 
             //clear checkout attributes
             if (clearCheckoutAttributes)
-            {
-                _genericAttributeService.SaveAttribute<ShippingOption>(customer, SystemCustomerAttributeNames.CheckoutAttributes, null, storeId);
-            }
+                await _genericAttributeService.SaveAttributeAsync<string>(customer, NopCustomerDefaults.CheckoutAttributes, null, storeId);
 
             //clear reward points flag
             if (clearRewardPoints)
-            {
-                _genericAttributeService.SaveAttribute(customer, SystemCustomerAttributeNames.UseRewardPointsDuringCheckout, false, storeId);
-            }
+                await _genericAttributeService.SaveAttributeAsync(customer, NopCustomerDefaults.UseRewardPointsDuringCheckoutAttribute, false, storeId);
 
             //clear selected shipping method
             if (clearShippingMethod)
             {
-                _genericAttributeService.SaveAttribute<ShippingOption>(customer, SystemCustomerAttributeNames.SelectedShippingOption, null, storeId);
-                _genericAttributeService.SaveAttribute<ShippingOption>(customer, SystemCustomerAttributeNames.OfferedShippingOptions, null, storeId);
-                _genericAttributeService.SaveAttribute<ShippingOption>(customer, SystemCustomerAttributeNames.SelectedPickupPoint, null, storeId);
+                await _genericAttributeService.SaveAttributeAsync<ShippingOption>(customer, NopCustomerDefaults.SelectedShippingOptionAttribute, null, storeId);
+                await _genericAttributeService.SaveAttributeAsync<ShippingOption>(customer, NopCustomerDefaults.OfferedShippingOptionsAttribute, null, storeId);
+                await _genericAttributeService.SaveAttributeAsync<PickupPoint>(customer, NopCustomerDefaults.SelectedPickupPointAttribute, null, storeId);
             }
 
             //clear selected payment method
             if (clearPaymentMethod)
-            {
-                _genericAttributeService.SaveAttribute<string>(customer, SystemCustomerAttributeNames.SelectedPaymentMethod, null, storeId);
-            }
-            
-            UpdateCustomer(customer);
+                await _genericAttributeService.SaveAttributeAsync<string>(customer, NopCustomerDefaults.SelectedPaymentMethodAttribute, null, storeId);
+
+            await UpdateCustomerAsync(customer);
         }
-        
+
         /// <summary>
         /// Delete guest customer records
         /// </summary>
         /// <param name="createdFromUtc">Created date from (UTC); null to load all records</param>
         /// <param name="createdToUtc">Created date to (UTC); null to load all records</param>
         /// <param name="onlyWithoutShoppingCart">A value indicating whether to delete customers only without shopping cart</param>
-        /// <returns>Number of deleted customers</returns>
-        public virtual int DeleteGuestCustomers(DateTime? createdFromUtc, DateTime? createdToUtc, bool onlyWithoutShoppingCart)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the number of deleted customers
+        /// </returns>
+        public virtual async Task<int> DeleteGuestCustomersAsync(DateTime? createdFromUtc, DateTime? createdToUtc, bool onlyWithoutShoppingCart)
         {
-            if (_commonSettings.UseStoredProceduresIfSupported && _dataProvider.StoredProceduredSupported)
-            {
-                //stored procedures are enabled and supported by the database. 
-                //It's much faster than the LINQ implementation below 
+            var guestRole = await GetCustomerRoleBySystemNameAsync(NopCustomerDefaults.GuestsRoleName);
 
-                #region Stored procedure
+            var allGuestCustomers = from guest in _customerRepository.Table
+                                    join ccm in _customerCustomerRoleMappingRepository.Table on guest.Id equals ccm.CustomerId
+                                    where ccm.CustomerRoleId == guestRole.Id
+                                    select guest;
 
-                //prepare parameters
-                var pOnlyWithoutShoppingCart = _dataProvider.GetParameter();
-                pOnlyWithoutShoppingCart.ParameterName = "OnlyWithoutShoppingCart";
-                pOnlyWithoutShoppingCart.Value = onlyWithoutShoppingCart;
-                pOnlyWithoutShoppingCart.DbType = DbType.Boolean;
+            var guestsToDelete = from guest in _customerRepository.Table
+                                 join g in allGuestCustomers on guest.Id equals g.Id
+                                 from sCart in _shoppingCartRepository.Table.Where(sci => sci.CustomerId == guest.Id).DefaultIfEmpty()
+                                 from order in _orderRepository.Table.Where(o => o.CustomerId == guest.Id).DefaultIfEmpty()
+                                 from blogComment in _blogCommentRepository.Table.Where(o => o.CustomerId == guest.Id).DefaultIfEmpty()
+                                 from newsComment in _newsCommentRepository.Table.Where(o => o.CustomerId == guest.Id).DefaultIfEmpty()
+                                 from productReview in _productReviewRepository.Table.Where(o => o.CustomerId == guest.Id).DefaultIfEmpty()
+                                 from productReviewHelpfulness in _productReviewHelpfulnessRepository.Table.Where(o => o.CustomerId == guest.Id).DefaultIfEmpty()
+                                 from pollVotingRecord in _pollVotingRecordRepository.Table.Where(o => o.CustomerId == guest.Id).DefaultIfEmpty()
+                                 from forumTopic in _forumTopicRepository.Table.Where(o => o.CustomerId == guest.Id).DefaultIfEmpty()
+                                 from forumPost in _forumPostRepository.Table.Where(o => o.CustomerId == guest.Id).DefaultIfEmpty()
+                                 where (!onlyWithoutShoppingCart || sCart == null) &&
+                                     order == null && blogComment == null && newsComment == null && productReview == null && productReviewHelpfulness == null &&
+                                     pollVotingRecord == null && forumTopic == null && forumPost == null &&
+                                     !guest.IsSystemAccount &&
+                                     (createdFromUtc == null || guest.CreatedOnUtc > createdFromUtc) &&
+                                     (createdToUtc == null || guest.CreatedOnUtc < createdToUtc)
+                                 select new { CustomerId = guest.Id };
 
-                var pCreatedFromUtc = _dataProvider.GetParameter();
-                pCreatedFromUtc.ParameterName = "CreatedFromUtc";
-                pCreatedFromUtc.Value = createdFromUtc.HasValue ? (object)createdFromUtc.Value : DBNull.Value;
-                pCreatedFromUtc.DbType = DbType.DateTime;
+            await using var tmpGuests = await _dataProvider.CreateTempDataStorageAsync("tmp_guestsToDelete", guestsToDelete);
+            await using var tmpAddresses = await _dataProvider.CreateTempDataStorageAsync("tmp_guestsAddressesToDelete",
+                _customerAddressMappingRepository.Table
+                    .Where(ca => tmpGuests.Any(c => c.CustomerId == ca.CustomerId))
+                    .Select(ca => new { AddressId = ca.AddressId }));
 
-                var pCreatedToUtc = _dataProvider.GetParameter();
-                pCreatedToUtc.ParameterName = "CreatedToUtc";
-                pCreatedToUtc.Value = createdToUtc.HasValue ? (object)createdToUtc.Value : DBNull.Value;
-                pCreatedToUtc.DbType = DbType.DateTime;
+            //delete guests
+            var totalRecordsDeleted = await _customerRepository.DeleteAsync(c => tmpGuests.Any(tmp => tmp.CustomerId == c.Id));
 
-                var pTotalRecordsDeleted = _dataProvider.GetParameter();
-                pTotalRecordsDeleted.ParameterName = "TotalRecordsDeleted";
-                pTotalRecordsDeleted.Direction = ParameterDirection.Output;
-                pTotalRecordsDeleted.DbType = DbType.Int32;
+            //delete attributes
+            await _gaRepository.DeleteAsync(ga => tmpGuests.Any(c => c.CustomerId == ga.EntityId) && ga.KeyGroup == nameof(Customer));
 
-                //invoke stored procedure
-                _dbContext.ExecuteSqlCommand(
-                    "EXEC [DeleteGuests] @OnlyWithoutShoppingCart, @CreatedFromUtc, @CreatedToUtc, @TotalRecordsDeleted OUTPUT",
-                    false, null,
-                    pOnlyWithoutShoppingCart,
-                    pCreatedFromUtc,
-                    pCreatedToUtc,
-                    pTotalRecordsDeleted);
+            //delete m -> m addresses
+            await _customerAddressRepository.DeleteAsync(a => tmpAddresses.Any(tmp => tmp.AddressId == a.Id));
 
-                int totalRecordsDeleted = (pTotalRecordsDeleted.Value != DBNull.Value) ? Convert.ToInt32(pTotalRecordsDeleted.Value) : 0;
-                return totalRecordsDeleted;
+            return totalRecordsDeleted;
+        }
 
-                #endregion
-            }
+        /// <summary>
+        /// Gets a default tax display type (if configured)
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the result
+        /// </returns>
+        public virtual async Task<TaxDisplayType?> GetCustomerDefaultTaxDisplayTypeAsync(Customer customer)
+        {
+            if (customer == null)
+                throw new ArgumentNullException(nameof(customer));
+
+            var roleWithOverriddenTaxType = (await GetCustomerRolesAsync(customer)).FirstOrDefault(cr => cr.Active && cr.OverrideTaxDisplayType);
+            if (roleWithOverriddenTaxType == null)
+                return null;
+
+            return (TaxDisplayType)roleWithOverriddenTaxType.DefaultTaxDisplayTypeId;
+        }
+
+        /// <summary>
+        /// Get full name
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the customer full name
+        /// </returns>
+        public virtual async Task<string> GetCustomerFullNameAsync(Customer customer)
+        {
+            if (customer == null)
+                throw new ArgumentNullException(nameof(customer));
+
+            var firstName = await _genericAttributeService.GetAttributeAsync<string>(customer, NopCustomerDefaults.FirstNameAttribute);
+            var lastName = await _genericAttributeService.GetAttributeAsync<string>(customer, NopCustomerDefaults.LastNameAttribute);
+
+            var fullName = string.Empty;
+            if (!string.IsNullOrWhiteSpace(firstName) && !string.IsNullOrWhiteSpace(lastName))
+                fullName = $"{firstName} {lastName}";
             else
             {
-                //stored procedures aren't supported. Use LINQ
+                if (!string.IsNullOrWhiteSpace(firstName))
+                    fullName = firstName;
 
-                #region No stored procedure
-
-                var guestRole = GetCustomerRoleBySystemName(SystemCustomerRoleNames.Guests);
-                if (guestRole == null)
-                    throw new NopException("'Guests' role could not be loaded");
-
-                var query = _customerRepository.Table;
-                if (createdFromUtc.HasValue)
-                    query = query.Where(c => createdFromUtc.Value <= c.CreatedOnUtc);
-                if (createdToUtc.HasValue)
-                    query = query.Where(c => createdToUtc.Value >= c.CreatedOnUtc);
-                query = query.Where(c => c.CustomerRoles.Select(cr => cr.Id).Contains(guestRole.Id));
-                if (onlyWithoutShoppingCart)
-                    query = query.Where(c => !c.ShoppingCartItems.Any());
-                //no orders
-                query = from c in query
-                        join o in _orderRepository.Table on c.Id equals o.CustomerId into c_o
-                        from o in c_o.DefaultIfEmpty()
-                        where !c_o.Any()
-                        select c;
-                //no blog comments
-                query = from c in query
-                        join bc in _blogCommentRepository.Table on c.Id equals bc.CustomerId into c_bc
-                        from bc in c_bc.DefaultIfEmpty()
-                        where !c_bc.Any()
-                        select c;
-                //no news comments
-                query = from c in query
-                        join nc in _newsCommentRepository.Table on c.Id equals nc.CustomerId into c_nc
-                        from nc in c_nc.DefaultIfEmpty()
-                        where !c_nc.Any()
-                        select c;
-                //no product reviews
-                query = from c in query
-                        join pr in _productReviewRepository.Table on c.Id equals pr.CustomerId into c_pr
-                        from pr in c_pr.DefaultIfEmpty()
-                        where !c_pr.Any()
-                        select c;
-                //no product reviews helpfulness
-                query = from c in query
-                        join prh in _productReviewHelpfulnessRepository.Table on c.Id equals prh.CustomerId into c_prh
-                        from prh in c_prh.DefaultIfEmpty()
-                        where !c_prh.Any()
-                        select c;
-                //no poll voting
-                query = from c in query
-                        join pvr in _pollVotingRecordRepository.Table on c.Id equals pvr.CustomerId into c_pvr
-                        from pvr in c_pvr.DefaultIfEmpty()
-                        where !c_pvr.Any()
-                        select c;
-                //no forum posts 
-                query = from c in query
-                        join fp in _forumPostRepository.Table on c.Id equals fp.CustomerId into c_fp
-                        from fp in c_fp.DefaultIfEmpty()
-                        where !c_fp.Any()
-                        select c;
-                //no forum topics
-                query = from c in query
-                        join ft in _forumTopicRepository.Table on c.Id equals ft.CustomerId into c_ft
-                        from ft in c_ft.DefaultIfEmpty()
-                        where !c_ft.Any()
-                        select c;
-                //don't delete system accounts
-                query = query.Where(c => !c.IsSystemAccount);
-
-                //only distinct customers (group by ID)
-                query = from c in query
-                        group c by c.Id
-                            into cGroup
-                            orderby cGroup.Key
-                            select cGroup.FirstOrDefault();
-                query = query.OrderBy(c => c.Id);
-                var customers = query.ToList();
-
-
-                int totalRecordsDeleted = 0;
-                foreach (var c in customers)
-                {
-                    try
-                    {
-                        //delete attributes
-                        var attributes = _genericAttributeService.GetAttributesForEntity(c.Id, "Customer");
-                        _genericAttributeService.DeleteAttributes(attributes);
-
-                        //delete from database
-                        _customerRepository.Delete(c);
-                        totalRecordsDeleted++;
-                    }
-                    catch (Exception exc)
-                    {
-                        Debug.WriteLine(exc);
-                    }
-                }
-                return totalRecordsDeleted;
-
-                #endregion
+                if (!string.IsNullOrWhiteSpace(lastName))
+                    fullName = lastName;
             }
+
+            return fullName;
+        }
+
+        /// <summary>
+        /// Formats the customer name
+        /// </summary>
+        /// <param name="customer">Source</param>
+        /// <param name="stripTooLong">Strip too long customer name</param>
+        /// <param name="maxLength">Maximum customer name length</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the formatted text
+        /// </returns>
+        public virtual async Task<string> FormatUsernameAsync(Customer customer, bool stripTooLong = false, int maxLength = 0)
+        {
+            if (customer == null)
+                return string.Empty;
+
+            //TODO: try to use DI
+            if (await IsGuestAsync(customer))
+                return await EngineContext.Current.Resolve<ILocalizationService>().GetResourceAsync("Customer.Guest");
+
+            var result = string.Empty;
+            switch (_customerSettings.CustomerNameFormat)
+            {
+                case CustomerNameFormat.ShowEmails:
+                    result = customer.Email;
+                    break;
+                case CustomerNameFormat.ShowUsernames:
+                    result = customer.Username;
+                    break;
+                case CustomerNameFormat.ShowFullNames:
+                    result = await GetCustomerFullNameAsync(customer);
+                    break;
+                case CustomerNameFormat.ShowFirstName:
+                    result = await _genericAttributeService.GetAttributeAsync<string>(customer, NopCustomerDefaults.FirstNameAttribute);
+                    break;
+                default:
+                    break;
+            }
+
+            if (stripTooLong && maxLength > 0)
+                result = CommonHelper.EnsureMaximumLength(result, maxLength);
+
+            return result;
+        }
+
+        /// <summary>
+        /// Gets coupon codes
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the coupon codes
+        /// </returns>
+        public virtual async Task<string[]> ParseAppliedDiscountCouponCodesAsync(Customer customer)
+        {
+            if (customer == null)
+                throw new ArgumentNullException(nameof(customer));
+
+            var existingCouponCodes = await _genericAttributeService.GetAttributeAsync<string>(customer, NopCustomerDefaults.DiscountCouponCodeAttribute);
+
+            var couponCodes = new List<string>();
+            if (string.IsNullOrEmpty(existingCouponCodes))
+                return couponCodes.ToArray();
+
+            try
+            {
+                var xmlDoc = new XmlDocument();
+                xmlDoc.LoadXml(existingCouponCodes);
+
+                var nodeList1 = xmlDoc.SelectNodes(@"//DiscountCouponCodes/CouponCode");
+                foreach (XmlNode node1 in nodeList1)
+                {
+                    if (node1.Attributes?["Code"] == null)
+                        continue;
+                    var code = node1.Attributes["Code"].InnerText.Trim();
+                    couponCodes.Add(code);
+                }
+            }
+            catch
+            {
+                // ignored
+            }
+
+            return couponCodes.ToArray();
+        }
+
+        /// <summary>
+        /// Adds a coupon code
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <param name="couponCode">Coupon code</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the new coupon codes document
+        /// </returns>
+        public virtual async Task ApplyDiscountCouponCodeAsync(Customer customer, string couponCode)
+        {
+            if (customer == null)
+                throw new ArgumentNullException(nameof(customer));
+
+            var result = string.Empty;
+            try
+            {
+                var existingCouponCodes = await _genericAttributeService.GetAttributeAsync<string>(customer, NopCustomerDefaults.DiscountCouponCodeAttribute);
+
+                couponCode = couponCode.Trim().ToLower();
+
+                var xmlDoc = new XmlDocument();
+                if (string.IsNullOrEmpty(existingCouponCodes))
+                {
+                    var element1 = xmlDoc.CreateElement("DiscountCouponCodes");
+                    xmlDoc.AppendChild(element1);
+                }
+                else
+                    xmlDoc.LoadXml(existingCouponCodes);
+
+                var rootElement = (XmlElement)xmlDoc.SelectSingleNode(@"//DiscountCouponCodes");
+
+                XmlElement gcElement = null;
+                //find existing
+                var nodeList1 = xmlDoc.SelectNodes(@"//DiscountCouponCodes/CouponCode");
+                foreach (XmlNode node1 in nodeList1)
+                {
+                    if (node1.Attributes?["Code"] == null)
+                        continue;
+
+                    var couponCodeAttribute = node1.Attributes["Code"].InnerText.Trim();
+
+                    if (couponCodeAttribute.ToLower() != couponCode.ToLower())
+                        continue;
+
+                    gcElement = (XmlElement)node1;
+                    break;
+                }
+
+                //create new one if not found
+                if (gcElement == null)
+                {
+                    gcElement = xmlDoc.CreateElement("CouponCode");
+                    gcElement.SetAttribute("Code", couponCode);
+                    rootElement.AppendChild(gcElement);
+                }
+
+                result = xmlDoc.OuterXml;
+            }
+            catch
+            {
+                // ignored
+            }
+
+            //apply new value
+            await _genericAttributeService.SaveAttributeAsync(customer, NopCustomerDefaults.DiscountCouponCodeAttribute, result);
+        }
+
+        /// <summary>
+        /// Removes a coupon code
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <param name="couponCode">Coupon code to remove</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the new coupon codes document
+        /// </returns>
+        public virtual async Task RemoveDiscountCouponCodeAsync(Customer customer, string couponCode)
+        {
+            if (customer == null)
+                throw new ArgumentNullException(nameof(customer));
+
+            //get applied coupon codes
+            var existingCouponCodes = await ParseAppliedDiscountCouponCodesAsync(customer);
+
+            //clear them
+            await _genericAttributeService.SaveAttributeAsync<string>(customer, NopCustomerDefaults.DiscountCouponCodeAttribute, null);
+
+            //save again except removed one
+            foreach (var existingCouponCode in existingCouponCodes)
+                if (!existingCouponCode.Equals(couponCode, StringComparison.InvariantCultureIgnoreCase))
+                    await ApplyDiscountCouponCodeAsync(customer, existingCouponCode);
+        }
+
+        /// <summary>
+        /// Gets coupon codes
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the coupon codes
+        /// </returns>
+        public virtual async Task<string[]> ParseAppliedGiftCardCouponCodesAsync(Customer customer)
+        {
+            if (customer == null)
+                throw new ArgumentNullException(nameof(customer));
+
+            var existingCouponCodes = await _genericAttributeService.GetAttributeAsync<string>(customer, NopCustomerDefaults.GiftCardCouponCodesAttribute);
+
+            var couponCodes = new List<string>();
+            if (string.IsNullOrEmpty(existingCouponCodes))
+                return couponCodes.ToArray();
+
+            try
+            {
+                var xmlDoc = new XmlDocument();
+                xmlDoc.LoadXml(existingCouponCodes);
+
+                var nodeList1 = xmlDoc.SelectNodes(@"//GiftCardCouponCodes/CouponCode");
+                foreach (XmlNode node1 in nodeList1)
+                {
+                    if (node1.Attributes?["Code"] == null)
+                        continue;
+
+                    var code = node1.Attributes["Code"].InnerText.Trim();
+                    couponCodes.Add(code);
+                }
+            }
+            catch
+            {
+                // ignored
+            }
+
+            return couponCodes.ToArray();
+        }
+
+        /// <summary>
+        /// Adds a coupon code
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <param name="couponCode">Coupon code</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the new coupon codes document
+        /// </returns>
+        public virtual async Task ApplyGiftCardCouponCodeAsync(Customer customer, string couponCode)
+        {
+            if (customer == null)
+                throw new ArgumentNullException(nameof(customer));
+
+            var result = string.Empty;
+            try
+            {
+                var existingCouponCodes = await _genericAttributeService.GetAttributeAsync<string>(customer, NopCustomerDefaults.GiftCardCouponCodesAttribute);
+
+                couponCode = couponCode.Trim().ToLower();
+
+                var xmlDoc = new XmlDocument();
+                if (string.IsNullOrEmpty(existingCouponCodes))
+                {
+                    var element1 = xmlDoc.CreateElement("GiftCardCouponCodes");
+                    xmlDoc.AppendChild(element1);
+                }
+                else
+                    xmlDoc.LoadXml(existingCouponCodes);
+
+                var rootElement = (XmlElement)xmlDoc.SelectSingleNode(@"//GiftCardCouponCodes");
+
+                XmlElement gcElement = null;
+                //find existing
+                var nodeList1 = xmlDoc.SelectNodes(@"//GiftCardCouponCodes/CouponCode");
+                foreach (XmlNode node1 in nodeList1)
+                {
+                    if (node1.Attributes?["Code"] == null)
+                        continue;
+
+                    var couponCodeAttribute = node1.Attributes["Code"].InnerText.Trim();
+                    if (couponCodeAttribute.ToLower() != couponCode.ToLower())
+                        continue;
+
+                    gcElement = (XmlElement)node1;
+                    break;
+                }
+
+                //create new one if not found
+                if (gcElement == null)
+                {
+                    gcElement = xmlDoc.CreateElement("CouponCode");
+                    gcElement.SetAttribute("Code", couponCode);
+                    rootElement.AppendChild(gcElement);
+                }
+
+                result = xmlDoc.OuterXml;
+            }
+            catch
+            {
+                // ignored
+            }
+
+            //apply new value
+            await _genericAttributeService.SaveAttributeAsync(customer, NopCustomerDefaults.GiftCardCouponCodesAttribute, result);
+        }
+
+        /// <summary>
+        /// Removes a coupon code
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <param name="couponCode">Coupon code to remove</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the new coupon codes document
+        /// </returns>
+        public virtual async Task RemoveGiftCardCouponCodeAsync(Customer customer, string couponCode)
+        {
+            if (customer == null)
+                throw new ArgumentNullException(nameof(customer));
+
+            //get applied coupon codes
+            var existingCouponCodes = await ParseAppliedGiftCardCouponCodesAsync(customer);
+
+            //clear them
+            await _genericAttributeService.SaveAttributeAsync<string>(customer, NopCustomerDefaults.GiftCardCouponCodesAttribute, null);
+
+            //save again except removed one
+            foreach (var existingCouponCode in existingCouponCodes)
+                if (!existingCouponCode.Equals(couponCode, StringComparison.InvariantCultureIgnoreCase))
+                    await ApplyGiftCardCouponCodeAsync(customer, existingCouponCode);
         }
 
         #endregion
-        
+
         #region Customer roles
+
+        /// <summary>
+        /// Add a customer-customer role mapping
+        /// </summary>
+        /// <param name="roleMapping">Customer-customer role mapping</param>
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public async Task AddCustomerRoleMappingAsync(CustomerCustomerRoleMapping roleMapping)
+        {
+            await _customerCustomerRoleMappingRepository.InsertAsync(roleMapping);
+        }
+
+        /// <summary>
+        /// Remove a customer-customer role mapping
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <param name="role">Customer role</param>
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public async Task RemoveCustomerRoleMappingAsync(Customer customer, CustomerRole role)
+        {
+            if (customer is null)
+                throw new ArgumentNullException(nameof(customer));
+
+            if (role is null)
+                throw new ArgumentNullException(nameof(role));
+
+            var mapping = await _customerCustomerRoleMappingRepository.Table
+                .SingleOrDefaultAsync(ccrm => ccrm.CustomerId == customer.Id && ccrm.CustomerRoleId == role.Id);
+
+            if (mapping != null)
+                await _customerCustomerRoleMappingRepository.DeleteAsync(mapping);
+        }
 
         /// <summary>
         /// Delete a customer role
         /// </summary>
         /// <param name="customerRole">Customer role</param>
-        public virtual void DeleteCustomerRole(CustomerRole customerRole)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task DeleteCustomerRoleAsync(CustomerRole customerRole)
         {
             if (customerRole == null)
-                throw new ArgumentNullException("customerRole");
+                throw new ArgumentNullException(nameof(customerRole));
 
             if (customerRole.IsSystemRole)
                 throw new NopException("System role could not be deleted");
 
-            _customerRoleRepository.Delete(customerRole);
-
-            _cacheManager.RemoveByPattern(CUSTOMERROLES_PATTERN_KEY);
-
-            //event notification
-            _eventPublisher.EntityDeleted(customerRole);
+            await _customerRoleRepository.DeleteAsync(customerRole);
         }
 
         /// <summary>
         /// Gets a customer role
         /// </summary>
         /// <param name="customerRoleId">Customer role identifier</param>
-        /// <returns>Customer role</returns>
-        public virtual CustomerRole GetCustomerRoleById(int customerRoleId)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the customer role
+        /// </returns>
+        public virtual async Task<CustomerRole> GetCustomerRoleByIdAsync(int customerRoleId)
         {
-            if (customerRoleId == 0)
-                return null;
-
-            return _customerRoleRepository.GetById(customerRoleId);
+            return await _customerRoleRepository.GetByIdAsync(customerRoleId, cache => default);
         }
 
         /// <summary>
         /// Gets a customer role
         /// </summary>
         /// <param name="systemName">Customer role system name</param>
-        /// <returns>Customer role</returns>
-        public virtual CustomerRole GetCustomerRoleBySystemName(string systemName)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the customer role
+        /// </returns>
+        public virtual async Task<CustomerRole> GetCustomerRoleBySystemNameAsync(string systemName)
         {
-            if (String.IsNullOrWhiteSpace(systemName))
+            if (string.IsNullOrWhiteSpace(systemName))
                 return null;
 
-            string key = string.Format(CUSTOMERROLES_BY_SYSTEMNAME_KEY, systemName);
-            return _cacheManager.Get(key, () =>
+            var key = _staticCacheManager.PrepareKeyForDefaultCache(NopCustomerServicesDefaults.CustomerRolesBySystemNameCacheKey, systemName);
+
+            var query = from cr in _customerRoleRepository.Table
+                        orderby cr.Id
+                        where cr.SystemName == systemName
+                        select cr;
+
+            var customerRole = await _staticCacheManager.GetAsync(key, async () => await query.FirstOrDefaultAsync());
+
+            return customerRole;
+        }
+
+        /// <summary>
+        /// Get customer role identifiers
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <param name="showHidden">A value indicating whether to load hidden records</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the customer role identifiers
+        /// </returns>
+        public virtual async Task<int[]> GetCustomerRoleIdsAsync(Customer customer, bool showHidden = false)
+        {
+            if (customer == null)
+                throw new ArgumentNullException(nameof(customer));
+
+            var query = from cr in _customerRoleRepository.Table
+                        join crm in _customerCustomerRoleMappingRepository.Table on cr.Id equals crm.CustomerRoleId
+                        where crm.CustomerId == customer.Id &&
+                        (showHidden || cr.Active)
+                        select cr.Id;
+
+            var key = _staticCacheManager.PrepareKeyForShortTermCache(NopCustomerServicesDefaults.CustomerRoleIdsCacheKey, customer, showHidden);
+
+            return await _staticCacheManager.GetAsync(key, () => query.ToArray());
+        }
+
+        /// <summary>
+        /// Gets list of customer roles
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <param name="showHidden">A value indicating whether to load hidden records</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the result
+        /// </returns>
+        public virtual async Task<IList<CustomerRole>> GetCustomerRolesAsync(Customer customer, bool showHidden = false)
+        {
+            if (customer == null)
+                throw new ArgumentNullException(nameof(customer));
+
+            return await _customerRoleRepository.GetAllAsync(query =>
             {
-                var query = from cr in _customerRoleRepository.Table
-                            orderby cr.Id
-                            where cr.SystemName == systemName
-                            select cr;
-                var customerRole = query.FirstOrDefault();
-                return customerRole;
-            });
+                return from cr in query
+                       join crm in _customerCustomerRoleMappingRepository.Table on cr.Id equals crm.CustomerRoleId
+                       where crm.CustomerId == customer.Id &&
+                             (showHidden || cr.Active)
+                       select cr;
+            }, cache => cache.PrepareKeyForShortTermCache(NopCustomerServicesDefaults.CustomerRolesCacheKey, customer, showHidden));
+
         }
 
         /// <summary>
         /// Gets all customer roles
         /// </summary>
         /// <param name="showHidden">A value indicating whether to show hidden records</param>
-        /// <returns>Customer roles</returns>
-        public virtual IList<CustomerRole> GetAllCustomerRoles(bool showHidden = false)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the customer roles
+        /// </returns>
+        public virtual async Task<IList<CustomerRole>> GetAllCustomerRolesAsync(bool showHidden = false)
         {
-            string key = string.Format(CUSTOMERROLES_ALL_KEY, showHidden);
-            return _cacheManager.Get(key, () =>
-            {
-                var query = from cr in _customerRoleRepository.Table
-                            orderby cr.Name
-                            where showHidden || cr.Active
-                            select cr;
-                var customerRoles = query.ToList();
-                return customerRoles;
-            });
+            var key = _staticCacheManager.PrepareKeyForDefaultCache(NopCustomerServicesDefaults.CustomerRolesAllCacheKey, showHidden);
+
+            var query = from cr in _customerRoleRepository.Table
+                        orderby cr.Name
+                        where showHidden || cr.Active
+                        select cr;
+
+            var customerRoles = await _staticCacheManager.GetAsync(key, async () => await query.ToListAsync());
+
+            return customerRoles;
         }
-        
+
         /// <summary>
         /// Inserts a customer role
         /// </summary>
         /// <param name="customerRole">Customer role</param>
-        public virtual void InsertCustomerRole(CustomerRole customerRole)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task InsertCustomerRoleAsync(CustomerRole customerRole)
         {
-            if (customerRole == null)
-                throw new ArgumentNullException("customerRole");
+            await _customerRoleRepository.InsertAsync(customerRole);
+        }
 
-            _customerRoleRepository.Insert(customerRole);
+        /// <summary>
+        /// Gets a value indicating whether customer is in a certain customer role
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <param name="customerRoleSystemName">Customer role system name</param>
+        /// <param name="onlyActiveCustomerRoles">A value indicating whether we should look only in active customer roles</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the result
+        /// </returns>
+        public virtual async Task<bool> IsInCustomerRoleAsync(Customer customer,
+            string customerRoleSystemName, bool onlyActiveCustomerRoles = true)
+        {
+            if (customer == null)
+                throw new ArgumentNullException(nameof(customer));
 
-            _cacheManager.RemoveByPattern(CUSTOMERROLES_PATTERN_KEY);
+            if (string.IsNullOrEmpty(customerRoleSystemName))
+                throw new ArgumentNullException(nameof(customerRoleSystemName));
 
-            //event notification
-            _eventPublisher.EntityInserted(customerRole);
+            var customerRoles = await GetCustomerRolesAsync(customer, !onlyActiveCustomerRoles);
+
+            return customerRoles?.Any(cr => cr.SystemName == customerRoleSystemName) ?? false;
+        }
+
+        /// <summary>
+        /// Gets a value indicating whether customer is administrator
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <param name="onlyActiveCustomerRoles">A value indicating whether we should look only in active customer roles</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the result
+        /// </returns>
+        public virtual async Task<bool> IsAdminAsync(Customer customer, bool onlyActiveCustomerRoles = true)
+        {
+            return await IsInCustomerRoleAsync(customer, NopCustomerDefaults.AdministratorsRoleName, onlyActiveCustomerRoles);
+        }
+
+        /// <summary>
+        /// Gets a value indicating whether customer is a forum moderator
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <param name="onlyActiveCustomerRoles">A value indicating whether we should look only in active customer roles</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the result
+        /// </returns>
+        public virtual async Task<bool> IsForumModeratorAsync(Customer customer, bool onlyActiveCustomerRoles = true)
+        {
+            return await IsInCustomerRoleAsync(customer, NopCustomerDefaults.ForumModeratorsRoleName, onlyActiveCustomerRoles);
+        }
+
+        /// <summary>
+        /// Gets a value indicating whether customer is registered
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <param name="onlyActiveCustomerRoles">A value indicating whether we should look only in active customer roles</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the result
+        /// </returns>
+        public virtual async Task<bool> IsRegisteredAsync(Customer customer, bool onlyActiveCustomerRoles = true)
+        {
+            return await IsInCustomerRoleAsync(customer, NopCustomerDefaults.RegisteredRoleName, onlyActiveCustomerRoles);
+        }
+
+        /// <summary>
+        /// Gets a value indicating whether customer is guest
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <param name="onlyActiveCustomerRoles">A value indicating whether we should look only in active customer roles</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the result
+        /// </returns>
+        public virtual async Task<bool> IsGuestAsync(Customer customer, bool onlyActiveCustomerRoles = true)
+        {
+            return await IsInCustomerRoleAsync(customer, NopCustomerDefaults.GuestsRoleName, onlyActiveCustomerRoles);
+        }
+
+        /// <summary>
+        /// Gets a value indicating whether customer is vendor
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <param name="onlyActiveCustomerRoles">A value indicating whether we should look only in active customer roles</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the result
+        /// </returns>
+        public virtual async Task<bool> IsVendorAsync(Customer customer, bool onlyActiveCustomerRoles = true)
+        {
+            return await IsInCustomerRoleAsync(customer, NopCustomerDefaults.VendorsRoleName, onlyActiveCustomerRoles);
         }
 
         /// <summary>
         /// Updates the customer role
         /// </summary>
         /// <param name="customerRole">Customer role</param>
-        public virtual void UpdateCustomerRole(CustomerRole customerRole)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task UpdateCustomerRoleAsync(CustomerRole customerRole)
         {
-            if (customerRole == null)
-                throw new ArgumentNullException("customerRole");
-
-            _customerRoleRepository.Update(customerRole);
-
-            _cacheManager.RemoveByPattern(CUSTOMERROLES_PATTERN_KEY);
-
-            //event notification
-            _eventPublisher.EntityUpdated(customerRole);
+            await _customerRoleRepository.UpdateAsync(customerRole);
         }
 
         #endregion
@@ -836,8 +1419,11 @@ namespace Nop.Services.Customers
         /// <param name="customerId">Customer identifier; pass null to load all records</param>
         /// <param name="passwordFormat">Password format; pass null to load all records</param>
         /// <param name="passwordsToReturn">Number of returning passwords; pass null to load all records</param>
-        /// <returns>List of customer passwords</returns>
-        public virtual IList<CustomerPassword> GetCustomerPasswords(int? customerId = null, 
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the list of customer passwords
+        /// </returns>
+        public virtual async Task<IList<CustomerPassword>> GetCustomerPasswordsAsync(int? customerId = null,
             PasswordFormat? passwordFormat = null, int? passwordsToReturn = null)
         {
             var query = _customerPasswordRepository.Table;
@@ -848,57 +1434,274 @@ namespace Nop.Services.Customers
 
             //filter by password format
             if (passwordFormat.HasValue)
-                query = query.Where(password => password.PasswordFormatId == (int)(passwordFormat.Value));
+                query = query.Where(password => password.PasswordFormatId == (int)passwordFormat.Value);
 
             //get the latest passwords
             if (passwordsToReturn.HasValue)
                 query = query.OrderByDescending(password => password.CreatedOnUtc).Take(passwordsToReturn.Value);
 
-            return query.ToList();
+            return await query.ToListAsync();
         }
 
         /// <summary>
         /// Get current customer password
         /// </summary>
         /// <param name="customerId">Customer identifier</param>
-        /// <returns>Customer password</returns>
-        public virtual CustomerPassword GetCurrentPassword(int customerId)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the customer password
+        /// </returns>
+        public virtual async Task<CustomerPassword> GetCurrentPasswordAsync(int customerId)
         {
             if (customerId == 0)
                 return null;
 
             //return the latest password
-            return GetCustomerPasswords(customerId, passwordsToReturn: 1).FirstOrDefault();
+            return (await GetCustomerPasswordsAsync(customerId, passwordsToReturn: 1)).FirstOrDefault();
         }
 
         /// <summary>
         /// Insert a customer password
         /// </summary>
         /// <param name="customerPassword">Customer password</param>
-        public virtual void InsertCustomerPassword(CustomerPassword customerPassword)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task InsertCustomerPasswordAsync(CustomerPassword customerPassword)
         {
-            if (customerPassword == null)
-                throw new ArgumentNullException("customerPassword");
-
-            _customerPasswordRepository.Insert(customerPassword);
-
-            //event notification
-            _eventPublisher.EntityInserted(customerPassword);
+            await _customerPasswordRepository.InsertAsync(customerPassword);
         }
 
         /// <summary>
         /// Update a customer password
         /// </summary>
         /// <param name="customerPassword">Customer password</param>
-        public virtual void UpdateCustomerPassword(CustomerPassword customerPassword)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task UpdateCustomerPasswordAsync(CustomerPassword customerPassword)
         {
-            if (customerPassword == null)
-                throw new ArgumentNullException("customerPassword");
+            await _customerPasswordRepository.UpdateAsync(customerPassword);
+        }
 
-            _customerPasswordRepository.Update(customerPassword);
+        /// <summary>
+        /// Check whether password recovery token is valid
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <param name="token">Token to validate</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the result
+        /// </returns>
+        public virtual async Task<bool> IsPasswordRecoveryTokenValidAsync(Customer customer, string token)
+        {
+            if (customer == null)
+                throw new ArgumentNullException(nameof(customer));
 
-            //event notification
-            _eventPublisher.EntityUpdated(customerPassword);
+            var cPrt = await _genericAttributeService.GetAttributeAsync<string>(customer, NopCustomerDefaults.PasswordRecoveryTokenAttribute);
+            if (string.IsNullOrEmpty(cPrt))
+                return false;
+
+            if (!cPrt.Equals(token, StringComparison.InvariantCultureIgnoreCase))
+                return false;
+
+            return true;
+        }
+
+        /// <summary>
+        /// Check whether password recovery link is expired
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the result
+        /// </returns>
+        public virtual async Task<bool> IsPasswordRecoveryLinkExpiredAsync(Customer customer)
+        {
+            if (customer == null)
+                throw new ArgumentNullException(nameof(customer));
+
+            if (_customerSettings.PasswordRecoveryLinkDaysValid == 0)
+                return false;
+
+            var generatedDate = await _genericAttributeService.GetAttributeAsync<DateTime?>(customer, NopCustomerDefaults.PasswordRecoveryTokenDateGeneratedAttribute);
+            if (!generatedDate.HasValue)
+                return false;
+
+            var daysPassed = (DateTime.UtcNow - generatedDate.Value).TotalDays;
+            if (daysPassed > _customerSettings.PasswordRecoveryLinkDaysValid)
+                return true;
+
+            return false;
+        }
+
+        /// <summary>
+        /// Check whether customer password is expired 
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the rue if password is expired; otherwise false
+        /// </returns>
+        public virtual async Task<bool> PasswordIsExpiredAsync(Customer customer)
+        {
+            if (customer == null)
+                throw new ArgumentNullException(nameof(customer));
+
+            //the guests don't have a password
+            if (await IsGuestAsync(customer))
+                return false;
+
+            //password lifetime is disabled for user
+            if (!(await GetCustomerRolesAsync(customer)).Any(role => role.Active && role.EnablePasswordLifetime))
+                return false;
+
+            //setting disabled for all
+            if (_customerSettings.PasswordLifetime == 0)
+                return false;
+
+            var cacheKey = _staticCacheManager.PrepareKeyForShortTermCache(NopCustomerServicesDefaults.CustomerPasswordLifetimeCacheKey, customer);
+
+            //get current password usage time
+            var currentLifetime = await _staticCacheManager.GetAsync(cacheKey, async () =>
+            {
+                var customerPassword = await GetCurrentPasswordAsync(customer.Id);
+                //password is not found, so return max value to force customer to change password
+                if (customerPassword == null)
+                    return int.MaxValue;
+
+                return (DateTime.UtcNow - customerPassword.CreatedOnUtc).Days;
+            });
+
+            return currentLifetime >= _customerSettings.PasswordLifetime;
+        }
+
+        #endregion
+
+        #region Customer address mapping
+
+        /// <summary>
+        /// Remove a customer-address mapping record
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <param name="address">Address</param>
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task RemoveCustomerAddressAsync(Customer customer, Address address)
+        {
+            if (customer == null)
+                throw new ArgumentNullException(nameof(customer));
+
+            if (await _customerAddressMappingRepository.Table
+                .FirstOrDefaultAsync(m => m.AddressId == address.Id && m.CustomerId == customer.Id)
+                is CustomerAddressMapping mapping)
+            {
+                if (customer.BillingAddressId == address.Id)
+                    customer.BillingAddressId = null;
+                if (customer.ShippingAddressId == address.Id)
+                    customer.ShippingAddressId = null;
+
+                await _customerAddressMappingRepository.DeleteAsync(mapping);
+            }
+        }
+
+        /// <summary>
+        /// Inserts a customer-address mapping record
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <param name="address">Address</param>
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task InsertCustomerAddressAsync(Customer customer, Address address)
+        {
+            if (customer is null)
+                throw new ArgumentNullException(nameof(customer));
+
+            if (address is null)
+                throw new ArgumentNullException(nameof(address));
+
+            if (await _customerAddressMappingRepository.Table
+                .FirstOrDefaultAsync(m => m.AddressId == address.Id && m.CustomerId == customer.Id)
+                is null)
+            {
+                var mapping = new CustomerAddressMapping
+                {
+                    AddressId = address.Id,
+                    CustomerId = customer.Id
+                };
+
+                await _customerAddressMappingRepository.InsertAsync(mapping);
+            }
+        }
+
+        /// <summary>
+        /// Gets a list of addresses mapped to customer
+        /// </summary>
+        /// <param name="customerId">Customer identifier</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the result
+        /// </returns>
+        public virtual async Task<IList<Address>> GetAddressesByCustomerIdAsync(int customerId)
+        {
+            var query = from address in _customerAddressRepository.Table
+                        join cam in _customerAddressMappingRepository.Table on address.Id equals cam.AddressId
+                        where cam.CustomerId == customerId
+                        select address;
+
+            var key = _staticCacheManager.PrepareKeyForShortTermCache(NopCustomerServicesDefaults.CustomerAddressesCacheKey, customerId);
+
+            return await _staticCacheManager.GetAsync(key, async () => await query.ToListAsync());
+        }
+
+        /// <summary>
+        /// Gets a address mapped to customer
+        /// </summary>
+        /// <param name="customerId">Customer identifier</param>
+        /// <param name="addressId">Address identifier</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the result
+        /// </returns>
+        public virtual async Task<Address> GetCustomerAddressAsync(int customerId, int addressId)
+        {
+            if (customerId == 0 || addressId == 0)
+                return null;
+
+            var query = from address in _customerAddressRepository.Table
+                        join cam in _customerAddressMappingRepository.Table on address.Id equals cam.AddressId
+                        where cam.CustomerId == customerId && address.Id == addressId
+                        select address;
+
+            var key = _staticCacheManager.PrepareKeyForShortTermCache(NopCustomerServicesDefaults.CustomerAddressCacheKey, customerId, addressId);
+
+            return await _staticCacheManager.GetAsync(key, async () => await query.FirstOrDefaultAsync());
+        }
+
+        /// <summary>
+        /// Gets a customer billing address
+        /// </summary>
+        /// <param name="customer">Customer identifier</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the result
+        /// </returns>
+        public virtual async Task<Address> GetCustomerBillingAddressAsync(Customer customer)
+        {
+            if (customer is null)
+                throw new ArgumentNullException(nameof(customer));
+
+            return await GetCustomerAddressAsync(customer.Id, customer.BillingAddressId ?? 0);
+        }
+
+        /// <summary>
+        /// Gets a customer shipping address
+        /// </summary>
+        /// <param name="customer">Customer</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the result
+        /// </returns>
+        public virtual async Task<Address> GetCustomerShippingAddressAsync(Customer customer)
+        {
+            if (customer is null)
+                throw new ArgumentNullException(nameof(customer));
+
+            return await GetCustomerAddressAsync(customer.Id, customer.ShippingAddressId ?? 0);
         }
 
         #endregion

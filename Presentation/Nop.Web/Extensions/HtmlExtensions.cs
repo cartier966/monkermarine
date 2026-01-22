@@ -1,15 +1,14 @@
-﻿using System;
-using System.Text;
-using System.Web.Mvc;
-using System.Web.Mvc.Html;
+﻿using System.Text;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Html;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Nop.Core;
-using Nop.Core.Caching;
 using Nop.Core.Infrastructure;
 using Nop.Services.Localization;
 using Nop.Services.Seo;
 using Nop.Services.Topics;
+using Nop.Web.Framework.Extensions;
 using Nop.Web.Framework.UI.Paging;
-using Nop.Web.Infrastructure.Cache;
 using Nop.Web.Models.Boards;
 using Nop.Web.Models.Common;
 
@@ -18,38 +17,18 @@ namespace Nop.Web.Extensions
     public static class HtmlExtensions
     {
         /// <summary>
-        /// BBCode editor
+        /// Prepare a common pager
         /// </summary>
-        /// <typeparam name="TModel">Model</typeparam>
-        /// <param name="html">HTML Helper</param>
-        /// <param name="name">Name</param>
-        /// <returns>Editor</returns>
-        public static MvcHtmlString BBCodeEditor<TModel>(this HtmlHelper<TModel> html, string name)
-        {
-            var sb = new StringBuilder();
-
-            var storeLocation = EngineContext.Current.Resolve<IWebHelper>().GetStoreLocation();
-            string bbEditorWebRoot = String.Format("{0}Content/", storeLocation);
-
-            sb.AppendFormat("<script src=\"{0}Content/BBEditor/ed.js\" type=\"{1}\"></script>", storeLocation, MimeTypes.TextJavascript);
-            sb.AppendLine();
-            sb.AppendFormat("<script language=\"javascript\" type=\"{0}\">", MimeTypes.TextJavascript);
-            sb.AppendLine();
-            sb.AppendFormat("edToolbar('{0}','{1}');", name, bbEditorWebRoot);
-            sb.AppendLine();
-            sb.Append("</script>");
-            sb.AppendLine();
-
-            return MvcHtmlString.Create(sb.ToString());
-        }
-
-        //we have two pagers:
-        //The first one can have custom routes
-        //The second one just adds query string parameter
-        public static MvcHtmlString Pager<TModel>(this HtmlHelper<TModel> html, PagerModel model)
+        /// <typeparam name="TModel">Model type</typeparam>
+        /// <param name="html">HTML helper</param>
+        /// <param name="model">Pager model</param>
+        /// <returns>Pager</returns>
+        /// <remarks>We have two pagers: The first one can have custom routes. The second one just adds query string parameter</remarks>
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public static async Task<IHtmlContent> PagerAsync<TModel>(this IHtmlHelper<TModel> html, PagerModel model)
         {
             if (model.TotalRecords == 0)
-                return null;
+                return new HtmlString(string.Empty);
 
             var localizationService = EngineContext.Current.Resolve<ILocalizationService>();
 
@@ -57,9 +36,10 @@ namespace Nop.Web.Extensions
             if (model.ShowTotalSummary && (model.TotalPages > 0))
             {
                 links.Append("<li class=\"total-summary\">");
-                links.Append(string.Format(model.CurrentPageText, model.PageIndex + 1, model.TotalPages, model.TotalRecords));
+                links.Append(string.Format(await model.GetCurrentPageTextAsync(), model.PageIndex + 1, model.TotalPages, model.TotalRecords));
                 links.Append("</li>");
             }
+
             if (model.ShowPagerItems && (model.TotalPages > 1))
             {
                 if (model.ShowFirst)
@@ -67,114 +47,179 @@ namespace Nop.Web.Extensions
                     //first page
                     if ((model.PageIndex >= 3) && (model.TotalPages > model.IndividualPagesDisplayedCount))
                     {
-                        model.RouteValues.page = 1;
+                        model.RouteValues.pageNumber = 1;
 
                         links.Append("<li class=\"first-page\">");
                         if (model.UseRouteLinks)
                         {
-                            links.Append(html.RouteLink(model.FirstButtonText, model.RouteActionName, model.RouteValues, new { title = localizationService.GetResource("Pager.FirstPageTitle") }));
+                            var link = html.RouteLink(await model.GetFirstButtonTextAsync(),
+                                model.RouteActionName,
+                                model.RouteValues,
+                                new { title = await localizationService.GetResourceAsync("Pager.FirstPageTitle") });
+                            links.Append(await link.RenderHtmlContentAsync());
                         }
                         else
                         {
-                            links.Append(html.ActionLink(model.FirstButtonText, model.RouteActionName, model.RouteValues, new { title = localizationService.GetResource("Pager.FirstPageTitle") }));
+                            var link = html.ActionLink(await model.GetFirstButtonTextAsync(),
+                                model.RouteActionName,
+                                model.RouteValues,
+                                new { title = await localizationService.GetResourceAsync("Pager.FirstPageTitle") });
+                            links.Append(await link.RenderHtmlContentAsync());
                         }
                         links.Append("</li>");
                     }
                 }
+
                 if (model.ShowPrevious)
                 {
                     //previous page
                     if (model.PageIndex > 0)
                     {
-                        model.RouteValues.page = (model.PageIndex);
+                        model.RouteValues.pageNumber = model.PageIndex;
 
                         links.Append("<li class=\"previous-page\">");
                         if (model.UseRouteLinks)
                         {
-                            links.Append(html.RouteLink(model.PreviousButtonText, model.RouteActionName, model.RouteValues, new { title = localizationService.GetResource("Pager.PreviousPageTitle") }));
+                            var link = html.RouteLink(await model.GetPreviousButtonTextAsync(),
+                                model.RouteActionName,
+                                model.RouteValues,
+                                new { title = await localizationService.GetResourceAsync("Pager.PreviousPageTitle") });
+                            links.Append(await link.RenderHtmlContentAsync());
                         }
                         else
                         {
-                            links.Append(html.ActionLink(model.PreviousButtonText, model.RouteActionName, model.RouteValues, new { title = localizationService.GetResource("Pager.PreviousPageTitle") }));
+                            var link = html.ActionLink(await model.GetPreviousButtonTextAsync(),
+                                model.RouteActionName,
+                                model.RouteValues,
+                                new { title = await localizationService.GetResourceAsync("Pager.PreviousPageTitle") });
+                            links.Append(await link.RenderHtmlContentAsync());
                         }
                         links.Append("</li>");
                     }
                 }
+
                 if (model.ShowIndividualPages)
                 {
                     //individual pages
-                    int firstIndividualPageIndex = model.GetFirstIndividualPageIndex();
-                    int lastIndividualPageIndex = model.GetLastIndividualPageIndex();
-                    for (int i = firstIndividualPageIndex; i <= lastIndividualPageIndex; i++)
+                    var firstIndividualPageIndex = model.GetFirstIndividualPageIndex();
+                    var lastIndividualPageIndex = model.GetLastIndividualPageIndex();
+                    for (var i = firstIndividualPageIndex; i <= lastIndividualPageIndex; i++)
                     {
                         if (model.PageIndex == i)
-                        {
-                            links.AppendFormat("<li class=\"current-page\"><span>{0}</span></li>", (i + 1));
-                        }
+                            links.AppendFormat("<li class=\"current-page\"><span>{0}</span></li>", i + 1);
                         else
                         {
-                            model.RouteValues.page = (i + 1);
+                            model.RouteValues.pageNumber = i + 1;
 
                             links.Append("<li class=\"individual-page\">");
                             if (model.UseRouteLinks)
                             {
-                                links.Append(html.RouteLink((i + 1).ToString(), model.RouteActionName, model.RouteValues, new { title = String.Format(localizationService.GetResource("Pager.PageLinkTitle"), (i + 1)) }));
+                                var link = html.RouteLink((i + 1).ToString(),
+                                    model.RouteActionName,
+                                    model.RouteValues,
+                                    new { title = string.Format(await localizationService.GetResourceAsync("Pager.PageLinkTitle"), i + 1) });
+                                links.Append(await link.RenderHtmlContentAsync());
                             }
                             else
                             {
-                                links.Append(html.ActionLink((i + 1).ToString(), model.RouteActionName, model.RouteValues, new { title = String.Format(localizationService.GetResource("Pager.PageLinkTitle"), (i + 1)) }));
+                                var link = html.ActionLink((i + 1).ToString(),
+                                    model.RouteActionName,
+                                    model.RouteValues,
+                                    new { title = string.Format(await localizationService.GetResourceAsync("Pager.PageLinkTitle"), i + 1) });
+                                links.Append(await link.RenderHtmlContentAsync());
                             }
                             links.Append("</li>");
                         }
                     }
                 }
+
                 if (model.ShowNext)
                 {
                     //next page
                     if ((model.PageIndex + 1) < model.TotalPages)
                     {
-                        model.RouteValues.page = (model.PageIndex + 2);
+                        model.RouteValues.pageNumber = (model.PageIndex + 2);
 
                         links.Append("<li class=\"next-page\">");
                         if (model.UseRouteLinks)
                         {
-                            links.Append(html.RouteLink(model.NextButtonText, model.RouteActionName, model.RouteValues, new { title = localizationService.GetResource("Pager.NextPageTitle") }));
+                            var link = html.RouteLink(await model.GetNextButtonTextAsync(),
+                                model.RouteActionName,
+                                model.RouteValues,
+                                new { title = await localizationService.GetResourceAsync("Pager.NextPageTitle") });
+                            links.Append(await link.RenderHtmlContentAsync());
                         }
                         else
                         {
-                            links.Append(html.ActionLink(model.NextButtonText, model.RouteActionName, model.RouteValues, new { title = localizationService.GetResource("Pager.NextPageTitle") }));
+                            var link = html.ActionLink(await model.GetNextButtonTextAsync(),
+                                model.RouteActionName,
+                                model.RouteValues,
+                                new { title = await localizationService.GetResourceAsync("Pager.NextPageTitle") });
+                            links.Append(await link.RenderHtmlContentAsync());
                         }
                         links.Append("</li>");
                     }
                 }
+
                 if (model.ShowLast)
                 {
                     //last page
                     if (((model.PageIndex + 3) < model.TotalPages) && (model.TotalPages > model.IndividualPagesDisplayedCount))
                     {
-                        model.RouteValues.page = model.TotalPages;
+                        model.RouteValues.pageNumber = model.TotalPages;
 
                         links.Append("<li class=\"last-page\">");
                         if (model.UseRouteLinks)
                         {
-                            links.Append(html.RouteLink(model.LastButtonText, model.RouteActionName, model.RouteValues, new { title = localizationService.GetResource("Pager.LastPageTitle") }));
+                            var link = html.RouteLink(await model.GetLastButtonTextAsync(),
+                                model.RouteActionName,
+                                model.RouteValues,
+                                new { title = await localizationService.GetResourceAsync("Pager.LastPageTitle") });
+                            links.Append(await link.RenderHtmlContentAsync());
                         }
                         else
                         {
-                            links.Append(html.ActionLink(model.LastButtonText, model.RouteActionName, model.RouteValues, new { title = localizationService.GetResource("Pager.LastPageTitle") }));
+                            var link = html.ActionLink(await model.GetLastButtonTextAsync(),
+                                model.RouteActionName,
+                                model.RouteValues,
+                                new { title = await localizationService.GetResourceAsync("Pager.LastPageTitle") });
+                            links.Append(await link.RenderHtmlContentAsync());
                         }
                         links.Append("</li>");
                     }
                 }
             }
+
             var result = links.ToString();
-            if (!String.IsNullOrEmpty(result))
-            {
+            if (!string.IsNullOrEmpty(result))
                 result = "<ul>" + result + "</ul>";
-            }
-            return MvcHtmlString.Create(result);
+
+            return new HtmlString(result);
         }
-        public static MvcHtmlString ForumTopicSmallPager<TModel>(this HtmlHelper<TModel> html, ForumTopicRowModel model)
+
+        /// <summary>
+        /// Prepare a common pager
+        /// </summary>
+        /// <param name="helper">HTML helper</param>
+        /// <param name="model">Pager model</param>
+        /// <returns>Pager</returns>
+        /// <remarks>We have two pagers: The first one can have custom routes. The second one just adds query string parameter</remarks>
+        public static Pager Pager(this IHtmlHelper helper, IPageableModel model)
+        {
+            return new Pager(model, helper.ViewContext);
+        }
+
+        /// <summary>
+        /// Prepare a special small pager for forum topics
+        /// </summary>
+        /// <typeparam name="TModel">Model type</typeparam>
+        /// <param name="html">HTML helper</param>
+        /// <param name="model">Model</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the pager
+        /// </returns>
+        public static async Task<IHtmlContent> ForumTopicSmallPagerAsync<TModel>(this IHtmlHelper<TModel> html, ForumTopicRowModel model)
         {
             var localizationService = EngineContext.Current.Resolve<ILocalizationService>();
 
@@ -188,67 +233,70 @@ namespace Nop.Web.Extensions
 
                 if (totalPages <= 4)
                 {
-                    for (int x = 1; x <= totalPages; x++)
+                    for (var x = 1; x <= totalPages; x++)
                     {
-                        links.Append(html.RouteLink(x.ToString(), "TopicSlugPaged", new { id = forumTopicId, page = (x), slug = forumTopicSlug }, new { title = String.Format(localizationService.GetResource("Pager.PageLinkTitle"), x.ToString()) }));
+                        var link = html.RouteLink(x.ToString(),
+                            "TopicSlugPaged",
+                            new { id = forumTopicId, pageNumber = x, slug = forumTopicSlug },
+                            new { title = string.Format(await localizationService.GetResourceAsync("Pager.PageLinkTitle"), x.ToString()) });
+                        links.Append(await link.RenderHtmlContentAsync());
                         if (x < totalPages)
-                        {
                             links.Append(", ");
-                        }
                     }
                 }
                 else
                 {
-                    links.Append(html.RouteLink("1", "TopicSlugPaged", new { id = forumTopicId, page = (1), slug = forumTopicSlug }, new { title = String.Format(localizationService.GetResource("Pager.PageLinkTitle"), 1) }));
+                    var link1 = html.RouteLink("1",
+                        "TopicSlugPaged",
+                        new { id = forumTopicId, pageNumber = 1, slug = forumTopicSlug },
+                        new { title = string.Format(await localizationService.GetResourceAsync("Pager.PageLinkTitle"), 1) });
+                    links.Append(await link1.RenderHtmlContentAsync());
+
                     links.Append(" ... ");
 
-                    for (int x = (totalPages - 2); x <= totalPages; x++)
+                    for (var x = totalPages - 2; x <= totalPages; x++)
                     {
-                        links.Append(html.RouteLink(x.ToString(), "TopicSlugPaged", new { id = forumTopicId, page = (x), slug = forumTopicSlug }, new { title = String.Format(localizationService.GetResource("Pager.PageLinkTitle"), x.ToString()) }));
+                        var link2 = html.RouteLink(x.ToString(),
+                            "TopicSlugPaged",
+                            new { id = forumTopicId, pageNumber = x, slug = forumTopicSlug },
+                            new { title = string.Format(await localizationService.GetResourceAsync("Pager.PageLinkTitle"), x.ToString()) });
+                        links.Append(await link2.RenderHtmlContentAsync());
 
                         if (x < totalPages)
-                        {
                             links.Append(", ");
-                        }
                     }
                 }
 
                 // Inserts the topic page links into the localized string ([Go to page: {0}])
-                return MvcHtmlString.Create(String.Format(localizationService.GetResource("Forum.Topics.GotoPostPager"), links.ToString()));
+                return new HtmlString(string.Format(await localizationService.GetResourceAsync("Forum.Topics.GotoPostPager"), links));
             }
-            return MvcHtmlString.Create(string.Empty);
-        }
-        public static Pager Pager(this HtmlHelper helper, IPageableModel pagination)
-        {
-            return new Pager(pagination, helper.ViewContext);
+
+            return new HtmlString(string.Empty);
         }
 
         /// <summary>
-        /// Get topic system name
+        /// Get topic SEO name by system name
         /// </summary>
-        /// <typeparam name="T">T</typeparam>
+        /// <typeparam name="TModel">Model type</typeparam>
         /// <param name="html">HTML helper</param>
         /// <param name="systemName">System name</param>
-        /// <returns>Topic SEO Name</returns>
-        public static string GetTopicSeName<T>(this HtmlHelper<T> html, string systemName)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the opic SEO Name
+        /// </returns>
+        public static async Task<string> GetTopicSeNameAsync<TModel>(this IHtmlHelper<TModel> html, string systemName)
         {
-            var workContext = EngineContext.Current.Resolve<IWorkContext>();
             var storeContext = EngineContext.Current.Resolve<IStoreContext>();
+            var store = await storeContext.GetCurrentStoreAsync();
+            var topicService = EngineContext.Current.Resolve<ITopicService>();
+            var topic = await topicService.GetTopicBySystemNameAsync(systemName, store.Id);
 
-            //static cache manager
-            var cacheManager = EngineContext.Current.ContainerManager.Resolve<ICacheManager>("nop_cache_static");
-            var cacheKey = string.Format(ModelCacheEventConsumer.TOPIC_SENAME_BY_SYSTEMNAME, systemName, workContext.WorkingLanguage.Id, storeContext.CurrentStore.Id);
-            var cachedSeName = cacheManager.Get(cacheKey, () =>
-            {
-                var topicService = EngineContext.Current.Resolve<ITopicService>();
-                var topic = topicService.GetTopicBySystemName(systemName, storeContext.CurrentStore.Id);
-                if (topic == null)
-                    return "";
+            if (topic == null)
+                return string.Empty;
 
-                return topic.GetSeName();
-            });
-            return cachedSeName;
+            var urlRecordService = EngineContext.Current.Resolve<IUrlRecordService>();
+
+            return await urlRecordService.GetSeNameAsync(topic);
         }
     }
 }
-

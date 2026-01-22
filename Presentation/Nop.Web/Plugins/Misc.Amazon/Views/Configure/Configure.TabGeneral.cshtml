@@ -1,0 +1,43 @@
+﻿@{
+    Layout = "";
+}
+
+@model ConfigurationModel
+@using Nop4you.Plugin.Misc.Amazon.Models;
+@using Nop.Web.Framework;
+@using Nop.Web.Framework.UI;
+
+
+
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="merchantId" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="merchantId" />
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="accessKeyId" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="accessKeyId" />
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="secretAccessKey" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="secretAccessKey" />
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="Country" />
+    </div>
+    <div class="col-md-9">
+        <nop-select asp-for="Country" asp-items="Model.Countries" />
+    </div>
+</div>

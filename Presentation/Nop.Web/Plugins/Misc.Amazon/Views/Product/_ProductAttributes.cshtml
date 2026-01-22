@@ -1,0 +1,194 @@
+﻿@model IList<Nop4you.Plugin.Misc.Amazon.Models.HierarchicalAttributesModels.ProductAttributeExtModel>
+@using Nop.Web.Models.Catalog;
+@using Nop.Core.Domain.Catalog;
+@using Nop.Core.Infrastructure;
+@using System.Text;
+@using System.Globalization;
+@using Nop.Services.Security;
+@using Nop.Web.Framework;
+@using Nop.Web.Framework.UI;
+@{
+    int i = 0;
+}
+<style>
+    table.attributes tr {
+        height: 25px;
+    }
+</style>
+
+@if (Model.Count > 0)
+{
+    <table class="attributes">
+
+        @foreach (var attribute in Model)
+        {
+            <tr>
+
+                @{
+                    string controlId = string.Format("product_attribute_{0}_{1}_{2}", attribute.ProductId, attribute.ProductAttributeId, attribute.AId);
+                    i++;
+                    string textPrompt = !string.IsNullOrEmpty(attribute.TextPrompt) ? attribute.TextPrompt : attribute.Name;
+                    if (attribute.MaxO > 1)
+                    {
+                        textPrompt += string.Format("(max. {0})", attribute.MaxO);
+                    }
+                }
+                <td>
+                    @if (attribute.Children.Any() && !attribute.IsRequired)
+                    {
+                        <input id="fs_@(controlId)" type="checkbox" name="fs_@(controlId)" value="@controlId" />
+                        <label for="fs_@(controlId)" class="text-prompt">
+                            @Html.Raw(textPrompt)
+                        </label>
+                    }
+                    else
+                    {
+                        <label class="text-prompt">
+                            @Html.Raw(textPrompt)
+                        </label>
+                    }
+                    @if (attribute.IsRequired)
+                    {
+                        <span class="required">*</span>
+                    }
+                    @if (!string.IsNullOrEmpty(attribute.Description))
+                    {
+                        <img alt="@T("admin.allegro.fields.hint")" class="attribute-hint" src="~/Administration/Content/images/ico-help.gif" title="@T("admin.allegro.fields.hint")">
+                        <div class="attribute-description">
+                            @Html.Raw(attribute.Description)
+                        </div>
+                    }
+                </td>
+                <td>
+                    @if (attribute.Children.Any())
+                    {
+                        <fieldset @(attribute.IsRequired ? "class=required" : "")>
+                            @*<legend>@Html.Raw(textPrompt)</legend>*@
+                            @Html.Partial("~/Plugins/Misc.Amazon/Views/Product/_ProductAttributes.cshtml", attribute.Children)
+                        </fieldset>
+                    }
+                    else
+                    {
+                        if (attribute.CustomProperties.ContainsKey("readonly"))
+                        {
+                            <span>@(attribute.CustomProperties.ContainsKey("title") && !String.IsNullOrEmpty(attribute.CustomProperties["title"].ToString()) ? (string)attribute.CustomProperties["title"] : attribute.DefaultValue)</span>
+                            <input name="@(controlId)" type="hidden" id="@(controlId)" value="@(attribute.DefaultValue)" />
+                        }
+                        else
+                        {
+
+                            switch (attribute.AttributeControlType)
+                            {
+                                case AttributeControlType.DropdownList:
+                                    {
+                                        <select name="@(controlId)" id="@(controlId)">
+                                            <option value=""></option>
+                                            @foreach (var pvaValue in attribute.AValues)
+                                            {
+                                                <option selected="@pvaValue.IsPreSelected" value="@pvaValue.AId">
+                                                    @pvaValue.Name
+                                                </option>
+                                            }
+                                        </select>
+                                    }
+                                    break;
+                                case AttributeControlType.RadioList:
+                                    {
+                                        <ul class="option-list">
+                                            @foreach (var pvaValue in attribute.AValues)
+                                            {
+                                                <li>
+                                                    <input id="@(controlId)_@(pvaValue.AId)" type="radio" name="@(controlId)" value="@pvaValue.AId" checked="@pvaValue.IsPreSelected" />
+                                                    <label for="@(controlId)_@(pvaValue.AId)">@pvaValue.Name @(!String.IsNullOrEmpty(pvaValue.PriceAdjustment) ? " [" + pvaValue.PriceAdjustment + "]" : null)</label>
+                                                </li>
+                                            }
+                                        </ul>
+                                    }
+                                    break;
+                                case AttributeControlType.Checkboxes:
+                                case AttributeControlType.ReadonlyCheckboxes:
+                                    {
+                                        if (attribute.CustomProperties.ContainsKey("singleCheckbox"))
+                                        {
+                                            <input id="@(controlId)" type="checkbox" name="@(controlId)" @(attribute.AttributeControlType == AttributeControlType.ReadonlyCheckboxes ? " disabled=\"disabled\"" : null) />
+                                            <label for="@(controlId)">@(attribute.Name)</label>
+                                        }
+                                        else
+                                        {
+                                            <ul class="option-list">
+                                                @foreach (var pvaValue in attribute.AValues)
+                                                {
+                                                    <li>
+                                                        <input id="@(controlId)_@(pvaValue.AId)" type="checkbox" name="@(controlId)" value="@pvaValue.AId" checked="@pvaValue.IsPreSelected" @(attribute.AttributeControlType == AttributeControlType.ReadonlyCheckboxes ? " disabled=\"disabled\"" : null) />
+                                                        <label for="@(controlId)_@(pvaValue.AId)">@pvaValue.Name @(!String.IsNullOrEmpty(pvaValue.PriceAdjustment) ? " [" + pvaValue.PriceAdjustment + "]" : null)</label>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        }
+                                    }
+                                    break;
+                                case AttributeControlType.TextBox:
+                                    {
+                                        <input name="@(controlId)" type="text" class="textbox@(attribute.Unit!=null ? " unit" : "")" id="@(controlId)" value="@(attribute.DefaultValue)" />
+                                    }
+                                    break;
+                                case AttributeControlType.MultilineTextbox:
+                                    {
+                                        if (attribute.CustomProperties.ContainsKey("RichEdit"))
+                                        {
+                                            <text>
+                                                @Html.Editor(attribute.DefaultValue, "RichEditor")
+                                            </text>
+                                        }
+                                        else
+                                        {
+                                            <textarea cols="@(attribute.CustomProperties.ContainsKey("cols")?attribute.CustomProperties["cols"]:"20")" @(attribute.CustomProperties.ContainsKey("rows") ? "rows=" + attribute.CustomProperties["rows"] : "") id="@(controlId)" name="@(controlId)">@(attribute.DefaultValue)</textarea>
+                                        }
+
+                                    }
+                                    break;
+                                case AttributeControlType.ColorSquares:
+                                    {
+                                        <ul class="option-list color-squares" id="color-squares-@(attribute.AId)">
+                                            @foreach (var pvaValue in attribute.AValues)
+                                            {
+                                                <li @(pvaValue.IsPreSelected ? @Html.Raw(" class=\"selected-value\"") : null)>
+                                                    <label for="@(controlId)_@(pvaValue.AId)">
+                                                        <span class="color-container" title="@pvaValue.Name @(!String.IsNullOrEmpty(pvaValue.PriceAdjustment) ? " [" + pvaValue.PriceAdjustment + "]" : null)">
+                                                            <span class="color" style="background-color:@(pvaValue.ColorSquaresRgb);">&nbsp;</span>
+                                                        </span>
+                                                        <input id="@(controlId)_@(pvaValue.AId)" type="radio" name="@(controlId)" value="@pvaValue.AId" checked="@pvaValue.IsPreSelected" />
+                                                        @*uncomment below to display attribute value name*@
+                                                        @*<span class="name">@pvaValue.Name @(!String.IsNullOrEmpty(pvaValue.PriceAdjustment) ? " [" + pvaValue.PriceAdjustment + "]" : null)</span>*@
+                                                    </label>
+                                                </li>
+                                            }
+                                        </ul>
+                                        <script type="text/javascript">
+                                            $(document).ready(function () {
+                                                $('.attributes #color-squares-@(attribute.AId)').delegate('input', 'click', function (event) {
+                                                    $('.attributes #color-squares-@(attribute.AId)').find('li').removeClass('selected-value');
+                                                    $(this).closest('li').addClass('selected-value');
+                                                });
+                                            });
+                                        </script>
+                                    }
+                                    break;
+                            }
+                            if (attribute.Unit != null)
+                            {
+                                @Html.Partial("~/Plugins/Misc.Amazon/Views/Product/_ProductAttributes.cshtml", attribute.Unit)
+                            }
+                            if (attribute.CustomProperties.ContainsKey("script"))
+                            {
+                                <script type="text/javascript">
+                                    @Html.Raw(((string)attribute.CustomProperties["script"]).Replace("{0}",controlId))
+                                </script>
+                            }
+                        }
+                    }
+                </td>
+            </tr>
+                    }
+    </table>
+                    }

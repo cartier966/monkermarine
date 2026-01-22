@@ -1,6 +1,6 @@
 ﻿/*!
- * nopAccelerate Core Theme v1.2.1 (http://themes.nopaccelerate.com/themes/nopaccelerate-core-theme/)
- * Copyright 2017 Xcellence-IT.
+ * nopAccelerate Core Theme v2.5.1 (http://themes.nopaccelerate.com/themes/nopaccelerate-core-theme/)
+ * Copyright 2021 Xcellence-IT.
  * Licensed under LICENSETYPE (http://www.nopaccelerate.com/terms/)
  */
 
@@ -21,7 +21,7 @@ $(window).resize(function () {
 });
 
 $(document).ready(function () {
-    $('#exit ').click(function (e) {
+    $("#exit").on('click', function (e) {
         $('.responsive').hide();
         $('.master-wrapper-page').css('margin-top', '0');
         $('.header-links').css('margin-top', '20px');
@@ -30,7 +30,7 @@ $(document).ready(function () {
 
 /* Custom Style for Collapse Sidebar Box */
 $(document).ready(function () {
-    $('.block .title').click(function () {
+    $(".block .title").on('click', function () {
         var e = window, a = 'inner';
         if (!('innerWidth' in window)) {
             a = 'client';
@@ -39,7 +39,7 @@ $(document).ready(function () {
 
         var result = { width: e[a + 'Width'], height: e[a + 'Height'] };
 
-        if (result.width < 991) {
+        if (result.width < 992) {
             $(this).siblings('.listbox').slideToggle('slow');
             $(this).toggleClass("arrow-up-down");
         }

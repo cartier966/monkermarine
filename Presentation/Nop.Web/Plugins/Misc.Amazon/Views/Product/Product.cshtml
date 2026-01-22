@@ -1,0 +1,256 @@
+﻿@{
+    //Layout = "~/Plugins/Misc.Amazon/Views/_ConfigurePluginWorkaround.cshtml";
+    var storeLocation = Nop.Core.Infrastructure.EngineContext.Current.Resolve<Nop.Core.IWebHelper>().GetStoreLocation();
+
+    var SaveProduct = Url.Action("SaveProduct", "AmazonProduct");
+    var SendProduct = Url.Action("SendProduct", "AmazonProduct");
+    var CheckStatusProduct = Url.Action("CheckStatus", "AmazonProduct");
+    var UpdatePriceProduct = Url.Action("UpdatePriceProduct", "AmazonProduct");
+    var UpdateStockProduct = Url.Action("UpdateStockProduct", "AmazonProduct");
+    var UpdatePictureProduct = Url.Action("UpdatePictureProduct", "AmazonProduct");
+
+}
+
+@model ProductModel
+@using Nop4you.Plugin.Misc.Amazon.Models;
+@using Nop.Web.Framework;
+
+
+@inject Nop.Services.Common.IGenericAttributeService genericAttributeService;
+@inject Nop.Core.IWorkContext workContext;
+@{
+    const string hideProductBlockAmazonAttributeName = "ProductPage.AmazonMapping";
+    var hideAmazonBlock = await genericAttributeService.GetAttributeAsync<bool>(await workContext.GetCurrentCustomerAsync(), hideProductBlockAmazonAttributeName, defaultValue: true);
+
+}
+
+
+<style>
+    .amazon-message-box table th, .amazon-message-box table td {
+        padding: 0 10px;
+    }
+</style>
+<script type="text/javascript">
+
+    var Amazon = {
+        myform: false,
+        myurlSaveProduct: false,
+        myurlSendProduct: false,
+        myurlCkeckProduct: false,
+        myurlPriceProduct: false,
+        myurlStockProduct: false,
+        myurlPictureProduct: false,
+
+        init: function (mform, sUrl, sendUrl, checkUrl, priceUrl, stockUrl, pictureUrl) {
+            this.myform = mform;
+            this.myurlSaveProduct = sUrl;
+            this.myurlSendProduct = sendUrl;
+            this.myurlPriceProduct = priceUrl;
+            this.myurlStockProduct = stockUrl;
+            this.myurlPictureProduct = pictureUrl;
+            this.myurlCkeckProduct = checkUrl;
+            var feedModel = kendo.observable({
+                feedId: "@Model.FeedSubmissionId",
+                asin: "@Model.ASIN",
+                fieldsEnabled: function () {
+                    return this.get("feedId").length > 0 || this.get("asin").length > 0;
+                }
+            });
+            kendo.bind($('#AmazonProduct-form'), feedModel);
+        },
+
+        SaveProduct: function () {
+            $('.message-box.message-box-error').html('').hide();
+            $('.message-box.message-box-success').html('').hide();
+            $.ajax({
+                cache: false,
+                url: this.myurlSaveProduct,
+                data: $(this.myform + ' :input').serialize(),
+                type: 'post',
+                success: this.nextStep,
+                error: this.ajaxFailure
+            });
+        },
+
+        SendProduct: function () {
+            if ($('#FeedSubmissionId').val() != '') {
+                var agree = confirm('@T("Admin.Amazon.Product.SendAgainConfirm")');
+                if (agree == false)
+                    return false;
+            }
+            $('.message-box.message-box-error').html('').hide();
+            $('.message-box.message-box-success').html('').hide();
+            $.ajax({
+                cache: false,
+                url: this.myurlSendProduct,
+                data: $(this.myform + ' :input').serialize(),
+                type: 'post',
+                success: this.nextStep,
+                error: this.ajaxFailure
+            });
+        },
+
+        CheckStatusProduct: function () {
+            $.ajax({
+                cache: false,
+                url: this.myurlCkeckProduct,
+                data: $(this.myform + ' :input').serialize(),
+                type: 'post',
+                success: this.nextStep,
+                error: this.ajaxFailure
+            });
+        },
+
+        UpdatePriceProduct: function () {
+            $.ajax({
+                cache: false,
+                url: this.myurlPriceProduct,
+                data: $(this.myform + ' :input').serialize(),
+                type: 'post',
+                success: this.nextStep,
+                error: this.ajaxFailure
+            });
+        },
+        UpdateStockProduct: function () {
+            $.ajax({
+                cache: false,
+                url: this.myurlStockProduct,
+                data: $(this.myform + ' :input').serialize(),
+                type: 'post',
+                success: this.nextStep,
+                error: this.ajaxFailure
+            });
+        },
+        UpdatePictureProduct: function () {
+            $.ajax({
+                cache: false,
+                url: this.myurlPictureProduct,
+                data: $(this.myform + ' :input').serialize(),
+                type: 'post',
+                success: this.nextStep,
+                error: this.ajaxFailure
+            });
+        },
+        ajaxFailure: function () {
+            alert('@T("Admin.Amazon.Product.AjaxFailure")');
+        },
+
+        nextStep: function (response) {
+            if (response.feedsubmissionId) {
+                $('#FeedSubmissionId').val(response.feedsubmissionId.toString()).change();
+            }
+            if (response.message) {
+                $('.message-box.message-box-success').show().text(response.message);
+            }
+            if (typeof response.errors != 'undefined' && response.errors.length) {
+                var errorBox = $("<ul>");
+                //alert(response.message);
+                var errorData = $.map(response.errors, function (v, i) {
+                    return $("<li>").text(v);
+                });
+                $.each(errorData, function (i, v) { errorBox.append(v); });
+                console.log(errorData.join(''));
+
+                $('.message-box.message-box-error').show().html(errorBox);
+            }
+            if (response.success)
+                $('.message-box.message-box-success').show().append($('<div>').text('@T("Admin.Amazon.Product.Response.StatusOK")'));
+            //  now the amazon response messages
+            if (typeof response.messages != 'undefined' && response.messages.length) {
+                var messageBox = $("<table>", { border: "1" });
+                var headers = $.map(['@T("Admin.Amazon.AmazonMessage.Fields.MessageId")', '@T("Admin.Amazon.AmazonMessage.Fields.MessageType")', '@T("Admin.Amazon.AmazonMessage.Fields.ProductSKU")', '@T("Admin.Amazon.AmazonMessage.Fields.Code")', '@T("Admin.Amazon.AmazonMessage.Fields.MessageText")'], function (v, i) {
+                    return $('<th>').text(v);
+                });
+                var headerRow = $('<tr class="form-group">');
+                $.each(headers, function (i, v) { headerRow.append(v) });
+                messageBox.append(headerRow);
+                var errorData = $.map(response.messages, function (v, i) {
+                    var row = $('<tr class="form-group">');
+                    var values = $.map([v.MessageId, (v.MessageType > 0 ? 'Error' : 'Warning'), v.ProductSKU, v.Code, v.MessageText], function (value, index) {
+                        console.log(value);
+                        return $('<td>').text(value);
+                    });
+                    $.each(values, function (ii, vv) {
+                        console.log($(vv));
+                        row.append($(vv));
+                    });
+                    return row;
+                });
+                $.each(errorData, function (i, v) { messageBox.append(v); });
+                console.log(errorData.join(''));
+
+                if (response.success)
+                    $('.message-box.message-box-success').show().append(messageBox);
+                else
+                    $('.message-box.message-box-error').show().append(messageBox);
+            }
+        }
+    }
+
+    Amazon.init('#AmazonProduct-form', '@(SaveProduct)', '@(SendProduct)', '@(CheckStatusProduct)', '@(UpdatePriceProduct)', '@(UpdateStockProduct)', '@(UpdatePictureProduct)');
+
+</script>
+
+<style>
+    ul {
+        list-style: none;
+    }
+
+    .unit {
+        float: left;
+    }
+</style>
+<script>
+    $(document).ready(function () {
+        $(".attribute-description").hide().prev("img").click(function () {
+            $(this).next(".attribute-description").toggle();
+        });
+    });
+
+</script>
+<script>
+
+    $(document).ready(function () {
+        $("fieldset:not(.required)").find("input, select").prop("disabled", true);
+        $("fieldset:not(.required)").hide().parent().prev("td").children('input[type=checkbox]').click(function () {
+            var chkB = $(this);
+            var fSets = $(this).parent().next('td').children("fieldset");
+            $.each(fSets.find('input, select'), function (i, e) {
+                $(e).prop('disabled', !chkB.prop('checked'));
+            });
+
+            fSets.toggle();
+        });
+
+        $("fieldset:not(.required)").hide().parent().prev("td").children('input[type=checkbox]').each(function () {
+            var chkB = $(this);
+            var isExists = false;
+            var fSets = $(this).parent().next('td').children("fieldset");
+            $.each(fSets.find('input[type="text"], select'), function (i, e) {
+                if ($(e).val()) {
+                    isExists = true;
+                }
+            });
+            if (isExists) {
+
+                $.each(fSets.find('input, select'), function (i, e) {
+                    $(e).prop('disabled', false);
+                });
+                chkB.prop('checked', true);
+                fSets.toggle();
+            }
+        });
+
+    });
+</script>
+
+<nop-card asp-name="product-amazonstore"
+           asp-icon="fa fa-shopping-cart"
+           asp-title="Amazon mapping"
+           asp-hide-block-attribute-name="@hideProductBlockAmazonAttributeName"
+           asp-hide="@hideAmazonBlock"
+           asp-advanced="true">
+    
+    @await Html.PartialAsync("~/Plugins/Misc.Amazon/Views/Product/ProductPartial.cshtml")
+
+</nop-card>

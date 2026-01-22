@@ -1,9 +1,9 @@
 ﻿using System.Collections.Generic;
-using Nop.Web.Framework.Mvc;
+using Nop.Web.Framework.Models;
 
 namespace Nop.Web.Models.Checkout
 {
-    public partial class CheckoutConfirmModel : BaseNopModel
+    public partial record CheckoutConfirmModel : BaseNopModel
     {
         public CheckoutConfirmModel()
         {
@@ -11,6 +11,7 @@ namespace Nop.Web.Models.Checkout
         }
 
         public bool TermsOfServiceOnOrderConfirmPage { get; set; }
+        public bool TermsOfServicePopup { get; set; }
         public string MinOrderTotalWarning { get; set; }
 
         public IList<string> Warnings { get; set; }

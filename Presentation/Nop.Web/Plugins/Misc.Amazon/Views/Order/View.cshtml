@@ -1,0 +1,114 @@
+﻿@model Nop4you.Plugin.Misc.Amazon.Models.OrderModel
+@{
+    //page title
+    Layout = "";
+}
+@using Nop.Web.Framework
+@using Nop.Web.Framework.Controllers
+@using Nop.Web.Framework.Mvc
+@inject Nop.Services.Common.IGenericAttributeService genericAttributeService;
+@inject Nop.Core.IWorkContext workContext;
+@{
+    const string hideOrderBlockAmazonAttributeName = "OrderPage.AmazonMapping";
+    var hideAmazonBlock = await genericAttributeService.GetAttributeAsync<bool>(await workContext.GetCurrentCustomerAsync(), hideOrderBlockAmazonAttributeName, defaultValue: true);
+    Html.AppendScriptParts($"~/Plugins/Misc.Amazon/Content/kendo.grid.js");
+    Html.AddCssFileParts($"~/Plugins/Misc.Amazon/Content/kendo.custom.css");
+}
+
+<nop-panel asp-name="category-amazonstore"
+           asp-icon="fa fa-shopping-cart"
+           asp-title="Amazon order"
+           asp-hide-block-attribute-name="@hideOrderBlockAmazonAttributeName"
+           asp-hide="@hideAmazonBlock"
+           asp-advanced="true">
+
+    <div class="content">
+        <div class="form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default">
+                    <div class="card-body">
+                        <div id="orders-grid"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+                $(document).ready(function () {
+                    $("#orders-grid").kendoGrid({
+                        dataSource: {
+                            type: "json",
+                            transport: {
+                                read: {
+                                    url: "@Url.Action("OrderList", "AmazonOrder", new { nopId = Model.nopOrderId }) ",
+                                    type: "POST",
+                                    dataType: "json",
+                                    data: addAntiForgeryToken
+                                },
+                                destroy: {
+                                    url: "@Html.Raw(Url.Action("DeleteOrder", "AmazonOrder")) ",
+                                    type: "POST",
+                                    dataType: "json",
+                                    data: addAntiForgeryToken
+                                }
+                            },
+                            schema: {
+                                data: "Data",
+                                total: "Total",
+                                errors: "Errors",
+                                model: {
+                                    id: "Id",
+                                    fields: {
+                                        Id: { type: "number" },
+                                        AmazonPurchaseDate: { type: "date" }
+                                    }
+                                }
+                            },
+                            error: function (e) {
+                                display_kendoui_grid_error(e);
+                                // Cancel the changes
+                                this.cancelChanges();
+                            },
+                            pageSize: 15,
+                            serverPaging: true,
+                            serverFiltering: true,
+                            serverSorting: true
+                        },
+                        pageable: {
+                            refresh: true,
+                        },
+                        editable: {
+                            confirmation: false,
+                            mode: "inline"
+                        },
+                        scrollable: false,
+                        columns: [{
+                            field: "AmazonOrderId",
+                            title: "@T("Admin.Amazon.Order.Fields.AmazonOrderId")",
+                            width: 100
+                        }, {
+                            field: "AmazonItems",
+                            title: "@T("Admin.Amazon.Order.Fields.AmazonItems")",
+                            width: 300
+                        }, {
+                            field: "AmazonPurchaseDate",
+                            title: "@T("Admin.Amazon.Order.Fields.AmazonPurchaseDate")",
+                            width: 300,
+                            type: "date",
+                            format: "{0:G}"
+                        }, {
+                            field: "Comments",
+                            title: "@T("Admin.Amazon.Order.Fields.Comments")",
+                            width: 300
+                        }, {
+                            command: { name: "destroy", text: "@T("Admin.Common.Delete")" },
+                            title: "@T("Admin.Common.Delete")",
+                            width: 180
+                        }]
+                    });
+                });
+    </script>
+
+</nop-panel>

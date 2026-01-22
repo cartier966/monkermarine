@@ -1,0 +1,132 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ArrayOfFeedAttribute xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <FeedAttribute>
+    <Id>1</Id>
+    <FeedCaption>sku</FeedCaption>
+    <FeedName>sku</FeedName>
+    <FieldNameCode>id</FieldNameCode>
+    <ConvertValues />
+    <CharsLimit></CharsLimit>
+    <Required>true</Required>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>2</Id>
+    <FeedCaption>product-id</FeedCaption>
+    <FeedName>product-id</FeedName>
+    <FieldNameCode>id</FieldNameCode>
+    <ConvertValues />
+    <CharsLimit></CharsLimit>
+    <IgnoreNullOrEmpty>true</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+	<FeedAttribute>
+		<Id>3</Id>
+		<FeedCaption>product-id-type</FeedCaption>
+		<FeedName>product-id-type</FeedName>
+		<FieldNameCode></FieldNameCode>
+		<ConvertValues />
+		<DefaultValue>SHOP_SKU</DefaultValue>
+		<CharsLimit></CharsLimit>
+		<IgnoreNullOrEmpty>true</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+		</FeedAttribute>
+	<FeedAttribute>
+		<Id>4</Id>
+		<FeedCaption>price</FeedCaption>
+		<FeedName>price</FeedName>
+		<FieldNameCode>price</FieldNameCode>
+		<Required>true</Required>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>5</Id>
+		<FeedCaption>quantity</FeedCaption>
+		<FeedName>quantity</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode>stockquantity</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>true</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>6</Id>
+		<FeedCaption>state</FeedCaption>
+		<FeedName>state</FeedName>
+		<FieldNameCode></FieldNameCode>
+		<ConvertValues />
+		<DefaultValue>11</DefaultValue>
+		<CharsLimit></CharsLimit>
+		<IgnoreNullOrEmpty>true</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>7</Id>
+		<FeedCaption>logistic-class</FeedCaption>
+		<FeedName>logistic-class</FeedName>
+		<FieldNameCode></FieldNameCode>
+		<ConvertValues />
+		<DefaultValue>small</DefaultValue>
+		<CharsLimit></CharsLimit>
+		<IgnoreNullOrEmpty>true</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>8</Id>
+		<FeedCaption>discount-price</FeedCaption>
+		<FeedName>discount-price</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode>fullpriceincludetaxwithdiscount</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>true</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>8</Id>
+		<FeedCaption>leadtime-to-ship</FeedCaption>
+		<FeedName>leadtime-to-ship</FeedName>
+		<FieldNameCode></FieldNameCode>
+		<ConvertValues />
+		<DefaultValue>2</DefaultValue>
+		<CharsLimit></CharsLimit>
+		<IgnoreNullOrEmpty>true</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>9</Id>
+		<FeedCaption>update-delete</FeedCaption>
+		<FeedName>update-delete</FeedName>
+		<FieldNameCode></FieldNameCode>
+		<ConvertValues />
+		<DefaultValue>Update</DefaultValue>
+		<CharsLimit></CharsLimit>
+		<IgnoreNullOrEmpty>true</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>10</Id>
+		<FeedCaption>offervat</FeedCaption>
+		<FeedName>offervat</FeedName>
+		<FieldNameCode></FieldNameCode>
+		<ConvertValues />
+		<DefaultValue>24</DefaultValue>
+		<CharsLimit></CharsLimit>
+		<IgnoreNullOrEmpty>true</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>11</Id>
+		<FeedCaption>shippingvat</FeedCaption>
+		<FeedName>shippingvat</FeedName>
+		<FieldNameCode></FieldNameCode>
+		<ConvertValues />
+		<DefaultValue>24</DefaultValue>
+		<CharsLimit></CharsLimit>
+		<IgnoreNullOrEmpty>true</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+</ArrayOfFeedAttribute>

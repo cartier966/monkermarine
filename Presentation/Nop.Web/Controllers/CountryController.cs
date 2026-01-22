@@ -1,37 +1,41 @@
-﻿using System.Web.Mvc;
+﻿using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
 using Nop.Web.Factories;
-using Nop.Web.Framework;
+using Nop.Web.Framework.Mvc.Filters;
 
 namespace Nop.Web.Controllers
 {
     public partial class CountryController : BasePublicController
 	{
-		#region Fields
+        #region Fields
 
         private readonly ICountryModelFactory _countryModelFactory;
-
-	    #endregion
-
-		#region Constructors
+        
+        #endregion
+        
+        #region Ctor
 
         public CountryController(ICountryModelFactory countryModelFactory)
 		{
-            this._countryModelFactory = countryModelFactory;
+            _countryModelFactory = countryModelFactory;
 		}
-
+        
         #endregion
-
+        
         #region States / provinces
 
         //available even when navigation is not allowed
-        [PublicStoreAllowNavigation(true)]
-        [AcceptVerbs(HttpVerbs.Get)]
-        public virtual ActionResult GetStatesByCountryId(string countryId, bool addSelectStateItem)
+        [CheckAccessPublicStore(true)]
+        //ignore SEO friendly URLs checks
+        [CheckLanguageSeoCode(true)]
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> GetStatesByCountryId(string countryId, bool addSelectStateItem)
         {
-            var model = _countryModelFactory.GetStatesByCountryId(countryId, addSelectStateItem);
-            return Json(model, JsonRequestBehavior.AllowGet);
+            var model = await _countryModelFactory.GetStatesByCountryIdAsync(countryId, addSelectStateItem);
+            
+            return Json(model);
         }
-
+        
         #endregion
     }
 }

@@ -1,0 +1,173 @@
+﻿@model FoxNetSoft.Plugin.Feed.Manager.Models.FeedRecModel
+@if (Model.TypeFeedName.StartsWith("Amazon", StringComparison.InvariantCultureIgnoreCase))
+{
+    <text>
+    <script>
+        $(document).ready(function () {
+            $('.amazonsettings').showElement();
+        });
+    </script>
+    </text>
+}
+<div class="cards-group">
+    <div class="card card-default">
+        <div class="card-body">
+            <p>
+                @T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.UploadSettings.FTPSettings")
+            </p>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="FTPSettings.Enabled" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="FTPSettings.Enabled" />
+                    <span asp-validation-for="FTPSettings.Enabled"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="FTPSettings.Protocol" />
+                </div>
+                <div class="col-md-9">
+                    <nop-select asp-for="FTPSettings.Protocol" asp-items="Model.FTPSettings.ProtocolValues" style="width:100px;" />
+                    <span asp-validation-for="FTPSettings.Protocol"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="FTPSettings.HostName" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="FTPSettings.HostName" />
+                    <span asp-validation-for="FTPSettings.HostName"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="FTPSettings.Port" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="FTPSettings.Port" />
+                    <span asp-validation-for="FTPSettings.Port"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="FTPSettings.UserName" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="FTPSettings.UserName" />
+                    <span asp-validation-for="FTPSettings.UserName"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="FTPSettings.Password" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="FTPSettings.Password" />
+                    <span asp-validation-for="FTPSettings.Password"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="FTPSettings.PassiveMode" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="FTPSettings.PassiveMode" />
+                    <span asp-validation-for="FTPSettings.PassiveMode"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">&nbsp;</div>
+                <div class="col-md-9">
+                    <input type="submit" name="uploadftpfile" class="k-button" value="@T("Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.Fields.UploadFileMaually")" />
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card card-default amazonsettings" style="display:none;">
+        <div class="card-body">
+            <p>
+                @T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.UploadSettings.AmazonSettings")
+            </p>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="AmazonSettings.Enabled" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="AmazonSettings.Enabled" />
+                    <span asp-validation-for="AmazonSettings.Enabled"></span>
+                </div>
+            </div>
+            <p>
+                North America (NA) 	https://mws.amazonservices.com<br />
+                Europe (EU) 	https://mws-eu.amazonservices.com<br />
+                India (IN) 	https://mws.amazonservices.in<br />
+                China (CN) 	https://mws.amazonservices.com.cn<br />
+                Japan (JP) 	https://mws.amazonservices.jp
+            </p>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="AmazonSettings.AmazonMWSEndpoint" />
+                </div>
+                <div class="col-md-9">
+                    <nop-select asp-for="AmazonSettings.AmazonMWSEndpoint" asp-items="Model.AmazonSettings.AmazonMWSEndpointValues" />
+                    <span asp-validation-for="AmazonSettings.AmazonMWSEndpoint"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="AmazonSettings.MarketplaceID" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="AmazonSettings.MarketplaceID" />
+                    <span asp-validation-for="AmazonSettings.MarketplaceID"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="AmazonSettings.SellerID" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="AmazonSettings.SellerID" />
+                    <span asp-validation-for="AmazonSettings.SellerID"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="AmazonSettings.AccessKeyID" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="AmazonSettings.AccessKeyID" />
+                    <span asp-validation-for="AmazonSettings.AccessKeyID"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="AmazonSettings.SecretKey" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="AmazonSettings.SecretKey" />
+                    <span asp-validation-for="AmazonSettings.SecretKey"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="AmazonSettings.MWSAuthToken" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="AmazonSettings.MWSAuthToken" />
+                    <span asp-validation-for="AmazonSettings.MWSAuthToken"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">&nbsp;</div>
+                <div class="col-md-9">
+                    <input type="submit" name="uploadamazonfile" class="k-button" value="@T("Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.Fields.UploadFileMaually")" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

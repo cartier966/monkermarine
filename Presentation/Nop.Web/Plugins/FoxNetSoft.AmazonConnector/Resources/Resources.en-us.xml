@@ -1,0 +1,170 @@
+﻿<Language Name="English" IsRightToLeft="false">
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.IsRegisted">
+    <Value>Registered version.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.IsNoRegisted">
+    <Value>Unregistered version is fully operational. Only 50 orders will be imported.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.IsExpired">
+    <Value>Your license has expired, you should renew the license with a 50% discount.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.StoreUrl">
+    <Value>Website address (for registration)</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.StoreUrl.Hint">
+    <Value>Website address (for registration).</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.showDebugInfo">
+    <Value>Enable Debugging</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.showDebugInfo.Hint">
+    <Value>Write debugging information into file. In ~/App_Data/ folder.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.Enabled">
+    <Value>Enable plugin</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.Enabled.Hint">
+    <Value>Enable plugin.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.SerialNumber">
+    <Value>Serial number</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.SerialNumber.Hint">
+    <Value>Serial number.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.AmazonMWSEndpoint">
+    <Value>Amazon MWS Endpoint</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.AmazonMWSEndpoint.Hint">
+    <Value>Select Amazon MWS Endpoint from the list.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.MarketplaceID">
+    <Value>Marketplace IDs (comma separated)</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.MarketplaceID.Hint">
+    <Value>Marketplace IDs (comma separated), from what you want to read orders.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.SellerID">
+    <Value>Seller ID</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.SellerID.Hint">
+    <Value>Seller ID.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.AccessKeyID">
+    <Value>AWS Access Key ID</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.AccessKeyID.Hint">
+    <Value>AWS Access Key ID.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.SecretKey">
+    <Value>Secret Key</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.SecretKey.Hint">
+    <Value>SecretKey.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.MWSAuthToken">
+    <Value>MWSAuthToken (only for developer)</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.MWSAuthToken.Hint">
+    <Value>MWSAuthToken. Represents the authorization of a specific developer of a web application by a specific Amazon seller.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.LastUpdated">
+    <Value>Last updated</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.LastUpdated.Hint">
+    <Value>Last updated.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.UseOneCustomerForAllOrders">
+    <Value>Use one virtual customer for all Amazon orders</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.UseOneCustomerForAllOrders.Hint">
+    <Value>Use one virtual customer for all Amazon orders. Plugin creates a new customer with e-mail buyer@orderamazon.com</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.NewProduct">
+    <Value>What to do if the product is not found</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.NewProduct.Hint">
+    <Value>What to do if the product is not found. Plugin can create new product, can use one virtual product with ASIN=UnknowAmazonProduct for all unknown products, or doesn't do anything.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.VirtualEmailAddress">
+    <Value>Virtual email address for Amazon's customer</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.VirtualEmailAddress.Hint">
+    <Value>Virtual email address for Amazon's customer. Default value is buyer@orderamazon.com. You can set our virtual email address amazon_customer@foxnetsoft.com.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.SendTrackNumber">
+    <Value>Send tracknumbers back to Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.SendTrackNumber.Hint">
+    <Value>Send tracknumbers back to Amazon.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.NotImportProducts">
+    <Value>Not load products from Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.NotImportProducts.Hint">
+    <Value>Not load products from Amazon. You will have empty orders with amounts but without any products.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.PriceMarkup">
+    <Value>Price Markup</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.PriceMarkup.Hint">
+    <Value>>Price Markup percentage. Ex. 20% per Amazon.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.UploadPrice">
+    <Value>Upload Prices</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.UploadPrice.Hint">
+    <Value>Upload new prices back to Amazon.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.UploadStockQuantity">
+    <Value>Upload Stock Quantity</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.UploadStockQuantity.Hint">
+    <Value>Upload new stock quantities back to Amazon.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.ProductKey">
+    <Value>Select product SKU</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.ProductKey.Hint">
+    <Value>Provide product SKU for uploading prices and stock quantities back to Amazon and mapping products between Amazon and nop store.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ClearLogFile">
+    <Value>Clear the log-file</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.GetLogFile">
+    <Value>Download the log-file</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Name">
+    <Value>Amazon Connector</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.QuestionEdit">
+    <Value>Do you want to save ASIN?</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.QuestionDelete">
+    <Value>Do you want to delete ASIN?</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ButtonEdit">
+    <Value>Save</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ButtonDelete">
+    <Value>Delete</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ManualRunPriceQuantityTask.Message">
+    <Value>Manually run task for uploading prices and stock quantities to Amazon.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ManualRunTask.Message">
+    <Value>Manually run task for reading orders from Amazon.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ManualRunTask.Button">
+    <Value>Run now</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ManualRunTask.Question">
+    <Value>Do you want to run task now?</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ASIN">
+    <Value>ASIN</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ASIN.Hint">
+    <Value>ASIN</Value>
+  </LocaleResource>
+</Language>

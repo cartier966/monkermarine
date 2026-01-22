@@ -1,0 +1,893 @@
+﻿<Language Name="English" IsRightToLeft="false">
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.IsRegisted">
+    <Value>Registered version.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.IsNoRegisted">
+    <Value>Unregistered version is fully operational. Only 50 products will be exported.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.IsExpired">
+    <Value>Your license has expired, you should renew the license with a 50% discount.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.StoreUrl">
+    <Value>Website address (for registration)</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.StoreUrl.Hint">
+    <Value>Website address (for registration).</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.showDebugInfo">
+    <Value>Enable Debugging</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.showDebugInfo.Hint">
+    <Value>Write debugging information into file. In ~/App_Data/ folder.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.SerialNumber">
+    <Value>Serial number</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.SerialNumber.Hint">
+    <Value>Serial number.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.ProductsPerRequest">
+    <Value>Products per one request</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.ProductsPerRequest.Hint">
+    <Value>How many products plugin will try to read from MS SQL Server per one request.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.ProductsBeforePause">
+    <Value>Products before pause</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.ProductsBeforePause.Hint">
+    <Value>How many products plugin will save to file before making pause.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.PauseMilliSecond">
+    <Value>Pause (milliseconds)</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.PauseMilliSecond.Hint">
+    <Value>Plugin will do pause between saving data to file.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.UseExternalPictureService">
+    <Value>Use external picture service</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.UseExternalPictureService.Hint">
+    <Value>Use external picture service for extremal plugin for creation pictures (ex. you want to use CDN URL for pictures, etc.).</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.UseCDNForPictureUrls">
+    <Value>Enable CDN for pictures</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.UseCDNForPictureUrls.Hint">
+    <Value>Enable CDN for pictures.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.CDNPictureUrl">
+    <Value>CDN URL for pictures</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.CDNPictureUrl.Hint">
+    <Value>CDN URL for pictures.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.FeedFolder">
+    <Value>Feed Folder</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.FeedFolder.Hint">
+    <Value>Set the folder for feed files. By default plugin saves feed file in this folder 'files/exportimport'. Use reletive path.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.UseLoadBalancer">
+    <Value>Use Load Balancer (remove https)</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Settings.UseLoadBalancer.Hint">
+    <Value>Enable it if nopcommerce uses Load Balancer without https, this parameter removes https from the store URL.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.ClearLogFile">
+    <Value>Clear the log-file</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.GetLogFile">
+    <Value>Download the log-file</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Name">
+    <Value>Feed Manager</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Added">
+    <Value>The new feed has been added successfully.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Updated">
+    <Value>The feed has been updated successfully.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Deleted">
+    <Value>The feed has been deleted successfully.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.ActivityLog.Add">
+    <Value>Added feed ('{0}')</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.ActivityLog.Edit">
+    <Value>Edited feed ('{0}')</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.ActivityLog.Delete">
+    <Value>Deleted feed ('{0}')</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.List.Manage">
+    <Value>Manage feeds</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Generate">
+    <Value>Generate</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Running">
+    <Value>Running...</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.BackToList">
+    <Value>Back to list</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.AddNew">
+    <Value>Add a new feed</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Edit">
+    <Value>Edit the feed</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Tab.Info">
+    <Value>Info</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Tab.FeedSettings">
+    <Value>Feed Settings</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Tab.ProductFilter">
+    <Value>Product Filter</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Tab.Requirements">
+    <Value>Advanced Filter</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Tab.Shedule">
+    <Value>Schedule Settings</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Tab.UploadSettings">
+    <Value>Upload Settings</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Tab.Tools">
+    <Value>Tools</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.UploadSettings.FTPSettings">
+    <Value>FTP Settings</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.UploadSettings.AmazonSettings">
+    <Value>Amazon Settings</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.Fields.Enabled">
+    <Value>Enabled</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.Fields.Enabled.Hint">
+    <Value>Enabled.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.Fields.Protocol">
+    <Value>Protocol</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.Fields.Protocol.Hint">
+    <Value>Protocol FTP/FTPS/SFTP</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.Fields.HostName">
+    <Value>Host Name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.Fields.HostName.Hint">
+    <Value>Host Name. e.g. ftp.domain.com.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.Fields.Port">
+    <Value>Port</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.Fields.Port.Hint">
+    <Value>Port.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.Fields.UserName">
+    <Value>User Name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.Fields.UserName.Hint">
+    <Value>User Name.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.Fields.Password">
+    <Value>Password</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.Fields.Password.Hint">
+    <Value>Password.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.Fields.PassiveMode">
+    <Value>Passive Mode</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.Fields.PassiveMode.Hint">
+    <Value>Passive Mode.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.Fields.UploadFileMaually">
+    <Value>Manually upload files</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.UploadFile.Success">
+    <Value>The file has been successfully uploaded.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FTPSettings.UploadFile.Error">
+    <Value>The file hasn't been uploaded.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.Fields.UploadFileMaually">
+    <Value>Manually upload files</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.UploadFile.Success">
+    <Value>The file has been successfully uploaded.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.UploadFile.Error">
+    <Value>The file hasn't been uploaded.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.Fields.Enabled">
+    <Value>Enabled</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.Fields.Enabled.Hint">
+    <Value>Upload the feed file to Amazon.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.Fields.AmazonMWSEndpoint">
+    <Value>Amazon MWS Endpoint</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.Fields.AmazonMWSEndpoint.Hint">
+    <Value>Select Amazon MWS Endpoint from the list.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.Fields.MarketplaceID">
+    <Value>Marketplace IDs (comma separated)</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.Fields.MarketplaceID.Hint">
+    <Value>Marketplace IDs (comma separated), in which you don't want to upload the feed files.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.Fields.SellerID">
+    <Value>Seller ID</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.Fields.SellerID.Hint">
+    <Value>Provide Seller ID.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.Fields.AccessKeyID">
+    <Value>AWS Access Key ID</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.Fields.AccessKeyID.Hint">
+    <Value>Provide AWS Access Key ID.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.Fields.SecretKey">
+    <Value>Secret Key</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.Fields.SecretKey.Hint">
+    <Value>Provide SecretKey.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.Fields.MWSAuthToken">
+    <Value>MWSAuthToken (only for developer)</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.AmazonSettings.Fields.MWSAuthToken.Hint">
+    <Value>Provide MWSAuthToken. Represents the authorization of a specific developer of a web application by a specific Amazon seller.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedFile.Fields.Type">
+    <Value>Type</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedFile.Fields.FileUrl">
+    <Value>Url for feed file</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedFile.Fields.CreatedOn">
+    <Value>Created</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Id">
+    <Value>Id</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Id.Hint">
+    <Value>The feed Id.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Files">
+    <Value>Files</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Name">
+    <Value>Name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Name.Hint">
+    <Value>Feed name.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Name.Required">
+    <Value>Name is required.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.PictureUrl">
+    <Value>Picture</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Encoding">
+    <Value>Encoding</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Encoding.Hint">
+    <Value>Encoding.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.AdminComment">
+    <Value>Admin Comment</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.AdminComment.Hint">
+    <Value>Admin Comment.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.DefaultMapCategory">
+    <Value>Default category (Google, Amazon, etc.)</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.DefaultMapCategory.Hint">
+    <Value>The default Google, Amazon, etc. category to use if one is not specified.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Store">
+    <Value>Store</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Store.Hint">
+    <Value>Select the specific store.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Language">
+    <Value>Language</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Language.Hint">
+    <Value>Select the specific language.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.TypeFeed">
+    <Value>Type</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.TypeFeed.Hint">
+    <Value>Select the specific type.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.TypeFeed.Required">
+    <Value>TypeFeed is required.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.ExportFileName">
+    <Value>Export file name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.ExportFileName.Hint">
+    <Value>File Name without suffix - . xml or .csv will be added according to selected feed type.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.ExportFileName.Required">
+    <Value>Export file name is required.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.ExportFileName.Tokens">
+    <Value>You can use the next tokens in the file name for current date and time for creating the feed file: %yyyy% - year, %mm% - month,  %dd% - day, %hh% - hour, %mi% - minute.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.MerchantId">
+    <Value>MerchantId</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.MerchantId.Hint">
+    <Value>MerchantId for Amazon.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Header1">
+    <Value>Header line 1</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Header1.Hint">
+    <Value>Header line 1 for Amazon template.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.List.EnableScheduler">
+    <Value>Scheduler</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.EnableScheduler">
+    <Value>Enable Scheduler</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.EnableScheduler.Hint">
+    <Value>If this import template has Scheduler.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.ProductPictureSize">
+    <Value>Product image size</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.ProductPictureSize.Hint">
+    <Value>Default size (pixels) for product images.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.CategoryPathDelimiter">
+    <Value>Category path delimiter</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.CategoryPathDelimiter.Hint">
+    <Value>Category path delimiter.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.DecimalDelimiter">
+    <Value>Decimal Delimiter</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.DecimalDelimiter.Hint">
+    <Value>Decimal Delimiter.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.PriceFormat">
+    <Value>Price format</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.PriceFormat.Hint">
+    <Value>Price format.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.DatetimeFormat">
+    <Value>Datetime format</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.DatetimeFormat.Hint">
+    <Value>Datetime format.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.PriceMarkup">
+    <Value>Price Markup</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.PriceMarkup.Hint">
+    <Value>Price Markup percentage. Ex. 20% per Amazon.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Compression">
+    <Value>Compress File</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Compression.Hint">
+    <Value>Compress File.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.UseStaticFileName">
+    <Value>Use static file name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.UseStaticFileName.Hint">
+    <Value>Use static file name. By default plugin generates name like filename_language-currency_storeid.xml.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.ExportGrouped">
+    <Value>Export Grouped products</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.ExportGrouped.Hint">
+    <Value>Export Grouped products. By default plugin only exports only simple products.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.ExportProductCombinations">
+    <Value>Export product combinations</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.ExportProductCombinations.Hint">
+    <Value>Export product combinations. By default plugin only exports only simple products. With this parameters plugin will create new virtual products with new ID.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.SkipMainProduct">
+    <Value>Skip main product</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.SkipMainProduct.Hint">
+    <Value>Don't export main product if you use 'Export product combinations' or 'Export Grouped products'. Plugin will export only subproducts.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Currency">
+    <Value>Currency</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Currency.Hint">
+    <Value>Select the default currency that will be used to generate the price.</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ExportActionAdjustment.none">
+    <Value>None</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ExportActionAdjustment.cdata">
+    <Value>Character data</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ExportActionAdjustment.decode_html_entity">
+    <Value>Decode html entities</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ExportActionAdjustment.decode_special_chars">
+    <Value>Decode html special chars</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ExportActionAdjustment.delete_spaces">
+    <Value>Delete spaces</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ExportActionAdjustment.encode_html_entity">
+    <Value>Encode html entities</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ExportActionAdjustment.encode_special_chars">
+    <Value>Encode html special chars</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ExportActionAdjustment.remove_eol">
+    <Value>Remove end of lines</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ExportActionAdjustment.strip_tags">
+    <Value>Strip tags</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.TypeActiveAdjustment.Inherited">
+    <Value>Inherited</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.TypeActiveAdjustment.Yes">
+    <Value>Yes</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.TypeActiveAdjustment.No">
+    <Value>No</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ConditionOperatorAdjustment.EqualTo">
+    <Value>Equal To</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ConditionOperatorAdjustment.NotEqualTo">
+    <Value>Not Equal To</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ConditionOperatorAdjustment.LessThan">
+    <Value>Less Than</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ConditionOperatorAdjustment.GreaterThan">
+    <Value>Greater Than</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ConditionOperatorAdjustment.LessThanOrEqualTo">
+    <Value>Less Than Or Equal To</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ConditionOperatorAdjustment.GreaterThanOrEqualTo">
+    <Value>Greater Than Or Equal To</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ExportFileTypeAdjustment.XML">
+    <Value>xml         </Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ExportFileTypeAdjustment.TXT">
+    <Value>TXT         </Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ExportFileTypeAdjustment.TSV">
+    <Value>TSV         </Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ExportFileTypeAdjustment.CSV">
+    <Value>CSV         </Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ExportFileTypeAdjustment.XLSX">
+    <Value>XLSX        </Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ExportFileTypeAdjustment.JSON">
+    <Value>JSON        </Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.EncodingAdjustment.UTF8">
+    <Value>utf-8       </Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.EncodingAdjustment.Windows1251">
+    <Value>windows-1251</Value>
+  </LocaleResource>
+  <LocaleResource Name="enums.FoxNetSoft.Plugin.Feed.Manager.Domain.EncodingAdjustment.ISO88597">
+    <Value>ISO-8859-7</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.SaveBeforeEdit">
+    <Value>You need to save the feed before you can add feed attributes for this feed page.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.SaveBeforeEdit">
+    <Value>You need to save the feed before you can add product filters for this feed page.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.OpenFeedFile">
+    <Value>Open Feed File</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.None">
+    <Value>None</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.Id">
+    <Value>Id</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.Id.Hint">
+    <Value>Id</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.FeedCaption">
+    <Value>Caption</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.FeedCaption.Hint">
+    <Value>Caption</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.FeedName">
+    <Value>Feed Name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.FeedName.Hint">
+    <Value>Feed Name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.Prefix">
+    <Value>Prefix</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.Prefix.Hint">
+    <Value>Prefix</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.Info">
+    <Value>Info</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.XPath">
+    <Value>XPath</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.XPath.Hint">
+    <Value>XPath</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.XAttributeName">
+    <Value>XAttribute Name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.XAttributeName.Hint">
+    <Value>XAttribute Name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.XAttributeValue">
+    <Value>XAttribute Value</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.XAttributeValue.Hint">
+    <Value>XAttribute Value</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.Suffix">
+    <Value>Suffix</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.Suffix.Hint">
+    <Value>Suffix</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.DefaultValue">
+    <Value>Default value</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.DefaultValue.Hint">
+    <Value>Default value</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.CharsLimit">
+    <Value>Chars limit</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.CharsLimit.Hint">
+    <Value>Chars limit</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.Required">
+    <Value>Required</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.Required.Hint">
+    <Value>Required</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.IgnoreNullOrEmpty">
+    <Value>Ignore Null Or Empty</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.IgnoreNullOrEmpty.Hint">
+    <Value>Ignore Null Or Empty</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.FieldName">
+    <Value>Field name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.FieldName.Hint">
+    <Value>Field name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.FieldNameCode">
+    <Value>Field name code</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.FieldNameCode.Hint">
+    <Value>Field name code.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.UseCDATA">
+    <Value>Use CDATA</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.UseCDATA.Hint">
+    <Value>Use CDATA</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.AdvancedField">
+    <Value>Advanced</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.AdvancedField.Hint">
+    <Value>Advanced</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.RowSourceType">
+    <Value>RowSourceType</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.RowSourceType.Hint">
+    <Value>RowSourceType</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.RowSource">
+    <Value>RowSource</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.RowSource.Hint">
+    <Value>RowSource</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.AttributeControlType">
+    <Value>Control</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.AttributeControlType.Hint">
+    <Value>Control (TextBox or DropdownList).</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.ActionName">
+    <Value>Post-process action</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.Fields.ActionName.Hint">
+    <Value>Post-process action</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.TypeActive">
+    <Value>Exported</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.TypeActive.Hint">
+    <Value>Exported.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.showAdvancedFileds">
+    <Value>Show advanced fields</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.showAdvancedFileds.Hint">
+    <Value>Show advanced fields.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.DefaulValues">
+    <Value>Default values</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.ASIN">
+    <Value>ASIN</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.ASIN.Hint">
+    <Value>ASIN (Amazon Standard Identification Number).</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.EPID">
+    <Value>EPID</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.EPID.Hint">
+    <Value>EPID (eBay Product ID).</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.CategoryMap">
+    <Value>CategoryMap</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.CategoryMap.Hint">
+    <Value>Default category (Google, Amazon, etc.)</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.EditValueDetails">
+    <Value>Edit default values details</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.ShowAdvancedFields">
+    <Value>Show advanced fields</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.ShowAdvancedFields.Hint">
+    <Value>Show advanced fields</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.List.Store">
+    <Value>Store</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.List.Store.Hint">
+    <Value>Search by a specific store.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.List.TypeFeed">
+    <Value>Type</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.List.TypeFeed.Hint">
+    <Value>Search by a specific type of the feed.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.ReportUnexportedProducts.Caption">
+    <Value>Get info about products which didn't put in the feed file. This report can help you to check the list of such products. Report has two columns Id and Name of products.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.ReportUnexportedProducts.Button">
+    <Value>Download report</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.FeedFile">
+    <Value>Feed file</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.FeedFile.Hint">
+    <Value>Feed file.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.ZipFile">
+    <Value>Zip file</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.ZipFile.Hint">
+    <Value>Zip file.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.ReportFile">
+    <Value>Report file</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.ReportFile.Hint">
+    <Value>Report file.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttributes.EditAttributeDetails">
+    <Value>Edit values for [{0}] attribute. Feed: {1}</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttributes.BackToFeed">
+    <Value>back to feed details</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Menu.Brand">
+    <Value>FoxNetSoft</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Menu.Name">
+    <Value>Feed Manager</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Menu.Feeds">
+    <Value>Feeds</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Menu.Configure">
+    <Value>Configure</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Copy">
+    <Value>Copy feed template</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Copy.Name.New">
+    <Value>{0} - copy</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Copied">
+    <Value>The feed template has been copied successfully</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Categories.Manage">
+    <Value>Manage Categories</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.Property">
+    <Value>Property</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.Property.Hint">
+    <Value>Choose the property from the list.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.Operator">
+    <Value>Operator</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.Operator.Hint">
+    <Value>Choose the operator from the list.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.Value">
+    <Value>Value</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.Value.Hint">
+    <Value>Set the value.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.AddNew">
+    <Value>Add a new product requirement</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.RequirementType">
+    <Value>Product rule requirement type</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.RequirementType.Hint">
+    <Value>You can choose one of the following requirement types, or add a requirement group to use several requirement types simultaneously.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.RequirementType.Select">
+    <Value>Select requirement type</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.FailedToSave">
+    <Value>Failed to save requirement</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.GroupIsEmpty">
+    <Value>The group is empty</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.GroupName">
+    <Value>Group name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.GroupName.Hint">
+    <Value>Specify name of the requirement group (e.g. "Permitted customer roles").</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.InteractionTypeInGroup">
+    <Value>Interaction type in this group is</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.RequirementGroup">
+    <Value>Add to group</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.RequirementGroup.Hint">
+    <Value>Choose the group you want the requirement group you’re creating to be assigned to</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.RequirementGroup.Title">
+    <Value>Group</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.Requirement.Title">
+    <Value>Requirement</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.RemoveRequirement">
+    <Value>Remove requirement</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.RemoveGroup">
+    <Value>Remove group</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.Saved">
+    <Value>Product rule requirement saved</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.Description">
+    <Value><![CDATA[Set up requirements to a created feed file if you want to limit it to certain user categories depending on any requirements, etc. You can use single requirement type, or group several types and apply them simultaneously.<br>Requirement group is a useful feature for creating feed template requirement templates. You can create a requirement group just once and then use it every time you want this limitation to be applied. You can include one requirement group into another one if needed.]]></Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.SaveBeforeEdit">
+    <Value>You need to save the feed template before you can add requirements for this page.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ProductOperators.Category">
+    <Value>Category</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ProductOperators.Manufacturer">
+    <Value>Manufacturer</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ProductOperators.Vendor">
+    <Value>Vendor</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ProductOperators.Price">
+    <Value>Price</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ProductOperators.Quantity">
+    <Value>Quantity</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ProductOperators.PreOrder">
+    <Value>Pre Order</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ProductOperators.FreeShipping">
+    <Value>Free Shipping</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ProductOperators.Warehouse">
+    <Value>Warehouse</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ProductOperators.HasGtin">
+    <Value>Has Gtin</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ProductOperators.Weight">
+    <Value>Weight</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ProductOperators.Height">
+    <Value>Height</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ProductOperators.Length">
+    <Value>Length</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ProductOperators.Width">
+    <Value>Width</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ProductOperators.TierPriceQuantity">
+    <Value>Tier Price Quantity</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.ProductOperators.EnabledBuyButton">
+    <Value>Enabled 'Add to cart' button</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.RequirementBoolean.Yes">
+    <Value>Yes</Value>
+  </LocaleResource>
+  <LocaleResource Name="Enums.FoxNetSoft.Plugin.Feed.Manager.Domain.RequirementBoolean.No">
+    <Value>No</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.DownloadSchema">
+    <Value>Download Schema</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.UploadSchema">
+    <Value>Upload Schema</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.UploadSchema.Title">
+    <Value>Upload Feed XML Schema to the server</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.UploadSchema.Tip">
+    <Value>You will upload feed schema file to the server and replace existing one.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.UploadSchema.Warning">
+    <Value>Important! You will overwrite your settings.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.UploadSchema.File">
+    <Value>XML Feed Schema</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.FoxNetSoft.Plugin.Feed.Manager.Requirements.Alert.FailedGetDiscountRequirements">
+    <Value>Failed to load requirements info. Please refresh the page.</Value>
+  </LocaleResource>
+</Language>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ArrayOfFeedAttribute xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <FeedAttribute>
+    <Id>1</Id>
+    <FeedCaption>id</FeedCaption>
+    <FeedName>id</FeedName>
+    <FieldNameCode>id</FieldNameCode>
+    <ConvertValues />
+    <Required>true</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+    <AdvancedField>true</AdvancedField>
+  </FeedAttribute>
+	<FeedAttribute>
+		<Id>2</Id>
+		<FeedCaption>override</FeedCaption>
+		<FeedName>override</FeedName>
+		<FieldNameCode>languagecode</FieldNameCode>
+		<ConvertValues />
+		<Required>true</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+		<AdvancedField>true</AdvancedField>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>3</Id>
+		<FeedCaption>title</FeedCaption>
+		<FeedName>title</FeedName>
+		<FieldNameCode>name</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit>100</CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>6</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>4</Id>
+		<FeedCaption>description</FeedCaption>
+		<FeedName>description</FeedName>
+		<Prefix />
+		<DefaultValue />
+		<FieldNameCode>fulldescription</FieldNameCode>
+		<Suffix />
+		<ConvertValues />
+		<CharsLimit>5000</CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>2</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>50</Id>
+		<FeedCaption>short_description</FeedCaption>
+		<FeedName>short_description</FeedName>
+		<FieldNameCode>shortdescription</FieldNameCode>
+		<CharsLimit>1000</CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>2</ActionId>
+	</FeedAttribute>
+  <FeedAttribute>
+    <Id>11</Id>
+    <FeedCaption>brand</FeedCaption>
+    <FeedName>brand</FeedName>
+    <FieldNameCode>manufacturer</FieldNameCode>
+    <CharsLimit>70</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+</ArrayOfFeedAttribute>

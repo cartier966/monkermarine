@@ -1,8 +1,8 @@
-﻿using Nop.Web.Framework.Mvc;
+﻿using Nop.Web.Framework.Models;
 
 namespace Nop.Web.Models.Checkout
 {
-    public partial class CheckoutPickupPointModel : BaseNopModel
+    public partial record CheckoutPickupPointModel : BaseNopModel
     {
         public string Id { get; set; }
 
@@ -15,6 +15,8 @@ namespace Nop.Web.Models.Checkout
         public string Address { get; set; }
 
         public string City { get; set; }
+
+        public string County { get; set; }
 
         public string StateName { get; set; }
 

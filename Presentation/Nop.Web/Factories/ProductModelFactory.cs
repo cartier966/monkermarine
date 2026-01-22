@@ -1,19 +1,22 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
-using System.Web;
-using System.Web.Mvc;
+using System.Net;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Nop.Core;
 using Nop.Core.Caching;
 using Nop.Core.Domain.Catalog;
 using Nop.Core.Domain.Customers;
 using Nop.Core.Domain.Media;
 using Nop.Core.Domain.Orders;
+using Nop.Core.Domain.Security;
 using Nop.Core.Domain.Seo;
+using Nop.Core.Domain.Shipping;
 using Nop.Core.Domain.Vendors;
 using Nop.Services.Catalog;
+using Nop.Services.Common;
 using Nop.Services.Customers;
 using Nop.Services.Directory;
 using Nop.Services.Helpers;
@@ -22,10 +25,8 @@ using Nop.Services.Media;
 using Nop.Services.Security;
 using Nop.Services.Seo;
 using Nop.Services.Shipping.Date;
-using Nop.Services.Stores;
 using Nop.Services.Tax;
 using Nop.Services.Vendors;
-using Nop.Web.Framework.Security.Captcha;
 using Nop.Web.Infrastructure.Cache;
 using Nop.Web.Models.Catalog;
 using Nop.Web.Models.Common;
@@ -39,109 +40,122 @@ namespace Nop.Web.Factories
     public partial class ProductModelFactory : IProductModelFactory
     {
         #region Fields
-        
-        private readonly ISpecificationAttributeService _specificationAttributeService;
+
+        private readonly CaptchaSettings _captchaSettings;
+        private readonly CatalogSettings _catalogSettings;
+        private readonly CustomerSettings _customerSettings;
         private readonly ICategoryService _categoryService;
-        private readonly IManufacturerService _manufacturerService;
-        private readonly IProductService _productService;
-        private readonly IVendorService _vendorService;
-        private readonly IProductTemplateService _productTemplateService;
-        private readonly IProductAttributeService _productAttributeService;
-        private readonly IWorkContext _workContext;
-        private readonly IStoreContext _storeContext;
-        private readonly ITaxService _taxService;
         private readonly ICurrencyService _currencyService;
-        private readonly IPictureService _pictureService;
+        private readonly ICustomerService _customerService;
+        private readonly IDateRangeService _dateRangeService;
+        private readonly IDateTimeHelper _dateTimeHelper;
+        private readonly IDownloadService _downloadService;
+        private readonly IGenericAttributeService _genericAttributeService;
         private readonly ILocalizationService _localizationService;
-        private readonly IMeasureService _measureService;
+        private readonly IManufacturerService _manufacturerService;
+        private readonly IPermissionService _permissionService;
+        private readonly IPictureService _pictureService;
         private readonly IPriceCalculationService _priceCalculationService;
         private readonly IPriceFormatter _priceFormatter;
-        private readonly IWebHelper _webHelper;
-        private readonly IDateTimeHelper _dateTimeHelper;
-        private readonly IProductTagService _productTagService;
-        private readonly IAclService _aclService;
-        private readonly IStoreMappingService _storeMappingService;
-        private readonly IPermissionService _permissionService;
-        private readonly IDownloadService _downloadService;
         private readonly IProductAttributeParser _productAttributeParser;
-        private readonly IDateRangeService _dateRangeService;
+        private readonly IProductAttributeService _productAttributeService;
+        private readonly IProductService _productService;
+        private readonly IProductTagService _productTagService;
+        private readonly IProductTemplateService _productTemplateService;
+        private readonly IReviewTypeService _reviewTypeService;
+        private readonly ISpecificationAttributeService _specificationAttributeService;
+        private readonly IStaticCacheManager _staticCacheManager;
+        private readonly IStoreContext _storeContext;
+        private readonly IShoppingCartModelFactory _shoppingCartModelFactory;
+        private readonly ITaxService _taxService;
+        private readonly IUrlRecordService _urlRecordService;
+        private readonly IVendorService _vendorService;
+        private readonly IWebHelper _webHelper;
+        private readonly IWorkContext _workContext;
         private readonly MediaSettings _mediaSettings;
-        private readonly CatalogSettings _catalogSettings;
-        private readonly VendorSettings _vendorSettings;
-        private readonly CustomerSettings _customerSettings;
-        private readonly CaptchaSettings _captchaSettings;
+        private readonly OrderSettings _orderSettings;
         private readonly SeoSettings _seoSettings;
-        private readonly ICacheManager _cacheManager;
+        private readonly ShippingSettings _shippingSettings;
+        private readonly VendorSettings _vendorSettings;
 
         #endregion
 
-        #region Constructors
+        #region Ctor
 
-        public ProductModelFactory(ISpecificationAttributeService specificationAttributeService,
+        public ProductModelFactory(CaptchaSettings captchaSettings,
+            CatalogSettings catalogSettings,
+            CustomerSettings customerSettings,
             ICategoryService categoryService,
-            IManufacturerService manufacturerService,
-            IProductService productService,
-            IVendorService vendorService,
-            IProductTemplateService productTemplateService,
-            IProductAttributeService productAttributeService,
-            IWorkContext workContext,
-            IStoreContext storeContext,
-            ITaxService taxService,
             ICurrencyService currencyService,
-            IPictureService pictureService,
+            ICustomerService customerService,
+            IDateRangeService dateRangeService,
+            IDateTimeHelper dateTimeHelper,
+            IDownloadService downloadService,
+            IGenericAttributeService genericAttributeService,
             ILocalizationService localizationService,
-            IMeasureService measureService,
+            IManufacturerService manufacturerService,
+            IPermissionService permissionService,
+            IPictureService pictureService,
             IPriceCalculationService priceCalculationService,
             IPriceFormatter priceFormatter,
-            IWebHelper webHelper,
-            IDateTimeHelper dateTimeHelper,
-            IProductTagService productTagService,
-            IAclService aclService,
-            IStoreMappingService storeMappingService,
-            IPermissionService permissionService,
-            IDownloadService downloadService,
             IProductAttributeParser productAttributeParser,
-            IDateRangeService dateRangeService,
+            IProductAttributeService productAttributeService,
+            IProductService productService,
+            IProductTagService productTagService,
+            IProductTemplateService productTemplateService,
+            IReviewTypeService reviewTypeService,
+            ISpecificationAttributeService specificationAttributeService,
+            IStaticCacheManager staticCacheManager,
+            IStoreContext storeContext,
+            IShoppingCartModelFactory shoppingCartModelFactory,
+            ITaxService taxService,
+            IUrlRecordService urlRecordService,
+            IVendorService vendorService,
+            IWebHelper webHelper,
+            IWorkContext workContext,
             MediaSettings mediaSettings,
-            CatalogSettings catalogSettings,
-            VendorSettings vendorSettings,
-            CustomerSettings customerSettings,
-            CaptchaSettings captchaSettings,
+            OrderSettings orderSettings,
             SeoSettings seoSettings,
-            ICacheManager cacheManager)
+            ShippingSettings shippingSettings,
+            VendorSettings vendorSettings)
         {
-            this._specificationAttributeService = specificationAttributeService;
-            this._categoryService = categoryService;
-            this._manufacturerService = manufacturerService;
-            this._productService = productService;
-            this._vendorService = vendorService;
-            this._productTemplateService = productTemplateService;
-            this._productAttributeService = productAttributeService;
-            this._workContext = workContext;
-            this._storeContext = storeContext;
-            this._taxService = taxService;
-            this._currencyService = currencyService;
-            this._pictureService = pictureService;
-            this._localizationService = localizationService;
-            this._measureService = measureService;
-            this._priceCalculationService = priceCalculationService;
-            this._priceFormatter = priceFormatter;
-            this._webHelper = webHelper;
-            this._dateTimeHelper = dateTimeHelper;
-            this._productTagService = productTagService;
-            this._aclService = aclService;
-            this._storeMappingService = storeMappingService;
-            this._permissionService = permissionService;
-            this._downloadService = downloadService;
-            this._productAttributeParser = productAttributeParser;
-            this._dateRangeService = dateRangeService;
-            this._mediaSettings = mediaSettings;
-            this._catalogSettings = catalogSettings;
-            this._vendorSettings = vendorSettings;
-            this._customerSettings = customerSettings;
-            this._captchaSettings = captchaSettings;
-            this._seoSettings = seoSettings;
-            this._cacheManager = cacheManager;
+            _captchaSettings = captchaSettings;
+            _catalogSettings = catalogSettings;
+            _customerSettings = customerSettings;
+            _categoryService = categoryService;
+            _currencyService = currencyService;
+            _customerService = customerService;
+            _dateRangeService = dateRangeService;
+            _dateTimeHelper = dateTimeHelper;
+            _downloadService = downloadService;
+            _genericAttributeService = genericAttributeService;
+            _localizationService = localizationService;
+            _manufacturerService = manufacturerService;
+            _permissionService = permissionService;
+            _pictureService = pictureService;
+            _priceCalculationService = priceCalculationService;
+            _priceFormatter = priceFormatter;
+            _productAttributeParser = productAttributeParser;
+            _productAttributeService = productAttributeService;
+            _productService = productService;
+            _productTagService = productTagService;
+            _productTemplateService = productTemplateService;
+            _reviewTypeService = reviewTypeService;
+            _specificationAttributeService = specificationAttributeService;
+            _staticCacheManager = staticCacheManager;
+            _storeContext = storeContext;
+            _shoppingCartModelFactory = shoppingCartModelFactory;
+            _taxService = taxService;
+            _urlRecordService = urlRecordService;
+            _vendorService = vendorService;
+            _webHelper = webHelper;
+            _workContext = workContext;
+            _mediaSettings = mediaSettings;
+            _orderSettings = orderSettings;
+            _seoSettings = seoSettings;
+            _shippingSettings = shippingSettings;
+            _vendorSettings = vendorSettings;
+
         }
 
         #endregion
@@ -149,44 +163,103 @@ namespace Nop.Web.Factories
         #region Utilities
 
         /// <summary>
+        /// Prepare the product specification models
+        /// </summary>
+        /// <param name="product">Product</param>
+        /// <param name="group">Specification attribute group</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the list of product specification model
+        /// </returns>
+        protected virtual async Task<IList<ProductSpecificationAttributeModel>> PrepareProductSpecificationAttributeModelAsync(Product product, SpecificationAttributeGroup group)
+        {
+            if (product == null)
+                throw new ArgumentNullException(nameof(product));
+
+            var productSpecificationAttributes = await _specificationAttributeService.GetProductSpecificationAttributesAsync(
+                    product.Id, specificationAttributeGroupId: group?.Id, showOnProductPage: true);
+
+            var result = new List<ProductSpecificationAttributeModel>();
+
+            foreach (var psa in productSpecificationAttributes)
+            {
+                var option = await _specificationAttributeService.GetSpecificationAttributeOptionByIdAsync(psa.SpecificationAttributeOptionId);
+
+                var model = result.FirstOrDefault(model => model.Id == option.SpecificationAttributeId);
+                if (model == null)
+                {
+                    var attribute = await _specificationAttributeService.GetSpecificationAttributeByIdAsync(option.SpecificationAttributeId);
+                    model = new ProductSpecificationAttributeModel
+                    {
+                        Id = attribute.Id,
+                        Name = await _localizationService.GetLocalizedAsync(attribute, x => x.Name)
+                    };
+                    result.Add(model);
+                }
+
+                var value = new ProductSpecificationAttributeValueModel
+                {
+                    AttributeTypeId = psa.AttributeTypeId,
+                    ColorSquaresRgb = option.ColorSquaresRgb,
+                    ValueRaw = psa.AttributeType switch
+                    {
+                        SpecificationAttributeType.Option => WebUtility.HtmlEncode(await _localizationService.GetLocalizedAsync(option, x => x.Name)),
+                        SpecificationAttributeType.CustomText => WebUtility.HtmlEncode(await _localizationService.GetLocalizedAsync(psa, x => x.CustomValue)),
+                        SpecificationAttributeType.CustomHtmlText => await _localizationService.GetLocalizedAsync(psa, x => x.CustomValue),
+                        SpecificationAttributeType.Hyperlink => $"<a href='{psa.CustomValue}' target='_blank'>{psa.CustomValue}</a>",
+                        _ => null
+                    }
+                };
+
+                model.Values.Add(value);
+            }
+
+            return result;
+        }
+
+        /// <summary>
         /// Prepare the product review overview model
         /// </summary>
         /// <param name="product">Product</param>
-        /// <returns>Product review overview model</returns>
-        protected virtual ProductReviewOverviewModel PrepareProductReviewOverviewModel(Product product)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the product review overview model
+        /// </returns>
+        protected virtual async Task<ProductReviewOverviewModel> PrepareProductReviewOverviewModelAsync(Product product)
         {
             ProductReviewOverviewModel productReview;
 
             if (_catalogSettings.ShowProductReviewsPerStore)
             {
-                string cacheKey = string.Format(ModelCacheEventConsumer.PRODUCT_REVIEWS_MODEL_KEY, product.Id, _storeContext.CurrentStore.Id);
+                var cacheKey = _staticCacheManager.PrepareKeyForDefaultCache(NopModelCacheDefaults.ProductReviewsModelKey, product, await _storeContext.GetCurrentStoreAsync());
 
-                productReview = _cacheManager.Get(cacheKey, () =>
+                productReview = await _staticCacheManager.GetAsync(cacheKey, async () =>
                 {
+                    var productReviews = await _productService.GetAllProductReviewsAsync(productId: product.Id, approved: true, storeId: (await _storeContext.GetCurrentStoreAsync()).Id);
+
                     return new ProductReviewOverviewModel
                     {
-                        RatingSum = product.ProductReviews
-                                .Where(pr => pr.IsApproved && pr.StoreId == _storeContext.CurrentStore.Id)
-                                .Sum(pr => pr.Rating),
-                        TotalReviews = product
-                                .ProductReviews
-                                .Count(pr => pr.IsApproved && pr.StoreId == _storeContext.CurrentStore.Id)
+                        RatingSum = productReviews.Sum(pr => pr.Rating),
+                        TotalReviews = productReviews.Count
                     };
                 });
             }
             else
             {
-                productReview = new ProductReviewOverviewModel()
+                productReview = new ProductReviewOverviewModel
                 {
                     RatingSum = product.ApprovedRatingSum,
                     TotalReviews = product.ApprovedTotalReviews
                 };
             }
+
             if (productReview != null)
             {
                 productReview.ProductId = product.Id;
                 productReview.AllowCustomerReviews = product.AllowCustomerReviews;
+                productReview.CanAddNewReview = await _productService.CanAddReviewAsync(product.Id, (await _storeContext.GetCurrentStoreAsync()).Id);
             }
+
             return productReview;
         }
 
@@ -195,11 +268,14 @@ namespace Nop.Web.Factories
         /// </summary>
         /// <param name="product">Product</param>
         /// <param name="forceRedirectionAfterAddingToCart">Whether to force redirection after adding to cart</param>
-        /// <returns>Product overview price model</returns>
-        protected virtual ProductOverviewModel.ProductPriceModel PrepareProductOverviewPriceModel(Product product, bool forceRedirectionAfterAddingToCart = false)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the product overview price model
+        /// </returns>
+        protected virtual async Task<ProductOverviewModel.ProductPriceModel> PrepareProductOverviewPriceModelAsync(Product product, bool forceRedirectionAfterAddingToCart = false)
         {
             if (product == null)
-                throw new ArgumentNullException("product");
+                throw new ArgumentNullException(nameof(product));
 
             var priceModel = new ProductOverviewModel.ProductPriceModel
             {
@@ -209,1382 +285,1624 @@ namespace Nop.Web.Factories
             switch (product.ProductType)
             {
                 case ProductType.GroupedProduct:
-                {
-                    #region Grouped product
+                    //grouped product
+                    await PrepareGroupedProductOverviewPriceModelAsync(product, priceModel);
 
-                    var associatedProducts = _productService.GetAssociatedProducts(product.Id,
-                        _storeContext.CurrentStore.Id);
-
-                    //add to cart button (ignore "DisableBuyButton" property for grouped products)
-                    priceModel.DisableBuyButton =
-                        !_permissionService.Authorize(StandardPermissionProvider.EnableShoppingCart) ||
-                        !_permissionService.Authorize(StandardPermissionProvider.DisplayPrices);
-
-                    //add to wishlist button (ignore "DisableWishlistButton" property for grouped products)
-                    priceModel.DisableWishlistButton =
-                        !_permissionService.Authorize(StandardPermissionProvider.EnableWishlist) ||
-                        !_permissionService.Authorize(StandardPermissionProvider.DisplayPrices);
-
-                    //compare products
-                    priceModel.DisableAddToCompareListButton = !_catalogSettings.CompareProductsEnabled;
-                    switch (associatedProducts.Count)
-                    {
-                        case 0:
-                        {
-                            //no associated products
-                        }
-                            break;
-                        default:
-                        {
-                            //we have at least one associated product
-                            //compare products
-                            priceModel.DisableAddToCompareListButton = !_catalogSettings.CompareProductsEnabled;
-                            //priceModel.AvailableForPreOrder = false;
-
-                            if (_permissionService.Authorize(StandardPermissionProvider.DisplayPrices))
-                            {
-                                //find a minimum possible price
-                                decimal? minPossiblePrice = null;
-                                Product minPriceProduct = null;
-                                foreach (var associatedProduct in associatedProducts)
-                                {
-                                    var tmpMinPossiblePrice = _priceCalculationService.GetFinalPrice(associatedProduct, _workContext.CurrentCustomer);
-
-                                    if (associatedProduct.HasTierPrices)
-                                    {
-                                        //calculate price for the maximum quantity if we have tier prices, and choose minimal
-                                        tmpMinPossiblePrice = Math.Min(tmpMinPossiblePrice, 
-                                            _priceCalculationService.GetFinalPrice(associatedProduct, _workContext.CurrentCustomer, quantity: int.MaxValue));
-                                    }
-
-                                    if (!minPossiblePrice.HasValue || tmpMinPossiblePrice < minPossiblePrice.Value)
-                                    {
-                                        minPriceProduct = associatedProduct;
-                                        minPossiblePrice = tmpMinPossiblePrice;
-                                    }
-                                }
-                                if (minPriceProduct != null && !minPriceProduct.CustomerEntersPrice)
-                                {
-                                    if (minPriceProduct.CallForPrice)
-                                    {
-                                        priceModel.OldPrice = null;
-                                        priceModel.Price = _localizationService.GetResource("Products.CallForPrice");
-                                    }
-                                    else if (minPossiblePrice.HasValue)
-                                    {
-                                        //calculate prices
-                                        decimal taxRate;
-                                        decimal finalPriceBase = _taxService.GetProductPrice(minPriceProduct, minPossiblePrice.Value, out taxRate);
-                                        decimal finalPrice = _currencyService.ConvertFromPrimaryStoreCurrency(finalPriceBase, _workContext.WorkingCurrency);
-
-                                        priceModel.OldPrice = null;
-                                        priceModel.Price = String.Format(_localizationService.GetResource("Products.PriceRangeFrom"), _priceFormatter.FormatPrice(finalPrice));
-                                        priceModel.PriceValue = finalPrice;
-
-                                        //PAngV baseprice (used in Germany)
-                                        priceModel.BasePricePAngV = product.FormatBasePrice(finalPrice,
-                                            _localizationService, _measureService, _currencyService, _workContext,
-                                            _priceFormatter);
-                                    }
-                                    else
-                                    {
-                                        //Actually it's not possible (we presume that minimalPrice always has a value)
-                                        //We never should get here
-                                        Debug.WriteLine("Cannot calculate minPrice for product #{0}", product.Id);
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                //hide prices
-                                priceModel.OldPrice = null;
-                                priceModel.Price = null;
-                            }
-                        }
-                            break;
-                    }
-
-                    #endregion
-                }
                     break;
                 case ProductType.SimpleProduct:
                 default:
-                {
-                    #region Simple product
+                    //simple product
+                    await PrepareSimpleProductOverviewPriceModelAsync(product, priceModel);
 
-                    //add to cart button
-                    priceModel.DisableBuyButton = product.DisableBuyButton ||
-                                                  !_permissionService.Authorize(StandardPermissionProvider.EnableShoppingCart) ||
-                                                  !_permissionService.Authorize(StandardPermissionProvider.DisplayPrices);
-
-                    //add to wishlist button
-                    priceModel.DisableWishlistButton = product.DisableWishlistButton ||
-                                                       !_permissionService.Authorize(StandardPermissionProvider.EnableWishlist) ||
-                                                       !_permissionService.Authorize(StandardPermissionProvider.DisplayPrices);
-                    //compare products
-                    priceModel.DisableAddToCompareListButton = !_catalogSettings.CompareProductsEnabled;
-
-                    //rental
-                    priceModel.IsRental = product.IsRental;
-
-                    //pre-order
-                    if (product.AvailableForPreOrder)
-                    {
-                        priceModel.AvailableForPreOrder = !product.PreOrderAvailabilityStartDateTimeUtc.HasValue ||
-                                                          product.PreOrderAvailabilityStartDateTimeUtc.Value >=
-                                                          DateTime.UtcNow;
-                        priceModel.PreOrderAvailabilityStartDateTimeUtc = product.PreOrderAvailabilityStartDateTimeUtc;
-                    }
-
-                    //prices
-                    if (_permissionService.Authorize(StandardPermissionProvider.DisplayPrices))
-                    {
-                        if (!product.CustomerEntersPrice)
-                        {
-                            if (product.CallForPrice)
-                            {
-                                //call for price
-                                priceModel.OldPrice = null;
-                                priceModel.Price = _localizationService.GetResource("Products.CallForPrice");
-                            }
-                            else
-                            {
-                                //prices
-                                var minPossiblePrice = _priceCalculationService.GetFinalPrice(product, _workContext.CurrentCustomer);
-
-                                if (product.HasTierPrices)
-                                {
-                                    //calculate price for the maximum quantity if we have tier prices, and choose minimal
-                                    minPossiblePrice = Math.Min(minPossiblePrice, 
-                                        _priceCalculationService.GetFinalPrice(product, _workContext.CurrentCustomer, quantity: int.MaxValue));
-                                }
-
-                                decimal taxRate;
-                                decimal oldPriceBase = _taxService.GetProductPrice(product, product.OldPrice, out taxRate);
-                                decimal finalPriceBase = _taxService.GetProductPrice(product, minPossiblePrice, out taxRate);
-
-                                decimal oldPrice = _currencyService.ConvertFromPrimaryStoreCurrency(oldPriceBase, _workContext.WorkingCurrency);
-                                decimal finalPrice = _currencyService.ConvertFromPrimaryStoreCurrency(finalPriceBase, _workContext.WorkingCurrency);
-
-                                //do we have tier prices configured?
-                                var tierPrices = new List<TierPrice>();
-                                if (product.HasTierPrices)
-                                {
-                                    tierPrices.AddRange(product.TierPrices.OrderBy(tp => tp.Quantity)
-                                        .FilterByStore(_storeContext.CurrentStore.Id)
-                                        .FilterForCustomer(_workContext.CurrentCustomer)
-                                        .FilterByDate()
-                                        .RemoveDuplicatedQuantities());
-                                }
-                                //When there is just one tier price (with  qty 1), there are no actual savings in the list.
-                                var displayFromMessage = tierPrices.Any() &&
-                                                         !(tierPrices.Count == 1 && tierPrices[0].Quantity <= 1);
-                                if (displayFromMessage)
-                                {
-                                    priceModel.OldPrice = null;
-                                    priceModel.Price = String.Format(_localizationService.GetResource("Products.PriceRangeFrom"), _priceFormatter.FormatPrice(finalPrice));
-                                    priceModel.PriceValue = finalPrice;
-                                }
-                                else
-                                {
-                                    if (finalPriceBase != oldPriceBase && oldPriceBase != decimal.Zero)
-                                    {
-                                        priceModel.OldPrice = _priceFormatter.FormatPrice(oldPrice);
-                                        priceModel.Price = _priceFormatter.FormatPrice(finalPrice);
-                                        priceModel.PriceValue = finalPrice;
-                                    }
-                                    else
-                                    {
-                                        priceModel.OldPrice = null;
-                                        priceModel.Price = _priceFormatter.FormatPrice(finalPrice);
-                                        priceModel.PriceValue = finalPrice;
-                                    }
-                                }
-                                if (product.IsRental)
-                                {
-                                    //rental product
-                                    priceModel.OldPrice = _priceFormatter.FormatRentalProductPeriod(product,
-                                        priceModel.OldPrice);
-                                    priceModel.Price = _priceFormatter.FormatRentalProductPeriod(product,
-                                        priceModel.Price);
-                                }
-
-
-                                //property for German market
-                                //we display tax/shipping info only with "shipping enabled" for this product
-                                //we also ensure this it's not free shipping
-                                priceModel.DisplayTaxShippingInfo = _catalogSettings.DisplayTaxShippingInfoProductBoxes
-                                                                    && product.IsShipEnabled &&
-                                                                    !product.IsFreeShipping;
-
-
-                                //PAngV baseprice (used in Germany)
-                                priceModel.BasePricePAngV = product.FormatBasePrice(finalPrice,
-                                    _localizationService, _measureService, _currencyService, _workContext,
-                                    _priceFormatter);
-                            }
-                        }
-                    }
-                    else
-                    {
-                        //hide prices
-                        priceModel.OldPrice = null;
-                        priceModel.Price = null;
-                    }
-
-                    #endregion
-                }
                     break;
             }
 
             return priceModel;
         }
 
-        /// <summary>
-        /// Prepare the product overview picture model
-        /// </summary>
-        /// <param name="product">Product</param>
-        /// <param name="productThumbPictureSize">Product thumb picture size (longest side); pass null to use the default value of media settings</param>
-        /// <returns>Picture model</returns>
-        protected virtual PictureModel PrepareProductOverviewPictureModel(Product product, int? productThumbPictureSize = null)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        protected virtual async Task PrepareSimpleProductOverviewPriceModelAsync(Product product, ProductOverviewModel.ProductPriceModel priceModel)
         {
-            if (product == null)
-                throw new ArgumentNullException("product");
+            //add to cart button
+            priceModel.DisableBuyButton = product.DisableBuyButton ||
+                                          !await _permissionService.AuthorizeAsync(StandardPermissionProvider.EnableShoppingCart) ||
+                                          !await _permissionService.AuthorizeAsync(StandardPermissionProvider.DisplayPrices);
 
-            var productName = product.GetLocalized(x => x.Name);
-            //If a size has been set in the view, we use it in priority
-            int pictureSize = productThumbPictureSize.HasValue
-                ? productThumbPictureSize.Value
-                : _mediaSettings.ProductThumbPictureSize;
+            //add to wishlist button
+            priceModel.DisableWishlistButton = product.DisableWishlistButton ||
+                                               !await _permissionService.AuthorizeAsync(StandardPermissionProvider.EnableWishlist) ||
+                                               !await _permissionService.AuthorizeAsync(StandardPermissionProvider.DisplayPrices);
+            //compare products
+            priceModel.DisableAddToCompareListButton = !_catalogSettings.CompareProductsEnabled;
 
-            //prepare picture model
-            var cacheKey = string.Format(ModelCacheEventConsumer.PRODUCT_DEFAULTPICTURE_MODEL_KEY,
-                product.Id, pictureSize, true, _workContext.WorkingLanguage.Id, _webHelper.IsCurrentConnectionSecured(),
-                _storeContext.CurrentStore.Id);
+            //rental
+            priceModel.IsRental = product.IsRental;
 
-            PictureModel defaultPictureModel = _cacheManager.Get(cacheKey, () =>
+            //pre-order
+            if (product.AvailableForPreOrder)
             {
-                var picture = _pictureService.GetPicturesByProductId(product.Id, 1).FirstOrDefault();
-                var pictureModel = new PictureModel
-                {
-                    ImageUrl = _pictureService.GetPictureUrl(picture, pictureSize),
-                    FullSizeImageUrl = _pictureService.GetPictureUrl(picture)
-                };
-                //"title" attribute
-                pictureModel.Title = (picture != null && !string.IsNullOrEmpty(picture.TitleAttribute))
-                    ? picture.TitleAttribute
-                    : string.Format(_localizationService.GetResource("Media.Product.ImageLinkTitleFormat"), productName);
-                //"alt" attribute
-                pictureModel.AlternateText = (picture != null && !string.IsNullOrEmpty(picture.AltAttribute))
-                    ? picture.AltAttribute
-                    : string.Format(_localizationService.GetResource("Media.Product.ImageAlternateTextFormat"),
-                        productName);
+                priceModel.AvailableForPreOrder = !product.PreOrderAvailabilityStartDateTimeUtc.HasValue ||
+                                                  product.PreOrderAvailabilityStartDateTimeUtc.Value >=
+                                                  DateTime.UtcNow;
+                priceModel.PreOrderAvailabilityStartDateTimeUtc = product.PreOrderAvailabilityStartDateTimeUtc;
+            }
 
-                return pictureModel;
-            });
-
-            return defaultPictureModel;
-        }
-
-        /// <summary>
-        /// Prepare the product breadcrumb model
-        /// </summary>
-        /// <param name="product">Product</param>
-        /// <returns>Product breadcrumb model</returns>
-        protected virtual ProductDetailsModel.ProductBreadcrumbModel PrepareProductBreadcrumbModel(Product product)
-        {
-            if (product == null)
-                throw new ArgumentNullException("product");
-
-            var cacheKey = string.Format(ModelCacheEventConsumer.PRODUCT_BREADCRUMB_MODEL_KEY,
-                    product.Id,
-                    _workContext.WorkingLanguage.Id,
-                    string.Join(",", _workContext.CurrentCustomer.GetCustomerRoleIds()),
-                    _storeContext.CurrentStore.Id);
-            var cachedModel = _cacheManager.Get(cacheKey, () =>
+            //prices
+            if (await _permissionService.AuthorizeAsync(StandardPermissionProvider.DisplayPrices))
             {
-                var breadcrumbModel = new ProductDetailsModel.ProductBreadcrumbModel
-                {
-                    Enabled = _catalogSettings.CategoryBreadcrumbEnabled,
-                    ProductId = product.Id,
-                    ProductName = product.GetLocalized(x => x.Name),
-                    ProductSeName = product.GetSeName()
-                };
-                var productCategories = _categoryService.GetProductCategoriesByProductId(product.Id);
-                if (productCategories.Any())
-                {
-                    var category = productCategories[0].Category;
-                    if (category != null)
-                    {
-                        foreach (var catBr in category.GetCategoryBreadCrumb(_categoryService, _aclService, _storeMappingService))
-                        {
-                            breadcrumbModel.CategoryBreadcrumb.Add(new CategorySimpleModel
-                            {
-                                Id = catBr.Id,
-                                Name = catBr.GetLocalized(x => x.Name),
-                                SeName = catBr.GetSeName(),
-                                IncludeInTopMenu = catBr.IncludeInTopMenu
-                            });
-                        }
-                    }
-                }
-                return breadcrumbModel;
-            });
-            return cachedModel;
-        }
-
-        /// <summary>
-        /// Prepare the product tag models
-        /// </summary>
-        /// <param name="product">Product</param>
-        /// <returns>List of product tag model</returns>
-        protected virtual IList<ProductTagModel> PrepareProductTagModels(Product product)
-        {
-            if (product == null)
-                throw new ArgumentNullException("product");
-
-            var productTagsCacheKey = string.Format(ModelCacheEventConsumer.PRODUCTTAG_BY_PRODUCT_MODEL_KEY, product.Id, _workContext.WorkingLanguage.Id, _storeContext.CurrentStore.Id);
-            var model = _cacheManager.Get(productTagsCacheKey, () =>
-                product.ProductTags
-                //filter by store
-                .Where(x => _productTagService.GetProductCount(x.Id, _storeContext.CurrentStore.Id) > 0)
-                .Select(x => new ProductTagModel
-                {
-                    Id = x.Id,
-                    Name = x.GetLocalized(y => y.Name),
-                    SeName = x.GetSeName(),
-                    ProductCount = _productTagService.GetProductCount(x.Id, _storeContext.CurrentStore.Id)
-                })
-                .ToList());
-
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare the product price model
-        /// </summary>
-        /// <param name="product">Product</param>
-        /// <returns>Product price model</returns>
-        protected virtual ProductDetailsModel.ProductPriceModel PrepareProductPriceModel(Product product)
-        {
-            if (product == null)
-                throw new ArgumentNullException("product");
-
-            var model = new ProductDetailsModel.ProductPriceModel();
-
-            model.ProductId = product.Id;
-            if (_permissionService.Authorize(StandardPermissionProvider.DisplayPrices))
-            {
-                model.HidePrices = false;
                 if (product.CustomerEntersPrice)
+                    return;
+
+                if (product.CallForPrice &&
+                    //also check whether the current user is impersonated
+                    (!_orderSettings.AllowAdminsToBuyCallForPriceProducts ||
+                     _workContext.OriginalCustomerIfImpersonated == null))
                 {
-                    model.CustomerEntersPrice = true;
+                    //call for price
+                    priceModel.OldPrice = null;
+                    priceModel.Price = await _localizationService.GetResourceAsync("Products.CallForPrice");
                 }
                 else
                 {
-                    if (product.CallForPrice)
+                    //prices
+                    var (minPossiblePriceWithoutDiscount, minPossiblePriceWithDiscount, _, _) = await _priceCalculationService.GetFinalPriceAsync(product, await _workContext.GetCurrentCustomerAsync());
+
+                    if (product.HasTierPrices)
                     {
-                        model.CallForPrice = true;
+                        var (tierPriceMinPossiblePriceWithoutDiscount, tierPriceMinPossiblePriceWithDiscount, _, _) = await _priceCalculationService.GetFinalPriceAsync(product, await _workContext.GetCurrentCustomerAsync(), quantity: int.MaxValue);
+
+                        //calculate price for the maximum quantity if we have tier prices, and choose minimal
+                        minPossiblePriceWithoutDiscount = Math.Min(minPossiblePriceWithoutDiscount, tierPriceMinPossiblePriceWithoutDiscount);
+                        minPossiblePriceWithDiscount = Math.Min(minPossiblePriceWithDiscount, tierPriceMinPossiblePriceWithDiscount);
+                    }
+
+                    var (oldPriceBase, _) = await _taxService.GetProductPriceAsync(product, product.OldPrice);
+                    var (finalPriceWithoutDiscountBase, _) = await _taxService.GetProductPriceAsync(product, minPossiblePriceWithoutDiscount);
+                    var (finalPriceWithDiscountBase, _) = await _taxService.GetProductPriceAsync(product, minPossiblePriceWithDiscount);
+
+                    var oldPrice = await _currencyService.ConvertFromPrimaryStoreCurrencyAsync(oldPriceBase, await _workContext.GetWorkingCurrencyAsync());
+                    var finalPriceWithoutDiscount = await _currencyService.ConvertFromPrimaryStoreCurrencyAsync(finalPriceWithoutDiscountBase, await _workContext.GetWorkingCurrencyAsync());
+                    var finalPriceWithDiscount = await _currencyService.ConvertFromPrimaryStoreCurrencyAsync(finalPriceWithDiscountBase, await _workContext.GetWorkingCurrencyAsync());
+
+                    //do we have tier prices configured?
+                    var tierPrices = new List<TierPrice>();
+                    if (product.HasTierPrices)
+                    {
+                        tierPrices.AddRange(await _productService.GetTierPricesAsync(product, await _workContext.GetCurrentCustomerAsync(), (await _storeContext.GetCurrentStoreAsync()).Id));
+                    }
+                    //When there is just one tier price (with  qty 1), there are no actual savings in the list.
+                    var displayFromMessage = tierPrices.Any() && !(tierPrices.Count == 1 && tierPrices[0].Quantity <= 1);
+                    if (displayFromMessage)
+                    {
+                        priceModel.OldPrice = null;
+                        priceModel.Price = string.Format(await _localizationService.GetResourceAsync("Products.PriceRangeFrom"), await _priceFormatter.FormatPriceAsync(finalPriceWithDiscount));
+                        priceModel.PriceValue = finalPriceWithDiscount;
                     }
                     else
                     {
-                        decimal taxRate;
-                        decimal oldPriceBase = _taxService.GetProductPrice(product, product.OldPrice, out taxRate);
-                        decimal finalPriceWithoutDiscountBase = _taxService.GetProductPrice(product, _priceCalculationService.GetFinalPrice(product, _workContext.CurrentCustomer, includeDiscounts: false), out taxRate);
-                        decimal finalPriceWithDiscountBase = _taxService.GetProductPrice(product, _priceCalculationService.GetFinalPrice(product, _workContext.CurrentCustomer, includeDiscounts: true), out taxRate);
-
-                        decimal oldPrice = _currencyService.ConvertFromPrimaryStoreCurrency(oldPriceBase, _workContext.WorkingCurrency);
-                        decimal finalPriceWithoutDiscount = _currencyService.ConvertFromPrimaryStoreCurrency(finalPriceWithoutDiscountBase, _workContext.WorkingCurrency);
-                        decimal finalPriceWithDiscount = _currencyService.ConvertFromPrimaryStoreCurrency(finalPriceWithDiscountBase, _workContext.WorkingCurrency);
+                        var strikeThroughPrice = decimal.Zero;
 
                         if (finalPriceWithoutDiscountBase != oldPriceBase && oldPriceBase > decimal.Zero)
-                            model.OldPrice = _priceFormatter.FormatPrice(oldPrice);
+                            strikeThroughPrice = oldPrice;
 
-                        model.Price = _priceFormatter.FormatPrice(finalPriceWithoutDiscount);
-                        model.PriceUnitLabel = product.PriceUnitLabel;
-                        //model.PackageQuantity = product.PackageQuantity;
                         if (finalPriceWithoutDiscountBase != finalPriceWithDiscountBase)
-                            model.PriceWithDiscount = _priceFormatter.FormatPrice(finalPriceWithDiscount);
+                            strikeThroughPrice = finalPriceWithoutDiscount;
 
-                        model.PriceValue = finalPriceWithDiscount;
+                        if (strikeThroughPrice > decimal.Zero)
+                            priceModel.OldPrice = await _priceFormatter.FormatPriceAsync(strikeThroughPrice);
 
-                        //property for German market
-                        //we display tax/shipping info only with "shipping enabled" for this product
-                        //we also ensure this it's not free shipping
-                        model.DisplayTaxShippingInfo = _catalogSettings.DisplayTaxShippingInfoProductDetailsPage
-                            && product.IsShipEnabled &&
-                            !product.IsFreeShipping;
-
-                        //PAngV baseprice (used in Germany)
-                        model.BasePricePAngV = product.FormatBasePrice(finalPriceWithDiscountBase,
-                            _localizationService, _measureService, _currencyService, _workContext, _priceFormatter);
-
-                        //currency code
-                        model.CurrencyCode = _workContext.WorkingCurrency.CurrencyCode;
-
-                        //rental
-                        if (product.IsRental)
-                        {
-                            model.IsRental = true;
-                            var priceStr = _priceFormatter.FormatPrice(finalPriceWithDiscount);
-                            model.RentalPrice = _priceFormatter.FormatRentalProductPeriod(product, priceStr);
-                        }
+                        priceModel.Price = await _priceFormatter.FormatPriceAsync(finalPriceWithDiscount);
+                        priceModel.PriceValue = finalPriceWithDiscount;
                     }
+
+                    if (product.IsRental)
+                    {
+                        //rental product
+                        priceModel.OldPrice = await _priceFormatter.FormatRentalProductPeriodAsync(product, priceModel.OldPrice);
+                        priceModel.Price = await _priceFormatter.FormatRentalProductPeriodAsync(product, priceModel.Price);
+                    }
+
+                    //property for German market
+                    //we display tax/shipping info only with "shipping enabled" for this product
+                    //we also ensure this it's not free shipping
+                    priceModel.DisplayTaxShippingInfo = _catalogSettings.DisplayTaxShippingInfoProductBoxes && product.IsShipEnabled && !product.IsFreeShipping;
+
+                    //PAngV default baseprice (used in Germany)
+                    priceModel.BasePricePAngV = await _priceFormatter.FormatBasePriceAsync(product, finalPriceWithDiscount);
                 }
             }
             else
             {
-                model.HidePrices = true;
-                model.OldPrice = null;
-                model.Price = null;
-                model.PriceUnitLabel = null;
-              
+                //hide prices
+                priceModel.OldPrice = null;
+                priceModel.Price = null;
             }
-
-            return model;
         }
 
-        /// <summary>
-        /// Prepare the product add to cart model
-        /// </summary>
-        /// <param name="product">Product</param>
-        /// <param name="updatecartitem">Updated shopping cart item</param>
-        /// <returns>Product add to cart model</returns>
-        protected virtual ProductDetailsModel.AddToCartModel PrepareProductAddToCartModel(Product product, ShoppingCartItem updatecartitem)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        protected virtual async Task PrepareGroupedProductOverviewPriceModelAsync(Product product, ProductOverviewModel.ProductPriceModel priceModel)
         {
-            if (product == null)
-                throw new ArgumentNullException("product");
+            var associatedProducts = await _productService.GetAssociatedProductsAsync(product.Id,
+                (await _storeContext.GetCurrentStoreAsync()).Id);
 
-            var model = new ProductDetailsModel.AddToCartModel();
+            //add to cart button (ignore "DisableBuyButton" property for grouped products)
+            priceModel.DisableBuyButton =
+                !await _permissionService.AuthorizeAsync(StandardPermissionProvider.EnableShoppingCart) ||
+                !await _permissionService.AuthorizeAsync(StandardPermissionProvider.DisplayPrices);
 
+            //add to wishlist button (ignore "DisableWishlistButton" property for grouped products)
+            priceModel.DisableWishlistButton =
+                !await _permissionService.AuthorizeAsync(StandardPermissionProvider.EnableWishlist) ||
+                !await _permissionService.AuthorizeAsync(StandardPermissionProvider.DisplayPrices);
 
-            model.ProductId = product.Id;
-            if (updatecartitem != null)
+            //compare products
+            priceModel.DisableAddToCompareListButton = !_catalogSettings.CompareProductsEnabled;
+            if (!associatedProducts.Any())
+                return;
+
+            //we have at least one associated product
+            if (await _permissionService.AuthorizeAsync(StandardPermissionProvider.DisplayPrices))
             {
-                model.UpdatedShoppingCartItemId = updatecartitem.Id;
-                model.UpdateShoppingCartItemType = updatecartitem.ShoppingCartType;
-            }
-
-            //quantity
-            model.EnteredQuantity = updatecartitem != null ? updatecartitem.Quantity : product.OrderMinimumQuantity;
-            //allowed quantities
-            var allowedQuantities = product.ParseAllowedQuantities();
-            foreach (var qty in allowedQuantities)
-            {
-                model.AllowedQuantities.Add(new SelectListItem
+                //find a minimum possible price
+                decimal? minPossiblePrice = null;
+                Product minPriceProduct = null;
+                foreach (var associatedProduct in associatedProducts)
                 {
-                    Text = qty.ToString(),
-                    Value = qty.ToString(),
-                    Selected = updatecartitem != null && updatecartitem.Quantity == qty
-                });
-            }
-            //minimum quantity notification
-            if (product.OrderMinimumQuantity > 1)
-            {
-                model.MinimumQuantityNotification = string.Format(_localizationService.GetResource("Products.MinimumQuantityNotification"), product.OrderMinimumQuantity);
-            }
-
-            //'add to cart', 'add to wishlist' buttons
-            model.DisableBuyButton = product.DisableBuyButton || !_permissionService.Authorize(StandardPermissionProvider.EnableShoppingCart);
-            model.DisableWishlistButton = product.DisableWishlistButton || !_permissionService.Authorize(StandardPermissionProvider.EnableWishlist);
-            if (!_permissionService.Authorize(StandardPermissionProvider.DisplayPrices))
-            {
-                model.DisableBuyButton = true;
-                model.DisableWishlistButton = true;
-            }
-            //pre-order
-            if (product.AvailableForPreOrder)
-            {
-                model.AvailableForPreOrder = !product.PreOrderAvailabilityStartDateTimeUtc.HasValue ||
-                    product.PreOrderAvailabilityStartDateTimeUtc.Value >= DateTime.UtcNow;
-                model.PreOrderAvailabilityStartDateTimeUtc = product.PreOrderAvailabilityStartDateTimeUtc;
-            }
-            //rental
-            model.IsRental = product.IsRental;
-
-            //customer entered price
-            model.CustomerEntersPrice = product.CustomerEntersPrice;
-            if (model.CustomerEntersPrice)
-            {
-                decimal minimumCustomerEnteredPrice = _currencyService.ConvertFromPrimaryStoreCurrency(product.MinimumCustomerEnteredPrice, _workContext.WorkingCurrency);
-                decimal maximumCustomerEnteredPrice = _currencyService.ConvertFromPrimaryStoreCurrency(product.MaximumCustomerEnteredPrice, _workContext.WorkingCurrency);
-
-                model.CustomerEnteredPrice = updatecartitem != null ? updatecartitem.CustomerEnteredPrice : minimumCustomerEnteredPrice;
-                model.CustomerEnteredPriceRange = string.Format(_localizationService.GetResource("Products.EnterProductPrice.Range"),
-                    _priceFormatter.FormatPrice(minimumCustomerEnteredPrice, false, false),
-                    _priceFormatter.FormatPrice(maximumCustomerEnteredPrice, false, false));
-            }
-
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare the product attribute models
-        /// </summary>
-        /// <param name="product">Product</param>
-        /// <param name="updatecartitem">Updated shopping cart item</param>
-        /// <returns>List of product attribute model</returns>
-        protected virtual IList<ProductDetailsModel.ProductAttributeModel> PrepareProductAttributeModels(Product product, ShoppingCartItem updatecartitem)
-        {
-            if (product == null)
-                throw new ArgumentNullException("product");
-
-            //performance optimization
-            //We cache a value indicating whether a product has attributes
-            IList<ProductAttributeMapping> productAttributeMapping = null;
-            string cacheKey = string.Format(ModelCacheEventConsumer.PRODUCT_HAS_PRODUCT_ATTRIBUTES_KEY, product.Id);
-            var hasProductAttributesCache = _cacheManager.Get<bool?>(cacheKey);
-            if (!hasProductAttributesCache.HasValue)
-            {
-                //no value in the cache yet
-                //let's load attributes and cache the result (true/false)
-                productAttributeMapping = _productAttributeService.GetProductAttributeMappingsByProductId(product.Id);
-                hasProductAttributesCache = productAttributeMapping.Any();
-                _cacheManager.Set(cacheKey, hasProductAttributesCache, 60);
-            }
-            if (hasProductAttributesCache.Value && productAttributeMapping == null)
-            {
-                //cache indicates that the product has attributes
-                //let's load them
-                productAttributeMapping = _productAttributeService.GetProductAttributeMappingsByProductId(product.Id);
-            }
-            if (productAttributeMapping == null)
-            {
-                productAttributeMapping = new List<ProductAttributeMapping>();
-            }
-
-            var model = new List<ProductDetailsModel.ProductAttributeModel>();
-
-            foreach (var attribute in productAttributeMapping)
-            {
-                var attributeModel = new ProductDetailsModel.ProductAttributeModel
-                {
-                    Id = attribute.Id,
-                    ProductId = product.Id,
-                    ProductAttributeId = attribute.ProductAttributeId,
-                    Name = attribute.ProductAttribute.GetLocalized(x => x.Name),
-                    Description = attribute.ProductAttribute.GetLocalized(x => x.Description),
-                    TextPrompt = attribute.TextPrompt,
-                    IsRequired = attribute.IsRequired,
-                    AttributeControlType = attribute.AttributeControlType,
-                    DefaultValue = updatecartitem != null ? null : attribute.DefaultValue,
-                    HasCondition = !String.IsNullOrEmpty(attribute.ConditionAttributeXml)
-                };
-                if (!String.IsNullOrEmpty(attribute.ValidationFileAllowedExtensions))
-                {
-                    attributeModel.AllowedFileExtensions = attribute.ValidationFileAllowedExtensions
-                        .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
-                        .ToList();
-                }
-
-                if (attribute.ShouldHaveValues())
-                {
-                    //values
-                    var attributeValues = _productAttributeService.GetProductAttributeValues(attribute.Id);
-                    foreach (var attributeValue in attributeValues)
+                    if (associatedProduct.ProductType == ProductType.SimpleProduct)
                     {
-                        var valueModel = new ProductDetailsModel.ProductAttributeValueModel
-                        {
-                            Id = attributeValue.Id,
-                            Name = attributeValue.GetLocalized(x => x.Name),
-                            ColorSquaresRgb = attributeValue.ColorSquaresRgb, //used with "Color squares" attribute type
-                            IsPreSelected = attributeValue.IsPreSelected,
-                            CustomerEntersQty = attributeValue.CustomerEntersQty,
-                            Quantity = attributeValue.Quantity
-                        };
-                        attributeModel.Values.Add(valueModel);
+                        var (_, tmpMinPossiblePrice, _, _) = await _priceCalculationService.GetFinalPriceAsync(associatedProduct, await _workContext.GetCurrentCustomerAsync());
 
-                        //display price if allowed
-                        if (_permissionService.Authorize(StandardPermissionProvider.DisplayPrices))
+                        if (associatedProduct.HasTierPrices)
                         {
-                            decimal taxRate;
-                            decimal attributeValuePriceAdjustment = _priceCalculationService.GetProductAttributeValuePriceAdjustment(attributeValue);
-                            decimal priceAdjustmentBase = _taxService.GetProductPrice(product, attributeValuePriceAdjustment, out taxRate);
-                            decimal priceAdjustment = _currencyService.ConvertFromPrimaryStoreCurrency(priceAdjustmentBase, _workContext.WorkingCurrency);
-                            if (priceAdjustmentBase > decimal.Zero)
-                                valueModel.PriceAdjustment = "+" + _priceFormatter.FormatPrice(priceAdjustment, false, false);
-                            else if (priceAdjustmentBase < decimal.Zero)
-                                valueModel.PriceAdjustment = "-" + _priceFormatter.FormatPrice(-priceAdjustment, false, false);
-
-                            valueModel.PriceAdjustmentValue = priceAdjustment;
+                            //calculate price for the maximum quantity if we have tier prices, and choose minimal
+                            tmpMinPossiblePrice = Math.Min(tmpMinPossiblePrice,
+                                (await _priceCalculationService.GetFinalPriceAsync(associatedProduct, await _workContext.GetCurrentCustomerAsync(), quantity: int.MaxValue)).Item1);
                         }
 
-                        //"image square" picture (with with "image squares" attribute type only)
-                        if (attributeValue.ImageSquaresPictureId > 0)
-                        {
-                            var productAttributeImageSquarePictureCacheKey = string.Format(ModelCacheEventConsumer.PRODUCTATTRIBUTE_IMAGESQUARE_PICTURE_MODEL_KEY,
-                                   attributeValue.ImageSquaresPictureId,
-                                   _webHelper.IsCurrentConnectionSecured(),
-                                   _storeContext.CurrentStore.Id);
-                            valueModel.ImageSquaresPictureModel = _cacheManager.Get(productAttributeImageSquarePictureCacheKey, () =>
-                            {
-                                var imageSquaresPicture = _pictureService.GetPictureById(attributeValue.ImageSquaresPictureId);
-                                if (imageSquaresPicture != null)
-                                {
-                                    return new PictureModel
-                                    {
-                                        FullSizeImageUrl = _pictureService.GetPictureUrl(imageSquaresPicture),
-                                        ImageUrl = _pictureService.GetPictureUrl(imageSquaresPicture, _mediaSettings.ImageSquarePictureSize)
-                                    };
-                                }
-                                return new PictureModel();
-                            });
-                        }
-
-                        //picture of a product attribute value
-                        valueModel.PictureId = attributeValue.PictureId;
+                        if (minPossiblePrice.HasValue && tmpMinPossiblePrice >= minPossiblePrice.Value)
+                            continue;
+                        minPriceProduct = associatedProduct;
+                        minPossiblePrice = tmpMinPossiblePrice;
                     }
-
-                }
-
-                //set already selected attributes (if we're going to update the existing shopping cart item)
-                if (updatecartitem != null)
-                {
-                    switch (attribute.AttributeControlType)
+                    else if (associatedProduct.ProductType == ProductType.GroupedProduct)
                     {
-                        case AttributeControlType.DropdownList:
-                        case AttributeControlType.RadioList:
-                        case AttributeControlType.Checkboxes:
-                        case AttributeControlType.ColorSquares:
-                        case AttributeControlType.ImageSquares:
+                        var associatedProductsOfAssociatedProduct = await _productService.GetAssociatedProductsAsync(associatedProduct.Id,
+                           (await _storeContext.GetCurrentStoreAsync()).Id);
+
+                        if (associatedProductsOfAssociatedProduct.Count() > 0)
+                        {
+
+
+                            foreach (var associatedProductOfAssociatedProduct in associatedProductsOfAssociatedProduct)
                             {
-                                if (!String.IsNullOrEmpty(updatecartitem.AttributesXml))
+                                var (_, tmpMinPossiblePrice, _, _) = await _priceCalculationService.GetFinalPriceAsync(associatedProductOfAssociatedProduct, await _workContext.GetCurrentCustomerAsync());
+                                if (associatedProductOfAssociatedProduct.HasTierPrices)
                                 {
-                                    //clear default selection
-                                    foreach (var item in attributeModel.Values)
-                                        item.IsPreSelected = false;
-
-                                    //select new values
-                                    var selectedValues = _productAttributeParser.ParseProductAttributeValues(updatecartitem.AttributesXml);
-                                    foreach (var attributeValue in selectedValues)
-                                        foreach (var item in attributeModel.Values)
-                                            if (attributeValue.Id == item.Id)
-                                            {
-                                                item.IsPreSelected = true;
-
-                                                //set customer entered quantity
-                                                if (attributeValue.CustomerEntersQty)
-                                                    item.Quantity = attributeValue.Quantity;
-                                            }
+                                    //calculate price for the maximum quantity if we have tier prices, and choose minimal
+                                    tmpMinPossiblePrice = Math.Min(tmpMinPossiblePrice,
+                                    (await _priceCalculationService.GetFinalPriceAsync(associatedProductOfAssociatedProduct, await _workContext.GetCurrentCustomerAsync(), quantity: int.MaxValue)).Item1);
+                                }
+                                if (tmpMinPossiblePrice != 0 && (!minPossiblePrice.HasValue || tmpMinPossiblePrice < minPossiblePrice.Value))
+                                {
+                                    minPriceProduct = associatedProductOfAssociatedProduct;
+                                    minPossiblePrice = tmpMinPossiblePrice;
                                 }
                             }
-                            break;
-                        case AttributeControlType.ReadonlyCheckboxes:
-                            {
-                                //values are already pre-set
 
-                                //set customer entered quantity
-                                if (!string.IsNullOrEmpty(updatecartitem.AttributesXml))
-                                {
-                                    foreach (var attributeValue in _productAttributeParser.ParseProductAttributeValues(updatecartitem.AttributesXml)
-                                        .Where(value => value.CustomerEntersQty))
+                           
+                        }
+                    
+
+
+                }
+            }
+
+            if (minPriceProduct == null || minPriceProduct.CustomerEntersPrice)
+                return;
+
+            if (minPriceProduct.CallForPrice &&
+                //also check whether the current user is impersonated
+                (!_orderSettings.AllowAdminsToBuyCallForPriceProducts ||
+                 _workContext.OriginalCustomerIfImpersonated == null))
+            {
+                priceModel.OldPrice = null;
+                priceModel.Price = await _localizationService.GetResourceAsync("Products.CallForPrice");
+            }
+            else
+            {
+                //calculate prices
+                var (finalPriceBase, _) = await _taxService.GetProductPriceAsync(minPriceProduct, minPossiblePrice.Value);
+                var finalPrice = await _currencyService.ConvertFromPrimaryStoreCurrencyAsync(finalPriceBase, await _workContext.GetWorkingCurrencyAsync());
+
+                priceModel.OldPrice = null;
+                priceModel.Price = string.Format(await _localizationService.GetResourceAsync("Products.PriceRangeFrom"), await _priceFormatter.FormatPriceAsync(finalPrice));
+                priceModel.PriceValue = finalPrice;
+
+                //PAngV default baseprice (used in Germany)
+                priceModel.BasePricePAngV = await _priceFormatter.FormatBasePriceAsync(product, finalPriceBase);
+            }
+        }
+            else
+            {
+                //hide prices
+                priceModel.OldPrice = null;
+                priceModel.Price = null;
+            }
+}
+
+/// <summary>
+/// Prepare the product overview picture model
+/// </summary>
+/// <param name="product">Product</param>
+/// <param name="productThumbPictureSize">Product thumb picture size (longest side); pass null to use the default value of media settings</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the picture model
+/// </returns>
+protected virtual async Task<PictureModel> PrepareProductOverviewPictureModelAsync(Product product, int? productThumbPictureSize = null)
+{
+    if (product == null)
+        throw new ArgumentNullException(nameof(product));
+
+    var productName = await _localizationService.GetLocalizedAsync(product, x => x.Name);
+    //If a size has been set in the view, we use it in priority
+    var pictureSize = productThumbPictureSize ?? _mediaSettings.ProductThumbPictureSize;
+
+    //prepare picture model
+    var cacheKey = _staticCacheManager.PrepareKeyForDefaultCache(NopModelCacheDefaults.ProductDefaultPictureModelKey,
+        product, pictureSize, true, await _workContext.GetWorkingLanguageAsync(), _webHelper.IsCurrentConnectionSecured(),
+        await _storeContext.GetCurrentStoreAsync());
+
+    var defaultPictureModel = await _staticCacheManager.GetAsync(cacheKey, async () =>
+    {
+        var picture = (await _pictureService.GetPicturesByProductIdAsync(product.Id, 1)).FirstOrDefault();
+        string fullSizeImageUrl, imageUrl;
+        (imageUrl, picture) = await _pictureService.GetPictureUrlAsync(picture, pictureSize);
+        (fullSizeImageUrl, picture) = await _pictureService.GetPictureUrlAsync(picture);
+
+        var pictureModel = new PictureModel
+        {
+            ImageUrl = imageUrl,
+            FullSizeImageUrl = fullSizeImageUrl,
+                    //"title" attribute
+                    Title = (picture != null && !string.IsNullOrEmpty(picture.TitleAttribute))
+                ? picture.TitleAttribute
+                : string.Format(await _localizationService.GetResourceAsync("Media.Product.ImageLinkTitleFormat"),
+                    productName),
+                    //"alt" attribute
+                    AlternateText = (picture != null && !string.IsNullOrEmpty(picture.AltAttribute))
+                ? picture.AltAttribute
+                : string.Format(await _localizationService.GetResourceAsync("Media.Product.ImageAlternateTextFormat"),
+                    productName)
+        };
+
+        return pictureModel;
+    });
+
+    return defaultPictureModel;
+}
+
+/// <summary>
+/// Prepare the product breadcrumb model
+/// </summary>
+/// <param name="product">Product</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the product breadcrumb model
+/// </returns>
+protected virtual async Task<ProductDetailsModel.ProductBreadcrumbModel> PrepareProductBreadcrumbModelAsync(Product product)
+{
+    if (product == null)
+        throw new ArgumentNullException(nameof(product));
+
+    var breadcrumbModel = new ProductDetailsModel.ProductBreadcrumbModel
+    {
+        Enabled = _catalogSettings.CategoryBreadcrumbEnabled,
+        ProductId = product.Id,
+        ProductName = await _localizationService.GetLocalizedAsync(product, x => x.Name),
+        ProductSeName = await _urlRecordService.GetSeNameAsync(product)
+    };
+    var productCategories = await _categoryService.GetProductCategoriesByProductIdAsync(product.Id);
+    if (!productCategories.Any())
+        return breadcrumbModel;
+
+    var category = await _categoryService.GetCategoryByIdAsync(productCategories[0].CategoryId);
+    if (category == null)
+        return breadcrumbModel;
+
+    foreach (var catBr in await _categoryService.GetCategoryBreadCrumbAsync(category))
+    {
+        breadcrumbModel.CategoryBreadcrumb.Add(new CategorySimpleModel
+        {
+            Id = catBr.Id,
+            Name = await _localizationService.GetLocalizedAsync(catBr, x => x.Name),
+            SeName = await _urlRecordService.GetSeNameAsync(catBr),
+            IncludeInTopMenu = catBr.IncludeInTopMenu
+        });
+    }
+
+    return breadcrumbModel;
+}
+
+/// <summary>
+/// Prepare the product tag models
+/// </summary>
+/// <param name="product">Product</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the list of product tag model
+/// </returns>
+protected virtual async Task<IList<ProductTagModel>> PrepareProductTagModelsAsync(Product product)
+{
+    if (product == null)
+        throw new ArgumentNullException(nameof(product));
+
+    var store = await _storeContext.GetCurrentStoreAsync();
+    var productsTags = await _productTagService.GetAllProductTagsByProductIdAsync(product.Id);
+
+    var model = await productsTags
+            //filter by store
+            .WhereAwait(async x => await _productTagService.GetProductCountByProductTagIdAsync(x.Id, store.Id) > 0)
+            .SelectAwait(async x => new ProductTagModel
+            {
+                Id = x.Id,
+                Name = await _localizationService.GetLocalizedAsync(x, y => y.Name),
+                SeName = await _urlRecordService.GetSeNameAsync(x),
+                ProductCount = await _productTagService.GetProductCountByProductTagIdAsync(x.Id, store.Id)
+            }).ToListAsync();
+
+    return model;
+}
+
+/// <summary>
+/// Prepare the product price model
+/// </summary>
+/// <param name="product">Product</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the product price model
+/// </returns>
+protected virtual async Task<ProductDetailsModel.ProductPriceModel> PrepareProductPriceModelAsync(Product product)
+{
+    if (product == null)
+        throw new ArgumentNullException(nameof(product));
+
+    var model = new ProductDetailsModel.ProductPriceModel
+    {
+        ProductId = product.Id
+    };
+
+    if (await _permissionService.AuthorizeAsync(StandardPermissionProvider.DisplayPrices))
+    {
+        model.HidePrices = false;
+        if (product.CustomerEntersPrice)
+        {
+            model.CustomerEntersPrice = true;
+        }
+        else
+        {
+            if (product.CallForPrice &&
+                //also check whether the current user is impersonated
+                (!_orderSettings.AllowAdminsToBuyCallForPriceProducts || _workContext.OriginalCustomerIfImpersonated == null))
+            {
+                model.CallForPrice = true;
+            }
+            else
+            {
+                var (oldPriceBase, _) = await _taxService.GetProductPriceAsync(product, product.OldPrice);
+                var (finalPriceWithoutDiscountBase, _) = await _taxService.GetProductPriceAsync(product, (await _priceCalculationService.GetFinalPriceAsync(product, await _workContext.GetCurrentCustomerAsync(), includeDiscounts: false)).finalPrice);
+                var (finalPriceWithDiscountBase, _) = await _taxService.GetProductPriceAsync(product, (await _priceCalculationService.GetFinalPriceAsync(product, await _workContext.GetCurrentCustomerAsync())).finalPrice);
+
+                var oldPrice = await _currencyService.ConvertFromPrimaryStoreCurrencyAsync(oldPriceBase, await _workContext.GetWorkingCurrencyAsync());
+                var finalPriceWithoutDiscount = await _currencyService.ConvertFromPrimaryStoreCurrencyAsync(finalPriceWithoutDiscountBase, await _workContext.GetWorkingCurrencyAsync());
+                var finalPriceWithDiscount = await _currencyService.ConvertFromPrimaryStoreCurrencyAsync(finalPriceWithDiscountBase, await _workContext.GetWorkingCurrencyAsync());
+
+                if (finalPriceWithoutDiscountBase != oldPriceBase && oldPriceBase > decimal.Zero)
+                    model.OldPrice = await _priceFormatter.FormatPriceAsync(oldPrice);
+
+                model.Price = await _priceFormatter.FormatPriceAsync(finalPriceWithoutDiscount);
+                model.PriceUnitLabel = product.PriceUnitLabel;
+
+                if (finalPriceWithoutDiscountBase != finalPriceWithDiscountBase)
+                    model.PriceWithDiscount = await _priceFormatter.FormatPriceAsync(finalPriceWithDiscount);
+
+                model.PriceValue = finalPriceWithDiscount;
+
+                //property for German market
+                //we display tax/shipping info only with "shipping enabled" for this product
+                //we also ensure this it's not free shipping
+                model.DisplayTaxShippingInfo = _catalogSettings.DisplayTaxShippingInfoProductDetailsPage
+                    && product.IsShipEnabled &&
+                    !product.IsFreeShipping;
+
+                //PAngV baseprice (used in Germany)
+                model.BasePricePAngV = await _priceFormatter.FormatBasePriceAsync(product, finalPriceWithDiscountBase);
+                //currency code
+                model.CurrencyCode = (await _workContext.GetWorkingCurrencyAsync()).CurrencyCode;
+
+                //rental
+                if (product.IsRental)
+                {
+                    model.IsRental = true;
+                    var priceStr = await _priceFormatter.FormatPriceAsync(finalPriceWithDiscount);
+                    model.RentalPrice = await _priceFormatter.FormatRentalProductPeriodAsync(product, priceStr);
+                }
+            }
+        }
+    }
+    else
+    {
+        model.HidePrices = true;
+        model.OldPrice = null;
+        model.Price = null;
+    }
+
+    return model;
+}
+
+/// <summary>
+/// Prepare the product add to cart model
+/// </summary>
+/// <param name="product">Product</param>
+/// <param name="updatecartitem">Updated shopping cart item</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the product add to cart model
+/// </returns>
+protected virtual async Task<ProductDetailsModel.AddToCartModel> PrepareProductAddToCartModelAsync(Product product, ShoppingCartItem updatecartitem)
+{
+    if (product == null)
+        throw new ArgumentNullException(nameof(product));
+
+    var model = new ProductDetailsModel.AddToCartModel
+    {
+        ProductId = product.Id
+    };
+
+    if (updatecartitem != null)
+    {
+        model.UpdatedShoppingCartItemId = updatecartitem.Id;
+        model.UpdateShoppingCartItemType = updatecartitem.ShoppingCartType;
+    }
+
+    //quantity
+    model.EnteredQuantity = updatecartitem != null ? updatecartitem.Quantity : product.OrderMinimumQuantity;
+    //allowed quantities
+    var allowedQuantities = _productService.ParseAllowedQuantities(product);
+    foreach (var qty in allowedQuantities)
+    {
+        model.AllowedQuantities.Add(new SelectListItem
+        {
+            Text = qty.ToString(),
+            Value = qty.ToString(),
+            Selected = updatecartitem != null && updatecartitem.Quantity == qty
+        });
+    }
+    //minimum quantity notification
+    if (product.OrderMinimumQuantity > 1)
+    {
+        model.MinimumQuantityNotification = string.Format(await _localizationService.GetResourceAsync("Products.MinimumQuantityNotification"), product.OrderMinimumQuantity);
+    }
+
+    //'add to cart', 'add to wishlist' buttons
+    model.DisableBuyButton = product.DisableBuyButton || !await _permissionService.AuthorizeAsync(StandardPermissionProvider.EnableShoppingCart);
+    model.DisableWishlistButton = product.DisableWishlistButton || !await _permissionService.AuthorizeAsync(StandardPermissionProvider.EnableWishlist);
+    if (!await _permissionService.AuthorizeAsync(StandardPermissionProvider.DisplayPrices))
+    {
+        model.DisableBuyButton = true;
+        model.DisableWishlistButton = true;
+    }
+    //pre-order
+    if (product.AvailableForPreOrder)
+    {
+        model.AvailableForPreOrder = !product.PreOrderAvailabilityStartDateTimeUtc.HasValue ||
+            product.PreOrderAvailabilityStartDateTimeUtc.Value >= DateTime.UtcNow;
+        model.PreOrderAvailabilityStartDateTimeUtc = product.PreOrderAvailabilityStartDateTimeUtc;
+
+        if (model.AvailableForPreOrder &&
+            model.PreOrderAvailabilityStartDateTimeUtc.HasValue &&
+            _catalogSettings.DisplayDatePreOrderAvailability)
+        {
+            model.PreOrderAvailabilityStartDateTimeUserTime =
+                (await _dateTimeHelper.ConvertToUserTimeAsync(model.PreOrderAvailabilityStartDateTimeUtc.Value)).ToString("D");
+        }
+    }
+    //rental
+    model.IsRental = product.IsRental;
+
+    //customer entered price
+    model.CustomerEntersPrice = product.CustomerEntersPrice;
+    if (!model.CustomerEntersPrice)
+        return model;
+
+    var minimumCustomerEnteredPrice = await _currencyService.ConvertFromPrimaryStoreCurrencyAsync(product.MinimumCustomerEnteredPrice, await _workContext.GetWorkingCurrencyAsync());
+    var maximumCustomerEnteredPrice = await _currencyService.ConvertFromPrimaryStoreCurrencyAsync(product.MaximumCustomerEnteredPrice, await _workContext.GetWorkingCurrencyAsync());
+
+    model.CustomerEnteredPrice = updatecartitem != null ? updatecartitem.CustomerEnteredPrice : minimumCustomerEnteredPrice;
+    model.CustomerEnteredPriceRange = string.Format(await _localizationService.GetResourceAsync("Products.EnterProductPrice.Range"),
+        await _priceFormatter.FormatPriceAsync(minimumCustomerEnteredPrice, false, false),
+        await _priceFormatter.FormatPriceAsync(maximumCustomerEnteredPrice, false, false));
+
+    return model;
+}
+
+/// <summary>
+/// Prepare the product attribute models
+/// </summary>
+/// <param name="product">Product</param>
+/// <param name="updatecartitem">Updated shopping cart item</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the list of product attribute model
+/// </returns>
+protected virtual async Task<IList<ProductDetailsModel.ProductAttributeModel>> PrepareProductAttributeModelsAsync(Product product, ShoppingCartItem updatecartitem)
+{
+    if (product == null)
+        throw new ArgumentNullException(nameof(product));
+
+    var model = new List<ProductDetailsModel.ProductAttributeModel>();
+
+    var productAttributeMapping = await _productAttributeService.GetProductAttributeMappingsByProductIdAsync(product.Id);
+    foreach (var attribute in productAttributeMapping)
+    {
+        var productAttrubute = await _productAttributeService.GetProductAttributeByIdAsync(attribute.ProductAttributeId);
+
+        var attributeModel = new ProductDetailsModel.ProductAttributeModel
+        {
+            Id = attribute.Id,
+            ProductId = product.Id,
+            ProductAttributeId = attribute.ProductAttributeId,
+            Name = await _localizationService.GetLocalizedAsync(productAttrubute, x => x.Name),
+            Description = await _localizationService.GetLocalizedAsync(productAttrubute, x => x.Description),
+            TextPrompt = await _localizationService.GetLocalizedAsync(attribute, x => x.TextPrompt),
+            IsRequired = attribute.IsRequired,
+            AttributeControlType = attribute.AttributeControlType,
+            DefaultValue = updatecartitem != null ? null : await _localizationService.GetLocalizedAsync(attribute, x => x.DefaultValue),
+            HasCondition = !string.IsNullOrEmpty(attribute.ConditionAttributeXml)
+        };
+        if (!string.IsNullOrEmpty(attribute.ValidationFileAllowedExtensions))
+        {
+            attributeModel.AllowedFileExtensions = attribute.ValidationFileAllowedExtensions
+                .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                .ToList();
+        }
+
+        if (attribute.ShouldHaveValues())
+        {
+            //values
+            var attributeValues = await _productAttributeService.GetProductAttributeValuesAsync(attribute.Id);
+            foreach (var attributeValue in attributeValues)
+            {
+                var valueModel = new ProductDetailsModel.ProductAttributeValueModel
+                {
+                    Id = attributeValue.Id,
+                    Name = await _localizationService.GetLocalizedAsync(attributeValue, x => x.Name),
+                    ColorSquaresRgb = attributeValue.ColorSquaresRgb, //used with "Color squares" attribute type
+                    IsPreSelected = attributeValue.IsPreSelected,
+                    CustomerEntersQty = attributeValue.CustomerEntersQty,
+                    Quantity = attributeValue.Quantity
+                };
+                attributeModel.Values.Add(valueModel);
+
+                //display price if allowed
+                if (await _permissionService.AuthorizeAsync(StandardPermissionProvider.DisplayPrices))
+                {
+                    var customer = updatecartitem?.CustomerId is null ? await _workContext.GetCurrentCustomerAsync() : await _customerService.GetCustomerByIdAsync(updatecartitem.CustomerId);
+
+                    var attributeValuePriceAdjustment = await _priceCalculationService.GetProductAttributeValuePriceAdjustmentAsync(product, attributeValue, customer);
+                    var (priceAdjustmentBase, _) = await _taxService.GetProductPriceAsync(product, attributeValuePriceAdjustment);
+                    var priceAdjustment = await _currencyService.ConvertFromPrimaryStoreCurrencyAsync(priceAdjustmentBase, await _workContext.GetWorkingCurrencyAsync());
+
+                    if (attributeValue.PriceAdjustmentUsePercentage)
+                    {
+                        var priceAdjustmentStr = attributeValue.PriceAdjustment.ToString("G29");
+                        if (attributeValue.PriceAdjustment > decimal.Zero)
+                            valueModel.PriceAdjustment = "+";
+                        valueModel.PriceAdjustment += priceAdjustmentStr + "%";
+                    }
+                    else
+                    {
+                        if (priceAdjustmentBase > decimal.Zero)
+                            valueModel.PriceAdjustment = "+" + await _priceFormatter.FormatPriceAsync(priceAdjustment, false, false);
+                        else if (priceAdjustmentBase < decimal.Zero)
+                            valueModel.PriceAdjustment = "-" + await _priceFormatter.FormatPriceAsync(-priceAdjustment, false, false);
+                    }
+
+                    valueModel.PriceAdjustmentValue = priceAdjustment;
+                }
+
+                //"image square" picture (with with "image squares" attribute type only)
+                if (attributeValue.ImageSquaresPictureId > 0)
+                {
+                    var productAttributeImageSquarePictureCacheKey = _staticCacheManager.PrepareKeyForDefaultCache(NopModelCacheDefaults.ProductAttributeImageSquarePictureModelKey
+                        , attributeValue.ImageSquaresPictureId,
+                            _webHelper.IsCurrentConnectionSecured(),
+                            await _storeContext.GetCurrentStoreAsync());
+                    valueModel.ImageSquaresPictureModel = await _staticCacheManager.GetAsync(productAttributeImageSquarePictureCacheKey, async () =>
+                    {
+                        var imageSquaresPicture = await _pictureService.GetPictureByIdAsync(attributeValue.ImageSquaresPictureId);
+                        string fullSizeImageUrl, imageUrl;
+                        (imageUrl, imageSquaresPicture) = await _pictureService.GetPictureUrlAsync(imageSquaresPicture, _mediaSettings.ImageSquarePictureSize);
+                        (fullSizeImageUrl, imageSquaresPicture) = await _pictureService.GetPictureUrlAsync(imageSquaresPicture);
+
+                        if (imageSquaresPicture != null)
+                        {
+                            return new PictureModel
+                            {
+                                FullSizeImageUrl = fullSizeImageUrl,
+                                ImageUrl = imageUrl
+                            };
+                        }
+
+                        return new PictureModel();
+                    });
+                }
+
+                //picture of a product attribute value
+                valueModel.PictureId = attributeValue.PictureId;
+            }
+        }
+
+        //set already selected attributes (if we're going to update the existing shopping cart item)
+        if (updatecartitem != null)
+        {
+            switch (attribute.AttributeControlType)
+            {
+                case AttributeControlType.DropdownList:
+                case AttributeControlType.RadioList:
+                case AttributeControlType.Checkboxes:
+                case AttributeControlType.ColorSquares:
+                case AttributeControlType.ImageSquares:
+                    {
+                        if (!string.IsNullOrEmpty(updatecartitem.AttributesXml))
+                        {
+                            //clear default selection
+                            foreach (var item in attributeModel.Values)
+                                item.IsPreSelected = false;
+
+                            //select new values
+                            var selectedValues = await _productAttributeParser.ParseProductAttributeValuesAsync(updatecartitem.AttributesXml);
+                            foreach (var attributeValue in selectedValues)
+                                foreach (var item in attributeModel.Values)
+                                    if (attributeValue.Id == item.Id)
                                     {
-                                        var item = attributeModel.Values.FirstOrDefault(value => value.Id == attributeValue.Id);
-                                        if (item != null)
+                                        item.IsPreSelected = true;
+
+                                        //set customer entered quantity
+                                        if (attributeValue.CustomerEntersQty)
                                             item.Quantity = attributeValue.Quantity;
                                     }
-                                }
-                            }
-                            break;
-                        case AttributeControlType.TextBox:
-                        case AttributeControlType.MultilineTextbox:
-                            {
-                                if (!String.IsNullOrEmpty(updatecartitem.AttributesXml))
-                                {
-                                    var enteredText = _productAttributeParser.ParseValues(updatecartitem.AttributesXml, attribute.Id);
-                                    if (enteredText.Any())
-                                        attributeModel.DefaultValue = enteredText[0];
-                                }
-                            }
-                            break;
-                        case AttributeControlType.Datepicker:
-                            {
-                                //keep in mind my that the code below works only in the current culture
-                                var selectedDateStr = _productAttributeParser.ParseValues(updatecartitem.AttributesXml, attribute.Id);
-                                if (selectedDateStr.Any())
-                                {
-                                    DateTime selectedDate;
-                                    if (DateTime.TryParseExact(selectedDateStr[0], "D", CultureInfo.CurrentCulture,
-                                                           DateTimeStyles.None, out selectedDate))
-                                    {
-                                        //successfully parsed
-                                        attributeModel.SelectedDay = selectedDate.Day;
-                                        attributeModel.SelectedMonth = selectedDate.Month;
-                                        attributeModel.SelectedYear = selectedDate.Year;
-                                    }
-                                }
-
-                            }
-                            break;
-                        case AttributeControlType.FileUpload:
-                            {
-                                if (!String.IsNullOrEmpty(updatecartitem.AttributesXml))
-                                {
-                                    var downloadGuidStr = _productAttributeParser.ParseValues(updatecartitem.AttributesXml, attribute.Id).FirstOrDefault();
-                                    Guid downloadGuid;
-                                    Guid.TryParse(downloadGuidStr, out downloadGuid);
-                                    var download = _downloadService.GetDownloadByGuid(downloadGuid);
-                                    if (download != null)
-                                        attributeModel.DefaultValue = download.DownloadGuid.ToString();
-                                }
-                            }
-                            break;
-                        default:
-                            break;
+                        }
                     }
-                }
 
-                model.Add(attributeModel);
-            }
-
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare the product tier price models
-        /// </summary>
-        /// <param name="product">Product</param>
-        /// <returns>List of tier price model</returns>
-        protected virtual IList<ProductDetailsModel.TierPriceModel> PrepareProductTierPriceModels(Product product)
-        {
-            if (product == null)
-                throw new ArgumentNullException("product");
-
-            var model = product.TierPrices.OrderBy(x => x.Quantity)
-                   .FilterByStore(_storeContext.CurrentStore.Id)
-                   .FilterForCustomer(_workContext.CurrentCustomer)
-                   .FilterByDate()
-                   .RemoveDuplicatedQuantities()
-                   .Select(tierPrice =>
-                   {
-                       decimal taxRate;
-                       var priceBase = _taxService.GetProductPrice(product, _priceCalculationService.GetFinalPrice(product,
-                           _workContext.CurrentCustomer, decimal.Zero, _catalogSettings.DisplayTierPricesWithDiscounts, tierPrice.Quantity), out taxRate);
-                       var price = _currencyService.ConvertFromPrimaryStoreCurrency(priceBase, _workContext.WorkingCurrency);
-
-                       return new ProductDetailsModel.TierPriceModel
-                       {
-                           Quantity = tierPrice.Quantity,
-                           Price = _priceFormatter.FormatPrice(price, false, false)
-                       };
-                   }).ToList();
-
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare the product manufacturer models
-        /// </summary>
-        /// <param name="product">Product</param>
-        /// <returns>List of manufacturer brief info model</returns>
-        protected virtual IList<ManufacturerBriefInfoModel> PrepareProductManufacturerModels(Product product)
-        {
-            if (product == null)
-                throw new ArgumentNullException("product");
-
-            string manufacturersCacheKey = string.Format(ModelCacheEventConsumer.PRODUCT_MANUFACTURERS_MODEL_KEY,
-                     product.Id,
-                     _workContext.WorkingLanguage.Id,
-                     string.Join(",", _workContext.CurrentCustomer.GetCustomerRoleIds()),
-                     _storeContext.CurrentStore.Id);
-            var model = _cacheManager.Get(manufacturersCacheKey,
-                () => _manufacturerService.GetProductManufacturersByProductId(product.Id)
-                    .Select(pm =>
+                    break;
+                case AttributeControlType.ReadonlyCheckboxes:
                     {
-                        var manufacturer = pm.Manufacturer;
-                        int pictureSize = _mediaSettings.ManufacturerThumbPictureSize;
-                        var manufacturerPictureCacheKey = string.Format(ModelCacheEventConsumer.MANUFACTURER_PICTURE_MODEL_KEY, manufacturer.Id, pictureSize, true, _workContext.WorkingLanguage.Id, _webHelper.IsCurrentConnectionSecured(), _storeContext.CurrentStore.Id);
-                        var modelMan = new ManufacturerBriefInfoModel
-                        {
-                            Id = manufacturer.Id,
-                            Name = manufacturer.GetLocalized(x => x.Name),
-                            SeName = manufacturer.GetSeName(),
-                            PictureModel = _cacheManager.Get(manufacturerPictureCacheKey, () =>
-                        {
-                            var picture = _pictureService.GetPictureById(manufacturer.PictureId);
-                            var pictureModel = new PictureModel
-                            {
-                                FullSizeImageUrl = _pictureService.GetPictureUrl(picture),
-                                ImageUrl = _pictureService.GetPictureUrl(picture, pictureSize),
-                                Title = string.Format(_localizationService.GetResource("Media.Manufacturer.ImageLinkTitleFormat"), manufacturer.Name),
-                                AlternateText = string.Format(_localizationService.GetResource("Media.Manufacturer.ImageAlternateTextFormat"), manufacturer.Name)
-                            };
-                            return pictureModel;
-                        })
-                    };
-                        return modelMan;
-                    })
-                    .ToList()
-                );
+                        //values are already pre-set
 
-            return model;
+                        //set customer entered quantity
+                        if (!string.IsNullOrEmpty(updatecartitem.AttributesXml))
+                        {
+                            foreach (var attributeValue in (await _productAttributeParser.ParseProductAttributeValuesAsync(updatecartitem.AttributesXml))
+                                .Where(value => value.CustomerEntersQty))
+                            {
+                                var item = attributeModel.Values.FirstOrDefault(value => value.Id == attributeValue.Id);
+                                if (item != null)
+                                    item.Quantity = attributeValue.Quantity;
+                            }
+                        }
+                    }
+
+                    break;
+                case AttributeControlType.TextBox:
+                case AttributeControlType.MultilineTextbox:
+                    {
+                        if (!string.IsNullOrEmpty(updatecartitem.AttributesXml))
+                        {
+                            var enteredText = _productAttributeParser.ParseValues(updatecartitem.AttributesXml, attribute.Id);
+                            if (enteredText.Any())
+                                attributeModel.DefaultValue = enteredText[0];
+                        }
+                    }
+
+                    break;
+                case AttributeControlType.Datepicker:
+                    {
+                        //keep in mind my that the code below works only in the current culture
+                        var selectedDateStr = _productAttributeParser.ParseValues(updatecartitem.AttributesXml, attribute.Id);
+                        if (selectedDateStr.Any())
+                        {
+                            if (DateTime.TryParseExact(selectedDateStr[0], "D", CultureInfo.CurrentCulture, DateTimeStyles.None, out var selectedDate))
+                            {
+                                //successfully parsed
+                                attributeModel.SelectedDay = selectedDate.Day;
+                                attributeModel.SelectedMonth = selectedDate.Month;
+                                attributeModel.SelectedYear = selectedDate.Year;
+                            }
+                        }
+                    }
+
+                    break;
+                case AttributeControlType.FileUpload:
+                    {
+                        if (!string.IsNullOrEmpty(updatecartitem.AttributesXml))
+                        {
+                            var downloadGuidStr = _productAttributeParser.ParseValues(updatecartitem.AttributesXml, attribute.Id).FirstOrDefault();
+                            Guid.TryParse(downloadGuidStr, out var downloadGuid);
+                            var download = await _downloadService.GetDownloadByGuidAsync(downloadGuid);
+                            if (download != null)
+                                attributeModel.DefaultValue = download.DownloadGuid.ToString();
+                        }
+                    }
+
+                    break;
+                default:
+                    break;
+            }
         }
 
-        /// <summary>
-        /// Prepare the product details picture model
-        /// </summary>
-        /// <param name="product">Product</param>
-        /// <param name="isAssociatedProduct">Whether the product is associated</param>
-        /// <returns>Picture model for the default picture and list of picture models for all product pictures</returns>
-        protected virtual dynamic PrepareProductDetailsPictureModel(Product product, bool isAssociatedProduct = false)
+        model.Add(attributeModel);
+    }
+
+    return model;
+}
+
+/// <summary>
+/// Prepare the product tier price models
+/// </summary>
+/// <param name="product">Product</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the list of tier price model
+/// </returns>
+protected virtual async Task<IList<ProductDetailsModel.TierPriceModel>> PrepareProductTierPriceModelsAsync(Product product)
+{
+    if (product == null)
+        throw new ArgumentNullException(nameof(product));
+
+    var model = await (await _productService.GetTierPricesAsync(product, await _workContext.GetCurrentCustomerAsync(), (await _storeContext.GetCurrentStoreAsync()).Id))
+        .SelectAwait(async tierPrice =>
         {
-            if (product == null)
-                throw new ArgumentNullException("product");
+            var priceBase = (await _taxService.GetProductPriceAsync(product, (await _priceCalculationService.GetFinalPriceAsync(product,
+                await _workContext.GetCurrentCustomerAsync(), decimal.Zero, _catalogSettings.DisplayTierPricesWithDiscounts,
+                tierPrice.Quantity)).Item1)).price;
 
-            //default picture size
-            var defaultPictureSize = isAssociatedProduct ?
-                _mediaSettings.AssociatedProductPictureSize :
-                _mediaSettings.ProductDetailsPictureSize;
+            var price = await _currencyService.ConvertFromPrimaryStoreCurrencyAsync(priceBase, await _workContext.GetWorkingCurrencyAsync());
 
-            //prepare picture models
-            var productPicturesCacheKey = string.Format(ModelCacheEventConsumer.PRODUCT_DETAILS_PICTURES_MODEL_KEY, product.Id, defaultPictureSize, isAssociatedProduct, _workContext.WorkingLanguage.Id, _webHelper.IsCurrentConnectionSecured(), _storeContext.CurrentStore.Id);
-            var cachedPictures = _cacheManager.Get(productPicturesCacheKey, () =>
+            return new ProductDetailsModel.TierPriceModel
             {
-                var productName = product.GetLocalized(x => x.Name);
+                Quantity = tierPrice.Quantity,
+                Price = await _priceFormatter.FormatPriceAsync(price, false, false)
+            };
+        }).ToListAsync();
 
-                var pictures = _pictureService.GetPicturesByProductId(product.Id);
-                var defaultPicture = pictures.FirstOrDefault();
-                var defaultPictureModel = new PictureModel
+    return model;
+}
+
+/// <summary>
+/// Prepare the product manufacturer models
+/// </summary>
+/// <param name="product">Product</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the list of manufacturer brief info model
+/// </returns>
+protected virtual async Task<IList<ManufacturerBriefInfoModel>> PrepareProductManufacturerModelsAsync(Product product)
+{
+    if (product == null)
+        throw new ArgumentNullException(nameof(product));
+
+    var model = await (await _manufacturerService.GetProductManufacturersByProductIdAsync(product.Id))
+        .SelectAwait(async pm =>
+        {
+            var manufacturer = await _manufacturerService.GetManufacturerByIdAsync(pm.ManufacturerId);
+            var pictureSize = _mediaSettings.ManufacturerThumbPictureSize;
+            var manufacturerPictureCacheKey = _staticCacheManager.PrepareKeyForDefaultCache(NopModelCacheDefaults.ManufacturerPictureModelKey,
+                manufacturer, pictureSize, true, await _workContext.GetWorkingLanguageAsync(),
+                _webHelper.IsCurrentConnectionSecured(), await _storeContext.GetCurrentStoreAsync());
+           
+            var modelMan = new ManufacturerBriefInfoModel
+            {
+                Id = manufacturer.Id,
+                Name = await _localizationService.GetLocalizedAsync(manufacturer, x => x.Name),
+                SeName = await _urlRecordService.GetSeNameAsync(manufacturer),
+                PictureModel = await _staticCacheManager.GetAsync(manufacturerPictureCacheKey, async () =>
                 {
-                    ImageUrl = _pictureService.GetPictureUrl(defaultPicture, defaultPictureSize, !isAssociatedProduct),
-                    FullSizeImageUrl = _pictureService.GetPictureUrl(defaultPicture, 0, !isAssociatedProduct)
-                };
+                    var picture = await _pictureService.GetPictureByIdAsync(manufacturer.PictureId);
+                    string fullSizeImageUrl, imageUrl;
+
+                    (fullSizeImageUrl, picture) = await _pictureService.GetPictureUrlAsync(picture);
+                    (imageUrl, _) = await _pictureService.GetPictureUrlAsync(picture, pictureSize);
+
+                    var pictureModel = new PictureModel
+                    {
+                        FullSizeImageUrl = fullSizeImageUrl,
+                        ImageUrl = imageUrl,
+                        Title = string.Format(await _localizationService.GetResourceAsync("Media.Manufacturer.ImageLinkTitleFormat"), manufacturer.Name),
+                        AlternateText = string.Format(await _localizationService.GetResourceAsync("Media.Manufacturer.ImageAlternateTextFormat"), manufacturer.Name)
+                    };
+
+                    return pictureModel;
+                })
+
+
+        };
+
+            return modelMan;
+        }).ToListAsync();
+
+    return model;
+}
+
+/// <summary>
+/// Prepare the product details picture model
+/// </summary>
+/// <param name="product">Product</param>
+/// <param name="isAssociatedProduct">Whether the product is associated</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the picture model for the default picture; All picture models
+/// </returns>
+protected virtual async Task<(PictureModel pictureModel, IList<PictureModel> allPictureModels)> PrepareProductDetailsPictureModelAsync(Product product, bool isAssociatedProduct)
+{
+    if (product == null)
+        throw new ArgumentNullException(nameof(product));
+
+    //default picture size
+    var defaultPictureSize = isAssociatedProduct ?
+        _mediaSettings.AssociatedProductPictureSize :
+        _mediaSettings.ProductDetailsPictureSize;
+
+    //prepare picture models
+    var productPicturesCacheKey = _staticCacheManager.PrepareKeyForDefaultCache(NopModelCacheDefaults.ProductDetailsPicturesModelKey
+        , product, defaultPictureSize, isAssociatedProduct,
+        await _workContext.GetWorkingLanguageAsync(), _webHelper.IsCurrentConnectionSecured(), await _storeContext.GetCurrentStoreAsync());
+    var cachedPictures = await _staticCacheManager.GetAsync(productPicturesCacheKey, async () =>
+    {
+        var productName = await _localizationService.GetLocalizedAsync(product, x => x.Name);
+
+        var pictures = await _pictureService.GetPicturesByProductIdAsync(product.Id);
+        var defaultPicture = pictures.FirstOrDefault();
+
+        string fullSizeImageUrl, imageUrl, thumbImageUrl;
+        (imageUrl, defaultPicture) = await _pictureService.GetPictureUrlAsync(defaultPicture, defaultPictureSize, !isAssociatedProduct);
+        (fullSizeImageUrl, defaultPicture) = await _pictureService.GetPictureUrlAsync(defaultPicture, 0, !isAssociatedProduct);
+
+        var defaultPictureModel = new PictureModel
+        {
+            ImageUrl = imageUrl,
+            FullSizeImageUrl = fullSizeImageUrl
+        };
                 //"title" attribute
                 defaultPictureModel.Title = (defaultPicture != null && !string.IsNullOrEmpty(defaultPicture.TitleAttribute)) ?
-                    defaultPicture.TitleAttribute :
-                    string.Format(_localizationService.GetResource("Media.Product.ImageLinkTitleFormat.Details"), productName);
+            defaultPicture.TitleAttribute :
+            string.Format(await _localizationService.GetResourceAsync("Media.Product.ImageLinkTitleFormat.Details"), productName);
                 //"alt" attribute
                 defaultPictureModel.AlternateText = (defaultPicture != null && !string.IsNullOrEmpty(defaultPicture.AltAttribute)) ?
-                    defaultPicture.AltAttribute :
-                    string.Format(_localizationService.GetResource("Media.Product.ImageAlternateTextFormat.Details"), productName);
+            defaultPicture.AltAttribute :
+            string.Format(await _localizationService.GetResourceAsync("Media.Product.ImageAlternateTextFormat.Details"), productName);
 
                 //all pictures
                 var pictureModels = new List<PictureModel>();
-                foreach (var picture in pictures)
-                {
-                    var pictureModel = new PictureModel
-                    {
-                        ImageUrl = _pictureService.GetPictureUrl(picture, defaultPictureSize, !isAssociatedProduct),
-                        ThumbImageUrl = _pictureService.GetPictureUrl(picture, _mediaSettings.ProductThumbPictureSizeOnProductDetailsPage),
-                        FullSizeImageUrl = _pictureService.GetPictureUrl(picture),
-                        Title = string.Format(_localizationService.GetResource("Media.Product.ImageLinkTitleFormat.Details"), productName),
-                        AlternateText = string.Format(_localizationService.GetResource("Media.Product.ImageAlternateTextFormat.Details"), productName),
-                    };
+        for (var i = 0; i < pictures.Count(); i++)
+        {
+            var picture = pictures[i];
+
+            (imageUrl, picture) = await _pictureService.GetPictureUrlAsync(picture, defaultPictureSize, !isAssociatedProduct);
+            (fullSizeImageUrl, picture) = await _pictureService.GetPictureUrlAsync(picture);
+            (thumbImageUrl, picture) = await _pictureService.GetPictureUrlAsync(picture, _mediaSettings.ProductThumbPictureSizeOnProductDetailsPage);
+
+            var pictureModel = new PictureModel
+            {
+                ImageUrl = imageUrl,
+                ThumbImageUrl = thumbImageUrl,
+                FullSizeImageUrl = fullSizeImageUrl,
+                Title = string.Format(await _localizationService.GetResourceAsync("Media.Product.ImageLinkTitleFormat.Details"), productName),
+                AlternateText = string.Format(await _localizationService.GetResourceAsync("Media.Product.ImageAlternateTextFormat.Details"), productName),
+            };
                     //"title" attribute
                     pictureModel.Title = !string.IsNullOrEmpty(picture.TitleAttribute) ?
-                        picture.TitleAttribute :
-                        string.Format(_localizationService.GetResource("Media.Product.ImageLinkTitleFormat.Details"), productName);
+                picture.TitleAttribute :
+                string.Format(await _localizationService.GetResourceAsync("Media.Product.ImageLinkTitleFormat.Details"), productName);
                     //"alt" attribute
                     pictureModel.AlternateText = !string.IsNullOrEmpty(picture.AltAttribute) ?
-                        picture.AltAttribute :
-                        string.Format(_localizationService.GetResource("Media.Product.ImageAlternateTextFormat.Details"), productName);
+                picture.AltAttribute :
+                string.Format(await _localizationService.GetResourceAsync("Media.Product.ImageAlternateTextFormat.Details"), productName);
 
-                    pictureModels.Add(pictureModel);
-                }
-
-                return new { DefaultPictureModel = defaultPictureModel, PictureModels = pictureModels };
-            });
-
-            return cachedPictures;
+            pictureModels.Add(pictureModel);
         }
 
-        #endregion
+        return new { DefaultPictureModel = defaultPictureModel, PictureModels = pictureModels };
+    });
 
-        #region Methods
+    var allPictureModels = cachedPictures.PictureModels;
+    return (cachedPictures.DefaultPictureModel, allPictureModels);
+}
 
-        /// <summary>
-        /// Get the product template view path
-        /// </summary>
-        /// <param name="product">Product</param>
-        /// <returns>View path</returns>
-        public virtual string PrepareProductTemplateViewPath(Product product)
+#endregion
+
+#region Methods
+
+/// <summary>
+/// Get the product template view path
+/// </summary>
+/// <param name="product">Product</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the view path
+/// </returns>
+public virtual async Task<string> PrepareProductTemplateViewPathAsync(Product product)
+{
+    if (product == null)
+        throw new ArgumentNullException(nameof(product));
+
+    var template = await _productTemplateService.GetProductTemplateByIdAsync(product.ProductTemplateId) ??
+                   (await _productTemplateService.GetAllProductTemplatesAsync()).FirstOrDefault();
+
+    if (template == null)
+        throw new Exception("No default template could be loaded");
+
+    return template.ViewPath;
+}
+
+/// <summary>
+/// Prepare the product overview models
+/// </summary>
+/// <param name="products">Collection of products</param>
+/// <param name="preparePriceModel">Whether to prepare the price model</param>
+/// <param name="preparePictureModel">Whether to prepare the picture model</param>
+/// <param name="productThumbPictureSize">Product thumb picture size (longest side); pass null to use the default value of media settings</param>
+/// <param name="prepareSpecificationAttributes">Whether to prepare the specification attribute models</param>
+/// <param name="forceRedirectionAfterAddingToCart">Whether to force redirection after adding to cart</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the collection of product overview model
+/// </returns>
+public virtual async Task<IEnumerable<ProductOverviewModel>> PrepareProductOverviewModelsAsync(IEnumerable<Product> products,
+    bool preparePriceModel = true, bool preparePictureModel = true,
+    int? productThumbPictureSize = null, bool prepareSpecificationAttributes = false,
+    bool forceRedirectionAfterAddingToCart = false)
+{
+    if (products == null)
+        throw new ArgumentNullException(nameof(products));
+
+    var models = new List<ProductOverviewModel>();
+    foreach (var product in products)
+    {
+        var model = new ProductOverviewModel
         {
-            if (product == null)
-                throw new ArgumentNullException("product");
+            Id = product.Id,
+            Name = await _localizationService.GetLocalizedAsync(product, x => x.Name),
+            ShortDescription = await _localizationService.GetLocalizedAsync(product, x => x.ShortDescription),
+            FullDescription = await _localizationService.GetLocalizedAsync(product, x => x.FullDescription),
+            SeName = await _urlRecordService.GetSeNameAsync(product),
+            Sku = product.Sku,
+            ProductType = product.ProductType,
+            MarkAsNew = product.MarkAsNew &&
+                (!product.MarkAsNewStartDateTimeUtc.HasValue || product.MarkAsNewStartDateTimeUtc.Value < DateTime.UtcNow) &&
+                (!product.MarkAsNewEndDateTimeUtc.HasValue || product.MarkAsNewEndDateTimeUtc.Value > DateTime.UtcNow)
+        };
 
-            var templateCacheKey = string.Format(ModelCacheEventConsumer.PRODUCT_TEMPLATE_MODEL_KEY, product.ProductTemplateId);
-            var productTemplateViewPath = _cacheManager.Get(templateCacheKey, () =>
-            {
-                var template = _productTemplateService.GetProductTemplateById(product.ProductTemplateId);
-                if (template == null)
-                    template = _productTemplateService.GetAllProductTemplates().FirstOrDefault();
-                if (template == null)
-                    throw new Exception("No default template could be loaded");
-                return template.ViewPath;
-            });
-
-            return productTemplateViewPath;
+        //price
+        if (preparePriceModel)
+        {
+            model.ProductPrice = await PrepareProductOverviewPriceModelAsync(product, forceRedirectionAfterAddingToCart);
         }
 
-        /// <summary>
-        /// Prepare the product overview models
-        /// </summary>
-        /// <param name="products">Collection of products</param>
-        /// <param name="preparePriceModel">Whether to prepare the price model</param>
-        /// <param name="preparePictureModel">Whether to prepare the picture model</param>
-        /// <param name="productThumbPictureSize">Product thumb picture size (longest side); pass null to use the default value of media settings</param>
-        /// <param name="prepareSpecificationAttributes">Whether to prepare the specification attribute models</param>
-        /// <param name="forceRedirectionAfterAddingToCart">Whether to force redirection after adding to cart</param>
-        /// <returns>Collection of product overview model</returns>
-        public virtual IEnumerable<ProductOverviewModel> PrepareProductOverviewModels(IEnumerable<Product> products,
-            bool preparePriceModel = true, bool preparePictureModel = true,
-            int? productThumbPictureSize = null, bool prepareSpecificationAttributes = false,
-            bool forceRedirectionAfterAddingToCart = false)
+        //picture
+        if (preparePictureModel)
         {
-            if (products == null)
-                throw new ArgumentNullException("products");
-
-            var models = new List<ProductOverviewModel>();
-            foreach (var product in products)
-            {
-                var model = new ProductOverviewModel
-                {
-                    Id = product.Id,
-                    Name = product.GetLocalized(x => x.Name),
-                    ShortDescription = product.GetLocalized(x => x.ShortDescription),
-                    FullDescription = product.GetLocalized(x => x.FullDescription),
-                    SeName = product.GetSeName(),
-                    Sku = product.Sku,
-                    ProductType = product.ProductType,
-                    MarkAsNew = product.MarkAsNew &&
-                        (!product.MarkAsNewStartDateTimeUtc.HasValue || product.MarkAsNewStartDateTimeUtc.Value < DateTime.UtcNow) &&
-                        (!product.MarkAsNewEndDateTimeUtc.HasValue || product.MarkAsNewEndDateTimeUtc.Value > DateTime.UtcNow)
-                };
-
-                //price
-                if (preparePriceModel)
-                {
-                    model.ProductPrice = PrepareProductOverviewPriceModel(product, forceRedirectionAfterAddingToCart);
-                }
-
-                //picture
-                if (preparePictureModel)
-                {
-                    model.DefaultPictureModel = PrepareProductOverviewPictureModel(product, productThumbPictureSize);
-                }
-
-                //specs
-                if (prepareSpecificationAttributes)
-                {
-                    model.SpecificationAttributeModels = PrepareProductSpecificationModel(product);
-                }
-
-                //reviews
-                model.ReviewOverviewModel = PrepareProductReviewOverviewModel(product);
-
-                models.Add(model);
-            }
-            return models;
+            model.DefaultPictureModel = await PrepareProductOverviewPictureModelAsync(product, productThumbPictureSize);
         }
 
-        /// <summary>
-        /// Prepare the product details model
-        /// </summary>
-        /// <param name="product">Product</param>
-        /// <param name="updatecartitem">Updated shopping cart item</param>
-        /// <param name="isAssociatedProduct">Whether the product is associated</param>
-        /// <returns>Product details model</returns>
-        public virtual ProductDetailsModel PrepareProductDetailsModel(Product product,
-            ShoppingCartItem updatecartitem = null, bool isAssociatedProduct = false)
+        //specs
+        if (prepareSpecificationAttributes)
         {
-            if (product == null)
-                throw new ArgumentNullException("product");
-            //standard properties
-            var model = new ProductDetailsModel
+            model.ProductSpecificationModel = await PrepareProductSpecificationModelAsync(product);
+        }
+
+        //reviews
+        model.ReviewOverviewModel = await PrepareProductReviewOverviewModelAsync(product);
+
+        models.Add(model);
+    }
+
+    return models;
+}
+
+/// <summary>
+/// Prepare the product combination models
+/// </summary>
+/// <param name="product">Product</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the product combination models
+/// </returns>
+public virtual async Task<IList<ProductCombinationModel>> PrepareProductCombinationModelsAsync(Product product)
+{
+    if (product == null)
+        throw new ArgumentNullException(nameof(product));
+
+    var result = new List<ProductCombinationModel>();
+
+    var combinations = await _productAttributeService
+        .GetAllProductAttributeCombinationsAsync(product.Id);
+    if (combinations?.Any() == true)
+    {
+        foreach (var combination in combinations)
+        {
+            var combinationModel = new ProductCombinationModel
             {
-                Id = product.Id,
-                Name = product.GetLocalized(x => x.Name),
-                ShortDescription = product.GetLocalized(x => x.ShortDescription),
-                FullDescription = product.GetLocalized(x => x.FullDescription),
-                MetaKeywords = product.GetLocalized(x => x.MetaKeywords),
-                MetaDescription = product.GetLocalized(x => x.MetaDescription),
-                MetaTitle = product.GetLocalized(x => x.MetaTitle),
-                SeName = product.GetSeName(),
-                ProductType = product.ProductType,
-                ShowSku = _catalogSettings.ShowSkuOnProductDetailsPage,
-                Sku = product.Sku,
-                ShowManufacturerPartNumber = _catalogSettings.ShowManufacturerPartNumber,
-                FreeShippingNotificationEnabled = _catalogSettings.ShowFreeShippingNotification,
-                ManufacturerPartNumber = product.ManufacturerPartNumber,
-                DistributorPartNumber = product.DistributorPartNumber,
-                DistributorPageUrl = product.DistributorPageUrl,
-                UPC = product.UPC,
-                ShowGtin = _catalogSettings.ShowGtin,
-                Gtin = product.Gtin,
-                height = product.Height,
-                width= product.Width,
-                length=product.Length,
-                ManageInventoryMethod = product.ManageInventoryMethod,
-                StockAvailability = product.FormatStockMessage("", _localizationService, _productAttributeParser, _dateRangeService),
-                HasSampleDownload = product.IsDownload && product.HasSampleDownload,
-                DisplayDiscontinuedMessage = !product.Published && _catalogSettings.DisplayDiscontinuedMessageForUnpublishedProducts
+                InStock = combination.StockQuantity > 0 || combination.AllowOutOfStockOrders
             };
 
-            //automatically generate product description?
-            if (_seoSettings.GenerateProductMetaDescription && String.IsNullOrEmpty(model.MetaDescription))
-            {
-                //based on short description
-                model.MetaDescription = model.ShortDescription;
-            }
+            var mappings = await _productAttributeParser
+                .ParseProductAttributeMappingsAsync(combination.AttributesXml);
+            if (mappings == null || mappings.Count == 0)
+                continue;
 
-            //shipping info
-            model.IsShipEnabled = product.IsShipEnabled;
-            if (product.IsShipEnabled)
+            foreach (var mapping in mappings)
             {
-                model.IsFreeShipping = product.IsFreeShipping;
-                //delivery date
-                var deliveryDate = _dateRangeService.GetDeliveryDateById(product.DeliveryDateId);
-                if (deliveryDate != null)
+                var attributeModel = new ProductAttributeModel
                 {
-                    model.DeliveryDate = deliveryDate.GetLocalized(dd => dd.Name);
-                }
+                    Id = mapping.Id
+                };
+
+                var values = await _productAttributeParser
+                    .ParseProductAttributeValuesAsync(combination.AttributesXml, mapping.Id);
+                if (values == null || values.Count == 0)
+                    continue;
+
+                foreach (var value in values)
+                    attributeModel.ValueIds.Add(value.Id);
+
+                combinationModel.Attributes.Add(attributeModel);
             }
 
-            //email a friend
-            model.EmailAFriendEnabled = _catalogSettings.EmailAFriendEnabled;
-            //compare products
-            model.CompareProductsEnabled = _catalogSettings.CompareProductsEnabled;
-            //store name
-            model.CurrentStoreName = _storeContext.CurrentStore.GetLocalized(x => x.Name);
+            result.Add(combinationModel);
+        }
+    }
 
-            //vendor details
-            if (_vendorSettings.ShowVendorOnProductDetailsPage)
+    return result;
+}
+
+/// <summary>
+/// Prepare the product details model
+/// </summary>
+/// <param name="product">Product</param>
+/// <param name="updatecartitem">Updated shopping cart item</param>
+/// <param name="isAssociatedProduct">Whether the product is associated</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the product details model
+/// </returns>
+public virtual async Task<ProductDetailsModel> PrepareProductDetailsModelAsync(Product product,
+    ShoppingCartItem updatecartitem = null, bool isAssociatedProduct = false)
+{
+    if (product == null)
+        throw new ArgumentNullException(nameof(product));
+
+    //standard properties
+    var model = new ProductDetailsModel
+    {
+        Id = product.Id,
+        Name = await _localizationService.GetLocalizedAsync(product, x => x.Name),
+        ShortDescription = await _localizationService.GetLocalizedAsync(product, x => x.ShortDescription),
+        FullDescription = await _localizationService.GetLocalizedAsync(product, x => x.FullDescription),
+        MetaKeywords = await _localizationService.GetLocalizedAsync(product, x => x.MetaKeywords),
+        MetaDescription = await _localizationService.GetLocalizedAsync(product, x => x.MetaDescription),
+        MetaTitle = await _localizationService.GetLocalizedAsync(product, x => x.MetaTitle),
+        SeName = await _urlRecordService.GetSeNameAsync(product),
+        ProductType = product.ProductType,
+        ShowSku = _catalogSettings.ShowSkuOnProductDetailsPage,
+        Sku = product.Sku,
+        ShowManufacturerPartNumber = _catalogSettings.ShowManufacturerPartNumber,
+        FreeShippingNotificationEnabled = _catalogSettings.ShowFreeShippingNotification,
+        ManufacturerPartNumber = product.ManufacturerPartNumber,
+        DistributorPartNumber = product.DistributorPartNumber,
+        DistributorPageUrl = product.DistributorPageUrl,
+        PackageQuantity = product.PackageQuantity,
+        UPC = product.UPC,
+        ShowGtin = _catalogSettings.ShowGtin,
+        Gtin = product.Gtin,
+        ManageInventoryMethod = product.ManageInventoryMethod,
+        StockAvailability = await _productService.FormatStockMessageAsync(product, string.Empty),
+        HasSampleDownload = product.IsDownload && product.HasSampleDownload,
+        DisplayDiscontinuedMessage = !product.Published && _catalogSettings.DisplayDiscontinuedMessageForUnpublishedProducts,
+        AvailableEndDate = product.AvailableEndDateTimeUtc,
+        VisibleIndividually = product.VisibleIndividually,
+        ViewableIndividually = product.ViewableIndividually,
+        AllowAddingOnlyExistingAttributeCombinations = product.AllowAddingOnlyExistingAttributeCombinations
+    };
+
+    //automatically generate product description?
+    if (_seoSettings.GenerateProductMetaDescription && string.IsNullOrEmpty(model.MetaDescription))
+    {
+        //based on short description
+        model.MetaDescription = model.ShortDescription;
+    }
+
+    //shipping info
+    model.IsShipEnabled = product.IsShipEnabled;
+    if (product.IsShipEnabled)
+    {
+        model.IsFreeShipping = product.IsFreeShipping;
+        //delivery date
+        var deliveryDate = await _dateRangeService.GetDeliveryDateByIdAsync(product.DeliveryDateId);
+        if (deliveryDate != null)
+        {
+            model.DeliveryDate = await _localizationService.GetLocalizedAsync(deliveryDate, dd => dd.Name);
+        }
+    }
+
+    //email a friend
+    model.EmailAFriendEnabled = _catalogSettings.EmailAFriendEnabled;
+    //compare products
+    model.CompareProductsEnabled = _catalogSettings.CompareProductsEnabled;
+    //store name
+    model.CurrentStoreName = await _localizationService.GetLocalizedAsync(await _storeContext.GetCurrentStoreAsync(), x => x.Name);
+
+    //vendor details
+    if (_vendorSettings.ShowVendorOnProductDetailsPage)
+    {
+        var vendor = await _vendorService.GetVendorByIdAsync(product.VendorId);
+        if (vendor != null && !vendor.Deleted && vendor.Active)
+        {
+            model.ShowVendor = true;
+
+            model.VendorModel = new VendorBriefInfoModel
             {
-                var vendor = _vendorService.GetVendorById(product.VendorId);
-                if (vendor != null && !vendor.Deleted && vendor.Active)
-                {
-                    model.ShowVendor = true;
+                Id = vendor.Id,
+                Name = await _localizationService.GetLocalizedAsync(vendor, x => x.Name),
+                SeName = await _urlRecordService.GetSeNameAsync(vendor),
+            };
+        }
+    }
 
-                    model.VendorModel = new VendorBriefInfoModel
-                    {
-                        Id = vendor.Id,
-                        Name = vendor.GetLocalized(x => x.Name),
-                        SeName = vendor.GetSeName(),
-                    };
-                }
-            }
+    //page sharing
+    if (_catalogSettings.ShowShareButton && !string.IsNullOrEmpty(_catalogSettings.PageShareCode))
+    {
+        var shareCode = _catalogSettings.PageShareCode;
+        if (_webHelper.IsCurrentConnectionSecured())
+        {
+            //need to change the add this link to be https linked when the page is, so that the page doesn't ask about mixed mode when viewed in https...
+            shareCode = shareCode.Replace("http://", "https://");
+        }
 
-            //page sharing
-            if (_catalogSettings.ShowShareButton && !String.IsNullOrEmpty(_catalogSettings.PageShareCode))
-            {
-                var shareCode = _catalogSettings.PageShareCode;
-                if (_webHelper.IsCurrentConnectionSecured())
-                {
-                    //need to change the addthis link to be https linked when the page is, so that the page doesnt ask about mixed mode when viewed in https...
-                    shareCode = shareCode.Replace("http://", "https://");
-                }
-                model.PageShareCode = shareCode;
-            }
+        model.PageShareCode = shareCode;
+    }
 
-            //back in stock subscriptions
-            if (product.ManageInventoryMethod == ManageInventoryMethod.ManageStock &&
-                product.BackorderMode == BackorderMode.NoBackorders &&
-                product.AllowBackInStockSubscriptions &&
-                product.GetTotalStockQuantity() <= 0)
-            {
-                //out of stock
-                model.DisplayBackInStockSubscription = true;
-            }
+    switch (product.ManageInventoryMethod)
+    {
+        case ManageInventoryMethod.ManageStock:
+            model.InStock = product.BackorderMode != BackorderMode.NoBackorders
+                || await _productService.GetTotalStockQuantityAsync(product) > 0;
+            model.DisplayBackInStockSubscription = !model.InStock && product.AllowBackInStockSubscriptions;
+            break;
 
-            //breadcrumb
-            //do not prepare this model for the associated products. anyway it's not used
-            if (_catalogSettings.CategoryBreadcrumbEnabled && !isAssociatedProduct)
-            {
-                model.Breadcrumb = PrepareProductBreadcrumbModel(product);
-            }
+        case ManageInventoryMethod.ManageStockByAttributes:
+            model.InStock = (await _productAttributeService
+                .GetAllProductAttributeCombinationsAsync(product.Id))
+                ?.Any(c => c.StockQuantity > 0 || c.AllowOutOfStockOrders)
+                ?? false;
+            break;
+    }
 
-            //product tags
-            //do not prepare this model for the associated products. anyway it's not used
-            if (!isAssociatedProduct)
-            {
-                model.ProductTags = PrepareProductTagModels(product);
-            }
-            
-           //pictures
-            model.DefaultPictureZoomEnabled = _mediaSettings.DefaultPictureZoomEnabled;
-            var pictureModels = PrepareProductDetailsPictureModel(product, isAssociatedProduct);
-            model.DefaultPictureModel = pictureModels.DefaultPictureModel;
-            model.PictureModels = pictureModels.PictureModels;
+    //breadcrumb
+    //do not prepare this model for the associated products. anyway it's not used
+    if (_catalogSettings.CategoryBreadcrumbEnabled && !isAssociatedProduct)
+    {
+        model.Breadcrumb = await PrepareProductBreadcrumbModelAsync(product);
+    }
 
-            //price
-            model.ProductPrice = PrepareProductPriceModel(product);
+    //product tags
+    //do not prepare this model for the associated products. anyway it's not used
+    if (!isAssociatedProduct)
+    {
+        model.ProductTags = await PrepareProductTagModelsAsync(product);
+    }
 
-            //'Add to cart' model
-            model.AddToCart = PrepareProductAddToCartModel(product, updatecartitem);
+    //pictures
+    model.DefaultPictureZoomEnabled = _mediaSettings.DefaultPictureZoomEnabled;
+    IList<PictureModel> allPictureModels;
+    (model.DefaultPictureModel, allPictureModels) = await PrepareProductDetailsPictureModelAsync(product, isAssociatedProduct);
+    model.PictureModels = allPictureModels;
 
-            //gift card
-            if (product.IsGiftCard)
-            {
-                model.GiftCard.IsGiftCard = true;
-                model.GiftCard.GiftCardType = product.GiftCardType;
+    //price
+    model.ProductPrice = await PrepareProductPriceModelAsync(product);
 
-                if (updatecartitem == null)
-                {
-                    model.GiftCard.SenderName = _workContext.CurrentCustomer.GetFullName();
-                    model.GiftCard.SenderEmail = _workContext.CurrentCustomer.Email;
-                }
-                else
-                {
-                    string giftCardRecipientName, giftCardRecipientEmail, giftCardSenderName, giftCardSenderEmail, giftCardMessage;
-                    _productAttributeParser.GetGiftCardAttribute(updatecartitem.AttributesXml,
-                        out giftCardRecipientName, out giftCardRecipientEmail,
-                        out giftCardSenderName, out giftCardSenderEmail, out giftCardMessage);
+    //'Add to cart' model
+    model.AddToCart = await PrepareProductAddToCartModelAsync(product, updatecartitem);
 
-                    model.GiftCard.RecipientName = giftCardRecipientName;
-                    model.GiftCard.RecipientEmail = giftCardRecipientEmail;
-                    model.GiftCard.SenderName = giftCardSenderName;
-                    model.GiftCard.SenderEmail = giftCardSenderEmail;
-                    model.GiftCard.Message = giftCardMessage;
-                }
-            }
+    //gift card
+    if (product.IsGiftCard)
+    {
+        model.GiftCard.IsGiftCard = true;
+        model.GiftCard.GiftCardType = product.GiftCardType;
 
-            //product attributes
-            model.ProductAttributes = PrepareProductAttributeModels(product, updatecartitem);
-            
-            //product specifications
-            //do not prepare this model for the associated products. anyway it's not used
-            //removed by marc for hoses
-            //if (isAssociatedProduct)
-            //{
-                model.ProductSpecifications = PrepareProductSpecificationModel(product);
-            //}
+        if (updatecartitem == null)
+        {
+            model.GiftCard.SenderName = await _customerService.GetCustomerFullNameAsync(await _workContext.GetCurrentCustomerAsync());
+            model.GiftCard.SenderEmail = (await _workContext.GetCurrentCustomerAsync()).Email;
+        }
+        else
+        {
+            _productAttributeParser.GetGiftCardAttribute(updatecartitem.AttributesXml,
+                out var giftCardRecipientName, out var giftCardRecipientEmail,
+                out var giftCardSenderName, out var giftCardSenderEmail, out var giftCardMessage);
 
-            //product review overview
-            model.ProductReviewOverview = PrepareProductReviewOverviewModel(product);
+            model.GiftCard.RecipientName = giftCardRecipientName;
+            model.GiftCard.RecipientEmail = giftCardRecipientEmail;
+            model.GiftCard.SenderName = giftCardSenderName;
+            model.GiftCard.SenderEmail = giftCardSenderEmail;
+            model.GiftCard.Message = giftCardMessage;
+        }
+    }
 
-            //tier prices
-            if (product.HasTierPrices && _permissionService.Authorize(StandardPermissionProvider.DisplayPrices))
-            {
-                model.TierPrices = PrepareProductTierPriceModels(product);
-            }
+    //product attributes
+    model.ProductAttributes = await PrepareProductAttributeModelsAsync(product, updatecartitem);
 
-            //manufacturers
-            //do not prepare this model for the associated products. anywway it's not used
-            if (!isAssociatedProduct)
-            {
-                model.ProductManufacturers = PrepareProductManufacturerModels(product);
-            }
+    //product specifications
+    //do not prepare this model for the associated products. anyway it's not used
+    //if (!isAssociatedProduct)
+    //{
+        model.ProductSpecificationModel = await PrepareProductSpecificationModelAsync(product);
+    //}
 
-            //rental products
-            if (product.IsRental)
-            {
-                model.IsRental = true;
-                //set already entered dates attributes (if we're going to update the existing shopping cart item)
-                if (updatecartitem != null)
-                {
-                    model.RentalStartDate = updatecartitem.RentalStartDateUtc;
-                    model.RentalEndDate = updatecartitem.RentalEndDateUtc;
-                }
-            }
-            //associated products
-            if (product.ProductType == ProductType.GroupedProduct)
-            {
-                //ensure no circular references
-               // if (!isAssociatedProduct)
-               // {
-                    var associatedProducts = _productService.GetAssociatedProducts(product.Id, _storeContext.CurrentStore.Id);
+    //product review overview
+    model.ProductReviewOverview = await PrepareProductReviewOverviewModelAsync(product);
+
+    //tier prices
+    if (product.HasTierPrices && await _permissionService.AuthorizeAsync(StandardPermissionProvider.DisplayPrices))
+    {
+        model.TierPrices = await PrepareProductTierPriceModelsAsync(product);
+    }
+
+    //manufacturers
+    model.ProductManufacturers = await PrepareProductManufacturerModelsAsync(product);
+
+    //rental products
+    if (product.IsRental)
+    {
+        model.IsRental = true;
+        //set already entered dates attributes (if we're going to update the existing shopping cart item)
+        if (updatecartitem != null)
+        {
+            model.RentalStartDate = updatecartitem.RentalStartDateUtc;
+            model.RentalEndDate = updatecartitem.RentalEndDateUtc;
+        }
+    }
+
+    //estimate shipping
+    if (_shippingSettings.EstimateShippingProductPageEnabled && !model.IsFreeShipping)
+    {
+        var wrappedProduct = new ShoppingCartItem
+        {
+            StoreId = (await _storeContext.GetCurrentStoreAsync()).Id,
+            ShoppingCartTypeId = (int)ShoppingCartType.ShoppingCart,
+            CustomerId = (await _workContext.GetCurrentCustomerAsync()).Id,
+            ProductId = product.Id,
+            CreatedOnUtc = DateTime.UtcNow
+        };
+
+        var estimateShippingModel = await _shoppingCartModelFactory.PrepareEstimateShippingModelAsync(new[] { wrappedProduct });
+
+        model.ProductEstimateShipping.ProductId = product.Id;
+        model.ProductEstimateShipping.RequestDelay = estimateShippingModel.RequestDelay;
+        model.ProductEstimateShipping.Enabled = estimateShippingModel.Enabled;
+        model.ProductEstimateShipping.CountryId = estimateShippingModel.CountryId;
+        model.ProductEstimateShipping.StateProvinceId = estimateShippingModel.StateProvinceId;
+        model.ProductEstimateShipping.ZipPostalCode = estimateShippingModel.ZipPostalCode;
+        model.ProductEstimateShipping.UseCity = estimateShippingModel.UseCity;
+        model.ProductEstimateShipping.City = estimateShippingModel.City;
+        model.ProductEstimateShipping.AvailableCountries = estimateShippingModel.AvailableCountries;
+        model.ProductEstimateShipping.AvailableStates = estimateShippingModel.AvailableStates;
+    }
+
+    //associated products
+    if (product.ProductType == ProductType.GroupedProduct)
+    {
+        //ensure no circular references
+        //if (!isAssociatedProduct)
+        //{
+            var associatedProducts = await _productService.GetAssociatedProductsAsync(product.Id, (await _storeContext.GetCurrentStoreAsync()).Id);
                 foreach (var associatedProduct in associatedProducts)
+                {
                     if (product.Id != associatedProduct.Id && (product.ParentGroupedProductId == 0 || product.ParentGroupedProductId != associatedProduct.Id))
                     {
-                        model.AssociatedProducts.Add(PrepareProductDetailsModel(associatedProduct, null, true));
+                        model.AssociatedProducts.Add(await PrepareProductDetailsModelAsync(associatedProduct, null, true));
                     }
-               // }
-            }
-
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare the product reviews model
-        /// </summary>
-        /// <param name="model">Product reviews model</param>
-        /// <param name="product">Product</param>
-        /// <returns>Product reviews model</returns>
-        public virtual ProductReviewsModel PrepareProductReviewsModel(ProductReviewsModel model, Product product)
-        {
-            if (model == null)
-                throw new ArgumentNullException("model");
-
-            if (product == null)
-                throw new ArgumentNullException("product");
-
-            model.ProductId = product.Id;
-            model.ProductName = product.GetLocalized(x => x.Name);
-            model.ProductSeName = product.GetSeName();
-
-            var productReviews = _catalogSettings.ShowProductReviewsPerStore
-                ? product.ProductReviews.Where(pr => pr.IsApproved && pr.StoreId == _storeContext.CurrentStore.Id).OrderBy(pr => pr.CreatedOnUtc)
-                : product.ProductReviews.Where(pr => pr.IsApproved).OrderBy(pr => pr.CreatedOnUtc);
-            foreach (var pr in productReviews)
-            {
-                var customer = pr.Customer;
-                model.Items.Add(new ProductReviewModel
-                {
-                    Id = pr.Id,
-                    CustomerId = pr.CustomerId,
-                    CustomerName = customer.FormatUserName(),
-                    AllowViewingProfiles = _customerSettings.AllowViewingProfiles && customer != null && !customer.IsGuest(),
-                    Title = pr.Title,
-                    ReviewText = pr.ReviewText,
-                    ReplyText = pr.ReplyText,
-                    Rating = pr.Rating,
-                    Helpfulness = new ProductReviewHelpfulnessModel
-                    {
-                        ProductReviewId = pr.Id,
-                        HelpfulYesTotal = pr.HelpfulYesTotal,
-                        HelpfulNoTotal = pr.HelpfulNoTotal,
-                    },
-                    WrittenOnStr = _dateTimeHelper.ConvertToUserTime(pr.CreatedOnUtc, DateTimeKind.Utc).ToString("g"),
-                });
-            }
-
-            model.AddProductReview.CanCurrentCustomerLeaveReview = _catalogSettings.AllowAnonymousUsersToReviewProduct || !_workContext.CurrentCustomer.IsGuest();
-            model.AddProductReview.DisplayCaptcha = _captchaSettings.Enabled && _captchaSettings.ShowOnProductReviewPage;
-
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare the customer product reviews model
-        /// </summary>
-        /// <param name="page">Number of items page; pass null to load the first page</param>
-        /// <returns>Customer product reviews model</returns>
-        public virtual CustomerProductReviewsModel PrepareCustomerProductReviewsModel(int? page)
-        {
-            var pageSize = _catalogSettings.ProductReviewsPageSizeOnAccountPage;
-            int pageIndex = 0;
-
-            if (page > 0)
-            {
-                pageIndex = page.Value - 1;
-            }
-
-            var list = _productService.GetAllProductReviews(customerId: _workContext.CurrentCustomer.Id, 
-                approved: null, 
-                pageIndex: pageIndex, 
-                pageSize: pageSize);
-
-            var productReviews = new List<CustomerProductReviewModel>();
-
-            foreach (var review in list)
-            {
-                var product = review.Product;
-                var productReviewModel = new CustomerProductReviewModel
-                {
-                    Title = review.Title,
-                    ProductId = product.Id,
-                    ProductName = product.GetLocalized(p => p.Name),
-                    ProductSeName = product.GetSeName(),
-                    Rating = review.Rating,
-                    ReviewText = review.ReviewText,
-                    ReplyText = review.ReplyText,
-                    WrittenOnStr = _dateTimeHelper.ConvertToUserTime(product.CreatedOnUtc, DateTimeKind.Utc).ToString("g")
-                };
-
-                if (_catalogSettings.ProductReviewsMustBeApproved)
-                {
-                    productReviewModel.ApprovalStatus = review.IsApproved
-                        ? _localizationService.GetResource("Account.CustomerProductReviews.ApprovalStatus.Approved")
-                        : _localizationService.GetResource("Account.CustomerProductReviews.ApprovalStatus.Pending");
                 }
-                productReviews.Add(productReviewModel);
-            }
+                    
+        //}
+    }
 
-            var pagerModel = new PagerModel
-            {
-                PageSize = list.PageSize,
-                TotalRecords = list.TotalCount,
-                PageIndex = list.PageIndex,
-                ShowTotalSummary = false,
-                RouteActionName = "CustomerProductReviewsPaged",
-                UseRouteLinks = true,
-                RouteValues = new CustomerProductReviewsModel.CustomerProductReviewsRouteValues { page = pageIndex }
-            };
+    return model;
+}
 
-            var model = new CustomerProductReviewsModel
-            {
-                ProductReviews = productReviews,
-                PagerModel = pagerModel
-            };
+/// <summary>
+/// Prepare the product reviews model
+/// </summary>
+/// <param name="model">Product reviews model</param>
+/// <param name="product">Product</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the product reviews model
+/// </returns>
+public virtual async Task<ProductReviewsModel> PrepareProductReviewsModelAsync(ProductReviewsModel model, Product product)
+{
+    if (model == null)
+        throw new ArgumentNullException(nameof(model));
 
-            return model;
-        }
+    if (product == null)
+        throw new ArgumentNullException(nameof(product));
 
-        /// <summary>
-        /// Prepare the product email a friend model
-        /// </summary>
-        /// <param name="model">Product email a friend model</param>
-        /// <param name="product">Product</param>
-        /// <param name="excludeProperties">Whether to exclude populating of model properties from the entity</param>
-        /// <returns>product email a friend model</returns>
-        public virtual ProductEmailAFriendModel PrepareProductEmailAFriendModel(ProductEmailAFriendModel model, Product product, bool excludeProperties)
+    model.ProductId = product.Id;
+    model.ProductName = await _localizationService.GetLocalizedAsync(product, x => x.Name);
+    model.ProductSeName = await _urlRecordService.GetSeNameAsync(product);
+
+    var productReviews = (await _productService.GetAllProductReviewsAsync(
+        approved: true,
+        productId: product.Id,
+        storeId: _catalogSettings.ShowProductReviewsPerStore ? (await _storeContext.GetCurrentStoreAsync()).Id : 0)).AsEnumerable();
+
+    productReviews = _catalogSettings.ProductReviewsSortByCreatedDateAscending
+        ? productReviews.OrderBy(pr => pr.CreatedOnUtc)
+        : productReviews.OrderByDescending(pr => pr.CreatedOnUtc);
+
+    //get all review types
+    foreach (var reviewType in await _reviewTypeService.GetAllReviewTypesAsync())
+    {
+        model.ReviewTypeList.Add(new ReviewTypeModel
         {
-            if (model == null)
-                throw new ArgumentNullException("model");
+            Id = reviewType.Id,
+            Name = await _localizationService.GetLocalizedAsync(reviewType, entity => entity.Name),
+            Description = await _localizationService.GetLocalizedAsync(reviewType, entity => entity.Description),
+            VisibleToAllCustomers = reviewType.VisibleToAllCustomers,
+            DisplayOrder = reviewType.DisplayOrder,
+            IsRequired = reviewType.IsRequired,
+        });
+    }
 
-            if (product == null)
-                throw new ArgumentNullException("product");
+    //filling data from db
+    foreach (var pr in productReviews)
+    {
+        var customer = await _customerService.GetCustomerByIdAsync(pr.CustomerId);
 
-            model.ProductId = product.Id;
-            model.ProductName = product.GetLocalized(x => x.Name);
-            model.ProductSeName = product.GetSeName();
-            model.DisplayCaptcha = _captchaSettings.Enabled && _captchaSettings.ShowOnEmailProductToFriendPage;
-            if (!excludeProperties)
-            {
-                model.YourEmailAddress = _workContext.CurrentCustomer.Email;
-            }
-
-            return model;
-        }
-
-        /// <summary>
-        /// Prepare the product specification models
-        /// </summary>
-        /// <param name="product">Product</param>
-        /// <returns>List of product specification model</returns>
-        public virtual IList<ProductSpecificationModel> PrepareProductSpecificationModel(Product product)
+        var productReviewModel = new ProductReviewModel
         {
-            if (product == null)
-                throw new ArgumentNullException("product");
+            Id = pr.Id,
+            CustomerId = pr.CustomerId,
+            CustomerName = await _customerService.FormatUsernameAsync(customer),
+            AllowViewingProfiles = _customerSettings.AllowViewingProfiles && customer != null && !await _customerService.IsGuestAsync(customer),
+            Title = pr.Title,
+            ReviewText = pr.ReviewText,
+            ReplyText = pr.ReplyText,
+            Rating = pr.Rating,
+            Helpfulness = new ProductReviewHelpfulnessModel
+            {
+                ProductReviewId = pr.Id,
+                HelpfulYesTotal = pr.HelpfulYesTotal,
+                HelpfulNoTotal = pr.HelpfulNoTotal,
+            },
+            WrittenOnStr = (await _dateTimeHelper.ConvertToUserTimeAsync(pr.CreatedOnUtc, DateTimeKind.Utc)).ToString("g"),
+        };
 
-            string cacheKey = string.Format(ModelCacheEventConsumer.PRODUCT_SPECS_MODEL_KEY, product.Id, _workContext.WorkingLanguage.Id);
-            return _cacheManager.Get(cacheKey, () =>
-                _specificationAttributeService.GetProductSpecificationAttributes(product.Id, 0, null, true)
-                .Select(psa =>
-                {
-                    var m = new ProductSpecificationModel
-                    {
-                        ProductId = psa.ProductId,
-                        AttributeId = psa.Id,
-                        AttributeTypeId = psa.AttributeTypeId,
-                        SpecificationAttributeId = psa.SpecificationAttributeOption.SpecificationAttributeId,
-                        SpecificationAttributeOptionId = psa.SpecificationAttributeOptionId,
-                        SpecificationAttributeName = psa.SpecificationAttributeOption.SpecificationAttribute.GetLocalized(x => x.Name),
-
-                        ColorSquaresRgb = psa.SpecificationAttributeOption.ColorSquaresRgb
-                    };
-                  //  psa.
-                     switch (psa.AttributeType)
-                    {
-                        case SpecificationAttributeType.Option:
-                            m.ValueRaw = psa.SpecificationAttributeOption.GetLocalized(x => x.Name);
-                            break;
-                        case SpecificationAttributeType.CustomText:
-                            m.ValueRaw = psa.CustomValue;
-                            break;
-                        case SpecificationAttributeType.CustomHtmlText:
-                            m.ValueRaw = psa.CustomValue;
-                            break;
-                        case SpecificationAttributeType.Hyperlink:
-                            m.ValueRaw = string.Format("<a href='{0}' target='_blank'>{0}</a>", psa.CustomValue);
-                            break;
-                        default:
-                            break;
-                    }
-                    return m;
-                }).ToList()
-            );
+        if (_customerSettings.AllowCustomersToUploadAvatars)
+        {
+            productReviewModel.CustomerAvatarUrl = await _pictureService.GetPictureUrlAsync(
+                await _genericAttributeService.GetAttributeAsync<int>(customer, NopCustomerDefaults.AvatarPictureIdAttribute),
+                _mediaSettings.AvatarPictureSize, _customerSettings.DefaultAvatarEnabled, defaultPictureType: PictureType.Avatar);
         }
+
+        foreach (var q in await _reviewTypeService.GetProductReviewReviewTypeMappingsByProductReviewIdAsync(pr.Id))
+        {
+            var reviewType = await _reviewTypeService.GetReviewTypeByIdAsync(q.ReviewTypeId);
+
+            productReviewModel.AdditionalProductReviewList.Add(new ProductReviewReviewTypeMappingModel
+            {
+                ReviewTypeId = q.ReviewTypeId,
+                ProductReviewId = pr.Id,
+                Rating = q.Rating,
+                Name = await _localizationService.GetLocalizedAsync(reviewType, x => x.Name),
+                VisibleToAllCustomers = reviewType.VisibleToAllCustomers || (await _workContext.GetCurrentCustomerAsync()).Id == pr.CustomerId,
+            });
+        }
+
+        model.Items.Add(productReviewModel);
+    }
+
+    foreach (var rt in model.ReviewTypeList)
+    {
+        if (model.ReviewTypeList.Count <= model.AddAdditionalProductReviewList.Count)
+            continue;
+        var reviewType = await _reviewTypeService.GetReviewTypeByIdAsync(rt.Id);
+        var reviewTypeMappingModel = new AddProductReviewReviewTypeMappingModel
+        {
+            ReviewTypeId = rt.Id,
+            Name = await _localizationService.GetLocalizedAsync(reviewType, entity => entity.Name),
+            Description = await _localizationService.GetLocalizedAsync(reviewType, entity => entity.Description),
+            DisplayOrder = rt.DisplayOrder,
+            IsRequired = rt.IsRequired,
+        };
+
+        model.AddAdditionalProductReviewList.Add(reviewTypeMappingModel);
+    }
+
+    //Average rating
+    foreach (var rtm in model.ReviewTypeList)
+    {
+        var totalRating = 0;
+        var totalCount = 0;
+        foreach (var item in model.Items)
+        {
+            foreach (var q in item.AdditionalProductReviewList.Where(w => w.ReviewTypeId == rtm.Id))
+            {
+                totalRating += q.Rating;
+                totalCount = ++totalCount;
+            }
+        }
+
+        rtm.AverageRating = (double)totalRating / (totalCount > 0 ? totalCount : 1);
+    }
+
+    model.AddProductReview.CanCurrentCustomerLeaveReview = _catalogSettings.AllowAnonymousUsersToReviewProduct || !await _customerService.IsGuestAsync(await _workContext.GetCurrentCustomerAsync());
+    model.AddProductReview.DisplayCaptcha = _captchaSettings.Enabled && _captchaSettings.ShowOnProductReviewPage;
+    model.AddProductReview.CanAddNewReview = await _productService.CanAddReviewAsync(product.Id, (await _storeContext.GetCurrentStoreAsync()).Id);
+
+    return model;
+}
+
+/// <summary>
+/// Prepare the customer product reviews model
+/// </summary>
+/// <param name="page">Number of items page; pass null to load the first page</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the customer product reviews model
+/// </returns>
+public virtual async Task<CustomerProductReviewsModel> PrepareCustomerProductReviewsModelAsync(int? page)
+{
+    var pageSize = _catalogSettings.ProductReviewsPageSizeOnAccountPage;
+    var pageIndex = 0;
+
+    if (page > 0)
+    {
+        pageIndex = page.Value - 1;
+    }
+
+    var list = await _productService.GetAllProductReviewsAsync(customerId: (await _workContext.GetCurrentCustomerAsync()).Id,
+        approved: null,
+        storeId: (await _storeContext.GetCurrentStoreAsync()).Id,
+        pageIndex: pageIndex,
+        pageSize: pageSize);
+
+    var productReviews = new List<CustomerProductReviewModel>();
+
+    foreach (var review in list)
+    {
+        var product = await _productService.GetProductByIdAsync(review.ProductId);
+
+        var productReviewModel = new CustomerProductReviewModel
+        {
+            Title = review.Title,
+            ProductId = product.Id,
+            ProductName = await _localizationService.GetLocalizedAsync(product, p => p.Name),
+            ProductSeName = await _urlRecordService.GetSeNameAsync(product),
+            Rating = review.Rating,
+            ReviewText = review.ReviewText,
+            ReplyText = review.ReplyText,
+            WrittenOnStr = (await _dateTimeHelper.ConvertToUserTimeAsync(review.CreatedOnUtc, DateTimeKind.Utc)).ToString("g")
+        };
+
+        if (_catalogSettings.ProductReviewsMustBeApproved)
+        {
+            productReviewModel.ApprovalStatus = review.IsApproved
+                ? await _localizationService.GetResourceAsync("Account.CustomerProductReviews.ApprovalStatus.Approved")
+                : await _localizationService.GetResourceAsync("Account.CustomerProductReviews.ApprovalStatus.Pending");
+        }
+
+        foreach (var q in await _reviewTypeService.GetProductReviewReviewTypeMappingsByProductReviewIdAsync(review.Id))
+        {
+            var reviewType = await _reviewTypeService.GetReviewTypeByIdAsync(q.ReviewTypeId);
+
+            productReviewModel.AdditionalProductReviewList.Add(new ProductReviewReviewTypeMappingModel
+            {
+                ReviewTypeId = q.ReviewTypeId,
+                ProductReviewId = review.Id,
+                Rating = q.Rating,
+                Name = await _localizationService.GetLocalizedAsync(reviewType, x => x.Name),
+            });
+        }
+
+        productReviews.Add(productReviewModel);
+    }
+
+    var pagerModel = new PagerModel
+    {
+        PageSize = list.PageSize,
+        TotalRecords = list.TotalCount,
+        PageIndex = list.PageIndex,
+        ShowTotalSummary = false,
+        RouteActionName = "CustomerProductReviewsPaged",
+        UseRouteLinks = true,
+        RouteValues = new CustomerProductReviewsModel.CustomerProductReviewsRouteValues { pageNumber = pageIndex }
+    };
+
+    var model = new CustomerProductReviewsModel
+    {
+        ProductReviews = productReviews,
+        PagerModel = pagerModel
+    };
+
+    return model;
+}
+
+/// <summary>
+/// Prepare the product email a friend model
+/// </summary>
+/// <param name="model">Product email a friend model</param>
+/// <param name="product">Product</param>
+/// <param name="excludeProperties">Whether to exclude populating of model properties from the entity</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the product email a friend model
+/// </returns>
+public virtual async Task<ProductEmailAFriendModel> PrepareProductEmailAFriendModelAsync(ProductEmailAFriendModel model, Product product, bool excludeProperties)
+{
+    if (model == null)
+        throw new ArgumentNullException(nameof(model));
+
+    if (product == null)
+        throw new ArgumentNullException(nameof(product));
+
+    model.ProductId = product.Id;
+    model.ProductName = await _localizationService.GetLocalizedAsync(product, x => x.Name);
+    model.ProductSeName = await _urlRecordService.GetSeNameAsync(product);
+    model.DisplayCaptcha = _captchaSettings.Enabled && _captchaSettings.ShowOnEmailProductToFriendPage;
+    if (!excludeProperties)
+    {
+        model.YourEmailAddress = (await _workContext.GetCurrentCustomerAsync()).Email;
+    }
+
+    return model;
+}
+
+/// <summary>
+/// Prepare the product specification model
+/// </summary>
+/// <param name="product">Product</param>
+/// <returns>
+/// A task that represents the asynchronous operation
+/// The task result contains the product specification model
+/// </returns>
+public virtual async Task<ProductSpecificationModel> PrepareProductSpecificationModelAsync(Product product)
+{
+    if (product == null)
+        throw new ArgumentNullException(nameof(product));
+
+    var model = new ProductSpecificationModel();
+
+    // Add non-grouped attributes first
+    model.Groups.Add(new ProductSpecificationAttributeGroupModel
+    {
+        Attributes = await PrepareProductSpecificationAttributeModelAsync(product, null)
+    });
+
+    // Add grouped attributes
+    var groups = await _specificationAttributeService.GetProductSpecificationAttributeGroupsAsync(product.Id);
+    foreach (var group in groups)
+    {
+        model.Groups.Add(new ProductSpecificationAttributeGroupModel
+        {
+            Id = group.Id,
+            Name = await _localizationService.GetLocalizedAsync(group, x => x.Name),
+            Attributes = await PrepareProductSpecificationAttributeModelAsync(product, group)
+        });
+    }
+
+    return model;
+}
 
         #endregion
     }

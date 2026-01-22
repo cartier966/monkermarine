@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Web.Mvc;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Nop.Core;
 using Nop.Core.Domain.Customers;
 using Nop.Core.Domain.Forums;
 using Nop.Core.Domain.Media;
+using Nop.Core.Domain.Security;
 using Nop.Core.Html;
 using Nop.Services.Common;
 using Nop.Services.Customers;
@@ -14,8 +16,7 @@ using Nop.Services.Forums;
 using Nop.Services.Helpers;
 using Nop.Services.Localization;
 using Nop.Services.Media;
-using Nop.Services.Seo;
-using Nop.Web.Framework;
+using Nop.Web.Framework.Extensions;
 using Nop.Web.Models.Boards;
 using Nop.Web.Models.Common;
 
@@ -28,39 +29,48 @@ namespace Nop.Web.Factories
     {
         #region Fields
 
+        private readonly CaptchaSettings _captchaSettings;
+        private readonly CustomerSettings _customerSettings;
+        private readonly ForumSettings _forumSettings;
+        private readonly ICountryService _countryService;
+        private readonly ICustomerService _customerService;
+        private readonly IDateTimeHelper _dateTimeHelper;
         private readonly IForumService _forumService;
+        private readonly IGenericAttributeService _genericAttributeService;
         private readonly ILocalizationService _localizationService;
         private readonly IPictureService _pictureService;
-        private readonly ICountryService _countryService;
         private readonly IWorkContext _workContext;
-        private readonly ForumSettings _forumSettings;
-        private readonly CustomerSettings _customerSettings;
         private readonly MediaSettings _mediaSettings;
-        private readonly IDateTimeHelper _dateTimeHelper;
 
         #endregion
 
-        #region Constructors
+        #region Ctor
 
-        public ForumModelFactory(IForumService forumService,
+        public ForumModelFactory(CaptchaSettings captchaSettings,
+            CustomerSettings customerSettings,
+            ForumSettings forumSettings,
+            ICountryService countryService,
+            ICustomerService customerService,
+            IDateTimeHelper dateTimeHelper,
+            IForumService forumService,
+            IGenericAttributeService genericAttributeService,
             ILocalizationService localizationService,
             IPictureService pictureService,
-            ICountryService countryService,
             IWorkContext workContext,
-            ForumSettings forumSettings,
-            CustomerSettings customerSettings,
-            MediaSettings mediaSettings,
-            IDateTimeHelper dateTimeHelper)
+            MediaSettings mediaSettings)
         {
-            this._forumService = forumService;
-            this._localizationService = localizationService;
-            this._pictureService = pictureService;
-            this._countryService = countryService;
-            this._workContext = workContext;
-            this._forumSettings = forumSettings;
-            this._customerSettings = customerSettings;
-            this._mediaSettings = mediaSettings;
-            this._dateTimeHelper = dateTimeHelper;
+            _captchaSettings = captchaSettings;
+            _customerSettings = customerSettings;
+            _forumSettings = forumSettings;
+            _countryService = countryService;
+            _customerService = customerService;
+            _dateTimeHelper = dateTimeHelper;
+            _forumService = forumService;
+            _genericAttributeService = genericAttributeService;
+            _localizationService = localizationService;
+            _pictureService = pictureService;
+            _workContext = workContext;
+            _mediaSettings = mediaSettings;
         }
 
         #endregion
@@ -70,28 +80,32 @@ namespace Nop.Web.Factories
         /// <summary>
         /// Get the list of forum topic types
         /// </summary>
-        /// <returns>Collection of the select list item</returns>
-        protected virtual IEnumerable<SelectListItem> ForumTopicTypesList()
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the collection of the select list item
+        /// </returns>
+        protected virtual async Task<IEnumerable<SelectListItem>> ForumTopicTypesListAsync()
         {
-            var list = new List<SelectListItem>();
-
-            list.Add(new SelectListItem
+            var list = new List<SelectListItem>
             {
-                Text = _localizationService.GetResource("Forum.Normal"),
-                Value = ((int)ForumTopicType.Normal).ToString()
-            });
+                new SelectListItem
+                {
+                    Text = await _localizationService.GetResourceAsync("Forum.Normal"),
+                    Value = ((int)ForumTopicType.Normal).ToString()
+                },
 
-            list.Add(new SelectListItem
-            {
-                Text = _localizationService.GetResource("Forum.Sticky"),
-                Value = ((int)ForumTopicType.Sticky).ToString()
-            });
+                new SelectListItem
+                {
+                    Text = await _localizationService.GetResourceAsync("Forum.Sticky"),
+                    Value = ((int)ForumTopicType.Sticky).ToString()
+                },
 
-            list.Add(new SelectListItem
-            {
-                Text = _localizationService.GetResource("Forum.Announcement"),
-                Value = ((int)ForumTopicType.Announcement).ToString()
-            });
+                new SelectListItem
+                {
+                    Text = await _localizationService.GetResourceAsync("Forum.Announcement"),
+                    Value = ((int)ForumTopicType.Announcement).ToString()
+                }
+            };
 
             return list;
         }
@@ -99,125 +113,79 @@ namespace Nop.Web.Factories
         /// <summary>
         /// Get the list of forum groups
         /// </summary>
-        /// <returns>Collection of the select list item</returns>
-        protected virtual IEnumerable<SelectListItem> ForumGroupsForumsList()
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the collection of the select list item
+        /// </returns>
+        protected virtual async Task<IEnumerable<SelectListItem>> ForumGroupsForumsListAsync()
         {
             var forumsList = new List<SelectListItem>();
             var separator = "--";
-            var forumGroups = _forumService.GetAllForumGroups();
+            var forumGroups = await _forumService.GetAllForumGroupsAsync();
 
             foreach (var fg in forumGroups)
             {
                 // Add the forum group with Value of 0 so it won't be used as a target forum
                 forumsList.Add(new SelectListItem { Text = fg.Name, Value = "0" });
 
-                var forums = _forumService.GetAllForumsByGroupId(fg.Id);
+                var forums = await _forumService.GetAllForumsByGroupIdAsync(fg.Id);
                 foreach (var f in forums)
                 {
-                    forumsList.Add(new SelectListItem { Text = string.Format("{0}{1}", separator, f.Name), Value = f.Id.ToString() });
+                    forumsList.Add(new SelectListItem { Text = $"{separator}{f.Name}", Value = f.Id.ToString() });
                 }
             }
 
             return forumsList;
         }
-
+        
         #endregion
 
         #region Methods
 
         /// <summary>
-        /// Prepare the forum topic row model
-        /// </summary>
-        /// <param name="topic">Forum topic</param>
-        /// <returns>Forum topic row model</returns>
-        public virtual ForumTopicRowModel PrepareForumTopicRowModel(ForumTopic topic)
-        {
-            if (topic == null)
-                throw new ArgumentNullException("topic");
-
-            var topicModel = new ForumTopicRowModel
-            {
-                Id = topic.Id,
-                Subject = topic.Subject,
-                SeName = topic.GetSeName(),
-                LastPostId = topic.LastPostId,
-                NumPosts = topic.NumPosts,
-                Views = topic.Views,
-                NumReplies = topic.NumReplies,
-                ForumTopicType = topic.ForumTopicType,
-                CustomerId = topic.CustomerId,
-                AllowViewingProfiles = _customerSettings.AllowViewingProfiles && !topic.Customer.IsGuest(),
-                CustomerName = topic.Customer.FormatUserName()
-            };
-
-            var forumPosts = _forumService.GetAllPosts(topic.Id, 0, string.Empty, 1, _forumSettings.PostsPageSize);
-            topicModel.TotalPostPages = forumPosts.TotalPages;
-
-            var firstPost = topic.GetFirstPost(_forumService);
-            topicModel.Votes = firstPost != null ? firstPost.VoteCount : 0;
-            return topicModel;
-        }
-
-        /// <summary>
-        /// Prepare the forum row model
-        /// </summary>
-        /// <param name="forum">Forum</param>
-        /// <returns>Forum row model</returns>
-        public virtual ForumRowModel PrepareForumRowModel(Forum forum)
-        {
-            if (forum == null)
-                throw new ArgumentNullException("forum");
-
-            var forumModel = new ForumRowModel
-            {
-                Id = forum.Id,
-                Name = forum.Name,
-                SeName = forum.GetSeName(),
-                Description = forum.Description,
-                NumTopics = forum.NumTopics,
-                NumPosts = forum.NumPosts,
-                LastPostId = forum.LastPostId,
-            };
-            return forumModel;
-        }
-
-        /// <summary>
         /// Prepare the forum group model
         /// </summary>
-        /// <param name="forum">Forum group</param>
-        /// <returns>Forum group model</returns>
-        public virtual ForumGroupModel PrepareForumGroupModel(ForumGroup forumGroup)
+        /// <param name="forumGroup">Forum group</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the forum group model
+        /// </returns>
+        public virtual async Task<ForumGroupModel> PrepareForumGroupModelAsync(ForumGroup forumGroup)
         {
             if (forumGroup == null)
-                throw new ArgumentNullException("forumGroup");
+                throw new ArgumentNullException(nameof(forumGroup));
 
             var forumGroupModel = new ForumGroupModel
             {
                 Id = forumGroup.Id,
                 Name = forumGroup.Name,
-                SeName = forumGroup.GetSeName(),
+                SeName = await _forumService.GetForumGroupSeNameAsync(forumGroup),
             };
-            var forums = _forumService.GetAllForumsByGroupId(forumGroup.Id);
+            var forums = await _forumService.GetAllForumsByGroupIdAsync(forumGroup.Id);
             foreach (var forum in forums)
             {
-                var forumModel = PrepareForumRowModel(forum);
+                var forumModel = await PrepareForumRowModelAsync(forum);
                 forumGroupModel.Forums.Add(forumModel);
             }
+
             return forumGroupModel;
         }
 
         /// <summary>
         /// Prepare the boards index model
         /// </summary>
-        /// <returns>Boards index model</returns>
-        public virtual BoardsIndexModel PrepareBoardsIndexModel()
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the boards index model
+        /// </returns>
+        public virtual async Task<BoardsIndexModel> PrepareBoardsIndexModelAsync()
         {
             var model = new BoardsIndexModel();
 
-            var forumGroups = _forumService.GetAllForumGroups();
+            var forumGroups = await _forumService.GetAllForumGroupsAsync();
             foreach (var forumGroup in forumGroups)
             {
-                var forumGroupModel = PrepareForumGroupModel(forumGroup);
+                var forumGroupModel = await PrepareForumGroupModelAsync(forumGroup);
                 model.ForumGroups.Add(forumGroupModel);
             }
             return model;
@@ -226,10 +194,13 @@ namespace Nop.Web.Factories
         /// <summary>
         /// Prepare the active discussions model
         /// </summary>
-        /// <returns>Active discussions model</returns>
-        public virtual ActiveDiscussionsModel PrepareActiveDiscussionsModel()
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the active discussions model
+        /// </returns>
+        public virtual async Task<ActiveDiscussionsModel> PrepareActiveDiscussionsModelAsync()
         {
-            var model = new ActiveDiscussionsModel()
+            var model = new ActiveDiscussionsModel
             {
                 ViewAllLinkEnabled = true,
                 ActiveDiscussionsFeedEnabled = _forumSettings.ActiveDiscussionsFeedEnabled,
@@ -237,10 +208,10 @@ namespace Nop.Web.Factories
                 AllowPostVoting = _forumSettings.AllowPostVoting
             };
 
-            var topics = _forumService.GetActiveTopics(0, 0, _forumSettings.HomePageActiveDiscussionsTopicCount);
+            var topics = await _forumService.GetActiveTopicsAsync(0, 0, _forumSettings.HomepageActiveDiscussionsTopicCount);
             foreach (var topic in topics)
             {
-                var topicModel = PrepareForumTopicRowModel(topic);
+                var topicModel = await PrepareForumTopicRowModelAsync(topic);
                 model.ForumTopics.Add(topicModel);
             }
 
@@ -252,8 +223,11 @@ namespace Nop.Web.Factories
         /// </summary>
         /// <param name="forumId">Forum identifier</param>
         /// <param name="page">Number of forum topics page</param>
-        /// <returns>Active discussions model</returns>
-        public virtual ActiveDiscussionsModel PrepareActiveDiscussionsModel(int forumId, int page)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the active discussions model
+        /// </returns>
+        public virtual async Task<ActiveDiscussionsModel> PrepareActiveDiscussionsModelAsync(int forumId, int page)
         {
             var model = new ActiveDiscussionsModel
             {
@@ -263,15 +237,15 @@ namespace Nop.Web.Factories
                 AllowPostVoting = _forumSettings.AllowPostVoting
             };
 
-            int pageSize = _forumSettings.ActiveDiscussionsPageSize > 0 ? _forumSettings.ActiveDiscussionsPageSize : 50;
+            var pageSize = _forumSettings.ActiveDiscussionsPageSize > 0 ? _forumSettings.ActiveDiscussionsPageSize : 50;
 
-            var topics = _forumService.GetActiveTopics(forumId, (page - 1), pageSize);
+            var topics = await _forumService.GetActiveTopicsAsync(forumId, (page - 1), pageSize);
             model.TopicPageSize = topics.PageSize;
             model.TopicTotalRecords = topics.TotalCount;
             model.TopicPageIndex = topics.PageIndex;
             foreach (var topic in topics)
             {
-                var topicModel = PrepareForumTopicRowModel(topic);
+                var topicModel = await PrepareForumTopicRowModelAsync(topic);
                 model.ForumTopics.Add(topicModel);
             }
 
@@ -283,44 +257,49 @@ namespace Nop.Web.Factories
         /// </summary>
         /// <param name="forum">Forum</param>
         /// <param name="page">Number of forum topics page</param>
-        /// <returns>Forum page model</returns>
-        public virtual ForumPageModel PrepareForumPageModel(Forum forum, int page)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the forum page model
+        /// </returns>
+        public virtual async Task<ForumPageModel> PrepareForumPageModelAsync(Forum forum, int page)
         {
             if (forum == null)
-                throw new ArgumentNullException("forum");
+                throw new ArgumentNullException(nameof(forum));
 
-            var model = new ForumPageModel();
-            model.Id = forum.Id;
-            model.Name = forum.Name;
-            model.SeName = forum.GetSeName();
-            model.Description = forum.Description;
+            var model = new ForumPageModel
+            {
+                Id = forum.Id,
+                Name = forum.Name,
+                SeName = await _forumService.GetForumSeNameAsync(forum),
+                Description = forum.Description
+            };
 
-            int pageSize = _forumSettings.TopicsPageSize > 0 ? _forumSettings.TopicsPageSize : 10;
+            var pageSize = _forumSettings.TopicsPageSize > 0 ? _forumSettings.TopicsPageSize : 10;
 
             model.AllowPostVoting = _forumSettings.AllowPostVoting;
 
             //subscription                
-            if (_forumService.IsCustomerAllowedToSubscribe(_workContext.CurrentCustomer))
+            if (await _forumService.IsCustomerAllowedToSubscribeAsync(await _workContext.GetCurrentCustomerAsync()))
             {
-                model.WatchForumText = _localizationService.GetResource("Forum.WatchForum");
+                model.WatchForumText = await _localizationService.GetResourceAsync("Forum.WatchForum");
 
-                var forumSubscription = _forumService.GetAllSubscriptions(_workContext.CurrentCustomer.Id, forum.Id, 0, 0, 1).FirstOrDefault();
+                var forumSubscription = (await _forumService.GetAllSubscriptionsAsync((await _workContext.GetCurrentCustomerAsync()).Id, forum.Id, 0, 0, 1)).FirstOrDefault();
                 if (forumSubscription != null)
                 {
-                    model.WatchForumText = _localizationService.GetResource("Forum.UnwatchForum");
+                    model.WatchForumText = await _localizationService.GetResourceAsync("Forum.UnwatchForum");
                 }
             }
 
-            var topics = _forumService.GetAllTopics(forum.Id, 0, string.Empty, ForumSearchType.All, 0, (page - 1), pageSize);
+            var topics = await _forumService.GetAllTopicsAsync(forum.Id, 0, string.Empty, ForumSearchType.All, 0, (page - 1), pageSize);
             model.TopicPageSize = topics.PageSize;
             model.TopicTotalRecords = topics.TotalCount;
             model.TopicPageIndex = topics.PageIndex;
             foreach (var topic in topics)
             {
-                var topicModel = PrepareForumTopicRowModel(topic);
+                var topicModel = await PrepareForumTopicRowModelAsync(topic);
                 model.ForumTopics.Add(topicModel);
             }
-            model.IsCustomerAllowedToSubscribe = _forumService.IsCustomerAllowedToSubscribe(_workContext.CurrentCustomer);
+            model.IsCustomerAllowedToSubscribe = await _forumService.IsCustomerAllowedToSubscribeAsync(await _workContext.GetCurrentCustomerAsync());
             model.ForumFeedsEnabled = _forumSettings.ForumFeedsEnabled;
             model.PostsPageSize = _forumSettings.PostsPageSize;
             return model;
@@ -331,35 +310,40 @@ namespace Nop.Web.Factories
         /// </summary>
         /// <param name="forumTopic">Forum topic</param>
         /// <param name="page">Number of forum posts page</param>
-        /// <returns>Forum topic page model</returns>
-        public virtual ForumTopicPageModel PrepareForumTopicPageModel(ForumTopic forumTopic, int page)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the forum topic page model
+        /// </returns>
+        public virtual async Task<ForumTopicPageModel> PrepareForumTopicPageModelAsync(ForumTopic forumTopic, int page)
         {
             if (forumTopic == null)
-                throw new ArgumentNullException("forumTopic");
+                throw new ArgumentNullException(nameof(forumTopic));
 
             //load posts
-            var posts = _forumService.GetAllPosts(forumTopic.Id, 0, string.Empty,
+            var posts = await _forumService.GetAllPostsAsync(forumTopic.Id, 0, string.Empty,
                 page - 1, _forumSettings.PostsPageSize);
-            
-            //prepare model
-            var model = new ForumTopicPageModel();
-            model.Id = forumTopic.Id;
-            model.Subject = forumTopic.Subject;
-            model.SeName = forumTopic.GetSeName();
 
-            model.IsCustomerAllowedToEditTopic = _forumService.IsCustomerAllowedToEditTopic(_workContext.CurrentCustomer, forumTopic);
-            model.IsCustomerAllowedToDeleteTopic = _forumService.IsCustomerAllowedToDeleteTopic(_workContext.CurrentCustomer, forumTopic);
-            model.IsCustomerAllowedToMoveTopic = _forumService.IsCustomerAllowedToMoveTopic(_workContext.CurrentCustomer, forumTopic);
-            model.IsCustomerAllowedToSubscribe = _forumService.IsCustomerAllowedToSubscribe(_workContext.CurrentCustomer);
+            //prepare model
+            var model = new ForumTopicPageModel
+            {
+                Id = forumTopic.Id,
+                Subject = forumTopic.Subject,
+                SeName = await _forumService.GetTopicSeNameAsync(forumTopic),
+
+                IsCustomerAllowedToEditTopic = await _forumService.IsCustomerAllowedToEditTopicAsync(await _workContext.GetCurrentCustomerAsync(), forumTopic),
+                IsCustomerAllowedToDeleteTopic = await _forumService.IsCustomerAllowedToDeleteTopicAsync(await _workContext.GetCurrentCustomerAsync(), forumTopic),
+                IsCustomerAllowedToMoveTopic = await _forumService.IsCustomerAllowedToMoveTopicAsync(await _workContext.GetCurrentCustomerAsync(), forumTopic),
+                IsCustomerAllowedToSubscribe = await _forumService.IsCustomerAllowedToSubscribeAsync(await _workContext.GetCurrentCustomerAsync())
+            };
 
             if (model.IsCustomerAllowedToSubscribe)
             {
-                model.WatchTopicText = _localizationService.GetResource("Forum.WatchTopic");
+                model.WatchTopicText = await _localizationService.GetResourceAsync("Forum.WatchTopic");
 
-                var forumTopicSubscription = _forumService.GetAllSubscriptions(_workContext.CurrentCustomer.Id, 0, forumTopic.Id, 0, 1).FirstOrDefault();
+                var forumTopicSubscription = (await _forumService.GetAllSubscriptionsAsync((await _workContext.GetCurrentCustomerAsync()).Id, 0, forumTopic.Id, 0, 1)).FirstOrDefault();
                 if (forumTopicSubscription != null)
                 {
-                    model.WatchTopicText = _localizationService.GetResource("Forum.UnwatchTopic");
+                    model.WatchTopicText = await _localizationService.GetResourceAsync("Forum.UnwatchTopic");
                 }
             }
             model.PostsPageIndex = posts.PageIndex;
@@ -367,48 +351,57 @@ namespace Nop.Web.Factories
             model.PostsTotalRecords = posts.TotalCount;
             foreach (var post in posts)
             {
+                var customer = await _customerService.GetCustomerByIdAsync(post.CustomerId);
+
+                var customerIsGuest = await _customerService.IsGuestAsync(customer);
+                var customerIsModerator = customerIsGuest ? false : await _customerService.IsForumModeratorAsync(customer);
+
                 var forumPostModel = new ForumPostModel
                 {
                     Id = post.Id,
                     ForumTopicId = post.TopicId,
-                    ForumTopicSeName = forumTopic.GetSeName(),
-                    FormattedText = post.FormatPostText(),
-                    IsCurrentCustomerAllowedToEditPost = _forumService.IsCustomerAllowedToEditPost(_workContext.CurrentCustomer, post),
-                    IsCurrentCustomerAllowedToDeletePost = _forumService.IsCustomerAllowedToDeletePost(_workContext.CurrentCustomer, post),
+                    ForumTopicSeName = await _forumService.GetTopicSeNameAsync(forumTopic),
+                    FormattedText = _forumService.FormatPostText(post),
+                    IsCurrentCustomerAllowedToEditPost = await _forumService.IsCustomerAllowedToEditPostAsync(await _workContext.GetCurrentCustomerAsync(), post),
+                    IsCurrentCustomerAllowedToDeletePost = await _forumService.IsCustomerAllowedToDeletePostAsync(await _workContext.GetCurrentCustomerAsync(), post),
                     CustomerId = post.CustomerId,
-                    AllowViewingProfiles = _customerSettings.AllowViewingProfiles && !post.Customer.IsGuest(),
-                    CustomerName = post.Customer.FormatUserName(),
-                    IsCustomerForumModerator = post.Customer.IsForumModerator(),
+                    AllowViewingProfiles = _customerSettings.AllowViewingProfiles && !customerIsGuest,
+                    CustomerName = await _customerService.FormatUsernameAsync(customer),
+                    IsCustomerForumModerator = customerIsModerator,
                     ShowCustomersPostCount = _forumSettings.ShowCustomersPostCount,
-                    ForumPostCount = post.Customer.GetAttribute<int>(SystemCustomerAttributeNames.ForumPostCount),
-                    ShowCustomersJoinDate = _customerSettings.ShowCustomersJoinDate && !post.Customer.IsGuest(),
-                    CustomerJoinDate = post.Customer.CreatedOnUtc,
-                    AllowPrivateMessages = _forumSettings.AllowPrivateMessages && !post.Customer.IsGuest(),
+                    ForumPostCount = await _genericAttributeService.GetAttributeAsync<Customer, int>(post.CustomerId, NopCustomerDefaults.ForumPostCountAttribute),
+                    ShowCustomersJoinDate = _customerSettings.ShowCustomersJoinDate && !customerIsGuest,
+                    CustomerJoinDate = customer?.CreatedOnUtc ?? DateTime.Now,
+                    AllowPrivateMessages = _forumSettings.AllowPrivateMessages && !customerIsGuest,
                     SignaturesEnabled = _forumSettings.SignaturesEnabled,
-                    FormattedSignature = post.Customer.GetAttribute<string>(SystemCustomerAttributeNames.Signature).FormatForumSignatureText(),
+                    FormattedSignature = _forumService.FormatForumSignatureText(await _genericAttributeService.GetAttributeAsync<Customer, string>(post.CustomerId, NopCustomerDefaults.SignatureAttribute)),
                 };
                 //created on string
+                var languageCode = (await _workContext.GetWorkingLanguageAsync()).LanguageCulture;
                 if (_forumSettings.RelativeDateTimeFormattingEnabled)
-                    forumPostModel.PostCreatedOnStr = post.CreatedOnUtc.RelativeFormat(true, "f");
+                {
+                    var postCreatedAgo = post.CreatedOnUtc.RelativeFormat(languageCode);
+                    forumPostModel.PostCreatedOnStr = string.Format(await _localizationService.GetResourceAsync("Common.RelativeDateTime.Past"), postCreatedAgo);
+                }
                 else
                     forumPostModel.PostCreatedOnStr =
-                        _dateTimeHelper.ConvertToUserTime(post.CreatedOnUtc, DateTimeKind.Utc).ToString("f");
+                        (await _dateTimeHelper.ConvertToUserTimeAsync(post.CreatedOnUtc, DateTimeKind.Utc)).ToString("f");
                 //avatar
                 if (_customerSettings.AllowCustomersToUploadAvatars)
                 {
-                    forumPostModel.CustomerAvatarUrl = _pictureService.GetPictureUrl(
-                        post.Customer.GetAttribute<int>(SystemCustomerAttributeNames.AvatarPictureId),
+                    forumPostModel.CustomerAvatarUrl = await _pictureService.GetPictureUrlAsync(
+                        await _genericAttributeService.GetAttributeAsync<Customer, int>(post.CustomerId, NopCustomerDefaults.AvatarPictureIdAttribute),
                         _mediaSettings.AvatarPictureSize,
                         _customerSettings.DefaultAvatarEnabled,
                         defaultPictureType: PictureType.Avatar);
                 }
                 //location
-                forumPostModel.ShowCustomersLocation = _customerSettings.ShowCustomersLocation && !post.Customer.IsGuest();
+                forumPostModel.ShowCustomersLocation = _customerSettings.ShowCustomersLocation && !customerIsGuest;
                 if (_customerSettings.ShowCustomersLocation)
                 {
-                    var countryId = post.Customer.GetAttribute<int>(SystemCustomerAttributeNames.CountryId);
-                    var country = _countryService.GetCountryById(countryId);
-                    forumPostModel.CustomerLocation = country != null ? country.GetLocalized(x => x.Name) : string.Empty;
+                    var countryId = await _genericAttributeService.GetAttributeAsync<Customer, int>(post.CustomerId, NopCustomerDefaults.CountryIdAttribute);
+                    var country = await _countryService.GetCountryByIdAsync(countryId);
+                    forumPostModel.CustomerLocation = country != null ? await _localizationService.GetLocalizedAsync(country, x => x.Name) : string.Empty;
                 }
 
                 //votes
@@ -416,7 +409,7 @@ namespace Nop.Web.Factories
                 {
                     forumPostModel.AllowPostVoting = true;
                     forumPostModel.VoteCount = post.VoteCount;
-                    var postVote = _forumService.GetPostVote(post.Id, _workContext.CurrentCustomer);
+                    var postVote = await _forumService.GetPostVoteAsync(post.Id, await _workContext.GetCurrentCustomerAsync());
                     if (postVote != null)
                         forumPostModel.VoteIsUp = postVote.IsUp;
                 }
@@ -433,17 +426,20 @@ namespace Nop.Web.Factories
         /// Prepare the topic move model
         /// </summary>
         /// <param name="forumTopic">Forum topic</param>
-        /// <returns>Topic move model</returns>
-        public virtual TopicMoveModel PrepareTopicMove(ForumTopic forumTopic)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the opic move model
+        /// </returns>
+        public virtual async Task<TopicMoveModel> PrepareTopicMoveAsync(ForumTopic forumTopic)
         {
             if (forumTopic == null)
-                throw new ArgumentNullException("forumTopic");
+                throw new ArgumentNullException(nameof(forumTopic));
 
             var model = new TopicMoveModel
             {
-                ForumList = ForumGroupsForumsList(),
+                ForumList = await ForumGroupsForumsListAsync(),
                 Id = forumTopic.Id,
-                TopicSeName = forumTopic.GetSeName(),
+                TopicSeName = await _forumService.GetTopicSeNameAsync(forumTopic),
                 ForumSelected = forumTopic.ForumId
             };
 
@@ -455,22 +451,24 @@ namespace Nop.Web.Factories
         /// </summary>
         /// <param name="forum">Forum</param>
         /// <param name="model">Edit forum topic model</param>
-        public virtual void PrepareTopicCreateModel(Forum forum, EditForumTopicModel model)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task PrepareTopicCreateModelAsync(Forum forum, EditForumTopicModel model)
         {
             if (forum == null)
-                throw new ArgumentNullException("forum");
+                throw new ArgumentNullException(nameof(forum));
 
             if (model == null)
-                throw new ArgumentNullException("model");
+                throw new ArgumentNullException(nameof(model));
 
             model.IsEdit = false;
             model.ForumId = forum.Id;
             model.ForumName = forum.Name;
-            model.ForumSeName = forum.GetSeName();
+            model.ForumSeName = await _forumService.GetForumSeNameAsync(forum);
             model.ForumEditor = _forumSettings.ForumEditor;
-            model.IsCustomerAllowedToSetTopicPriority = _forumService.IsCustomerAllowedToSetTopicPriority(_workContext.CurrentCustomer);
-            model.TopicPriorities = ForumTopicTypesList();
-            model.IsCustomerAllowedToSubscribe = _forumService.IsCustomerAllowedToSubscribe(_workContext.CurrentCustomer);
+            model.IsCustomerAllowedToSetTopicPriority = await _forumService.IsCustomerAllowedToSetTopicPriorityAsync(await _workContext.GetCurrentCustomerAsync());
+            model.TopicPriorities = await ForumTopicTypesListAsync();
+            model.IsCustomerAllowedToSubscribe = await _forumService.IsCustomerAllowedToSubscribeAsync(await _workContext.GetCurrentCustomerAsync());
+            model.DisplayCaptcha = _captchaSettings.Enabled && _captchaSettings.ShowOnForum;
         }
 
         /// <summary>
@@ -479,40 +477,40 @@ namespace Nop.Web.Factories
         /// <param name="forumTopic">Forum topic</param>
         /// <param name="model">Edit forum topic model</param>
         /// <param name="excludeProperties">Whether to exclude populating of model properties from the entity</param>
-        public virtual void PrepareTopicEditModel(ForumTopic forumTopic, EditForumTopicModel model, bool excludeProperties)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task PrepareTopicEditModelAsync(ForumTopic forumTopic, EditForumTopicModel model, bool excludeProperties)
         {
             if (forumTopic == null)
-                throw new ArgumentNullException("forumTopic");
+                throw new ArgumentNullException(nameof(forumTopic));
 
             if (model == null)
-                throw new ArgumentNullException("model");
+                throw new ArgumentNullException(nameof(model));
 
-            var forum = forumTopic.Forum;
+            var forum = await _forumService.GetForumByIdAsync(forumTopic.ForumId);
             if (forum == null)
                 throw new ArgumentException("forum cannot be loaded");
-            
 
             model.IsEdit = true;
             model.Id = forumTopic.Id;
-            model.TopicPriorities = ForumTopicTypesList();
+            model.TopicPriorities = await ForumTopicTypesListAsync();
             model.ForumName = forum.Name;
-            model.ForumSeName = forum.GetSeName();
+            model.ForumSeName = await _forumService.GetForumSeNameAsync(forum);
             model.ForumId = forum.Id;
             model.ForumEditor = _forumSettings.ForumEditor;
-
-            model.IsCustomerAllowedToSetTopicPriority = _forumService.IsCustomerAllowedToSetTopicPriority(_workContext.CurrentCustomer);
-            model.IsCustomerAllowedToSubscribe = _forumService.IsCustomerAllowedToSubscribe(_workContext.CurrentCustomer);
+            model.DisplayCaptcha = _captchaSettings.Enabled && _captchaSettings.ShowOnForum;
+            model.IsCustomerAllowedToSetTopicPriority = await _forumService.IsCustomerAllowedToSetTopicPriorityAsync(await _workContext.GetCurrentCustomerAsync());
+            model.IsCustomerAllowedToSubscribe = await _forumService.IsCustomerAllowedToSubscribeAsync(await _workContext.GetCurrentCustomerAsync());
 
             if (!excludeProperties)
             {
-                var firstPost = forumTopic.GetFirstPost(_forumService);
+                var firstPost = await _forumService.GetFirstPostAsync(forumTopic);
                 model.Text = firstPost.Text;
                 model.Subject = forumTopic.Subject;
                 model.TopicTypeId = forumTopic.TopicTypeId;
                 //subscription            
                 if (model.IsCustomerAllowedToSubscribe)
                 {
-                    var forumSubscription = _forumService.GetAllSubscriptions(_workContext.CurrentCustomer.Id, 0, forumTopic.Id, 0, 1).FirstOrDefault();
+                    var forumSubscription = (await _forumService.GetAllSubscriptionsAsync((await _workContext.GetCurrentCustomerAsync()).Id, 0, forumTopic.Id, 0, 1)).FirstOrDefault();
                     model.Subscribed = forumSubscription != null;
                 }
             }
@@ -524,13 +522,16 @@ namespace Nop.Web.Factories
         /// <param name="forumTopic">Forum topic</param>
         /// <param name="quote">Identifier of the quoted post; pass null to load the empty text</param>
         /// <param name="excludeProperties">Whether to exclude populating of model properties from the entity</param>
-        /// <returns>Edit forum post model</returns>
-        public virtual EditForumPostModel PreparePostCreateModel(ForumTopic forumTopic, int? quote, bool excludeProperties)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the edit forum post model
+        /// </returns>
+        public virtual async Task<EditForumPostModel> PreparePostCreateModelAsync(ForumTopic forumTopic, int? quote, bool excludeProperties)
         {
             if (forumTopic == null)
-                throw new ArgumentNullException("forumTopic");
+                throw new ArgumentNullException(nameof(forumTopic));
 
-            var forum = forumTopic.Forum;
+            var forum = await _forumService.GetForumByIdAsync(forumTopic.ForumId);
             if (forum == null)
                 throw new ArgumentException("forum cannot be loaded");
 
@@ -541,8 +542,9 @@ namespace Nop.Web.Factories
                 ForumEditor = _forumSettings.ForumEditor,
                 ForumName = forum.Name,
                 ForumTopicSubject = forumTopic.Subject,
-                ForumTopicSeName = forumTopic.GetSeName(),
-                IsCustomerAllowedToSubscribe = _forumService.IsCustomerAllowedToSubscribe(_workContext.CurrentCustomer)
+                ForumTopicSeName = await _forumService.GetTopicSeNameAsync(forumTopic),
+                IsCustomerAllowedToSubscribe = await _forumService.IsCustomerAllowedToSubscribeAsync(await _workContext.GetCurrentCustomerAsync()),
+                DisplayCaptcha = _captchaSettings.Enabled && _captchaSettings.ShowOnForum
             };
 
             if (!excludeProperties)
@@ -550,27 +552,30 @@ namespace Nop.Web.Factories
                 //subscription            
                 if (model.IsCustomerAllowedToSubscribe)
                 {
-                    var forumSubscription = _forumService.GetAllSubscriptions(_workContext.CurrentCustomer.Id,
-                        0, forumTopic.Id, 0, 1).FirstOrDefault();
+                    var forumSubscription = (await _forumService.GetAllSubscriptionsAsync((await _workContext.GetCurrentCustomerAsync()).Id,
+                        0, forumTopic.Id, 0, 1)).FirstOrDefault();
                     model.Subscribed = forumSubscription != null;
                 }
 
                 // Insert the quoted text
-                string text = string.Empty;
+                var text = string.Empty;
                 if (quote.HasValue)
                 {
-                    var quotePost = _forumService.GetPostById(quote.Value);
+                    var quotePost = await _forumService.GetPostByIdAsync(quote.Value);
+                    
                     if (quotePost != null && quotePost.TopicId == forumTopic.Id)
                     {
+                        var customer = await _customerService.GetCustomerByIdAsync(quotePost.CustomerId);
+
                         var quotePostText = quotePost.Text;
 
                         switch (_forumSettings.ForumEditor)
                         {
                             case EditorType.SimpleTextBox:
-                                text = String.Format("{0}:\n{1}\n", quotePost.Customer.FormatUserName(), quotePostText);
+                                text = $"{await _customerService.FormatUsernameAsync(customer)}:\n{quotePostText}\n";
                                 break;
                             case EditorType.BBCodeEditor:
-                                text = String.Format("[quote={0}]{1}[/quote]", quotePost.Customer.FormatUserName(), BBCodeHelper.RemoveQuotes(quotePostText));
+                                text = $"[quote={await _customerService.FormatUsernameAsync(customer)}]{BBCodeHelper.RemoveQuotes(quotePostText)}[/quote]";
                                 break;
                         }
                         model.Text = text;
@@ -586,17 +591,20 @@ namespace Nop.Web.Factories
         /// </summary>
         /// <param name="forumPost">Forum post</param>
         /// <param name="excludeProperties">Whether to exclude populating of model properties from the entity</param>
-        /// <returns>Edit forum post model</returns>
-        public virtual EditForumPostModel PreparePostEditModel(ForumPost forumPost, bool excludeProperties)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the edit forum post model
+        /// </returns>
+        public virtual async Task<EditForumPostModel> PreparePostEditModelAsync(ForumPost forumPost, bool excludeProperties)
         {
             if (forumPost == null)
-                throw new ArgumentNullException("forumPost");
+                throw new ArgumentNullException(nameof(forumPost));
 
-            var forumTopic = forumPost.ForumTopic;
+            var forumTopic = await _forumService.GetTopicByIdAsync(forumPost.TopicId);
             if (forumTopic == null)
                 throw new ArgumentException("forum topic cannot be loaded");
 
-            var forum = forumTopic.Forum;
+            var forum = await _forumService.GetForumByIdAsync(forumTopic.ForumId);
             if (forum == null)
                 throw new ArgumentException("forum cannot be loaded");
 
@@ -608,8 +616,9 @@ namespace Nop.Web.Factories
                 ForumEditor = _forumSettings.ForumEditor,
                 ForumName = forum.Name,
                 ForumTopicSubject = forumTopic.Subject,
-                ForumTopicSeName = forumTopic.GetSeName(),
-                IsCustomerAllowedToSubscribe = _forumService.IsCustomerAllowedToSubscribe(_workContext.CurrentCustomer)
+                ForumTopicSeName = await _forumService.GetTopicSeNameAsync(forumTopic),
+                IsCustomerAllowedToSubscribe = await _forumService.IsCustomerAllowedToSubscribeAsync(await _workContext.GetCurrentCustomerAsync()),
+                DisplayCaptcha = _captchaSettings.Enabled && _captchaSettings.ShowOnForum
             };
 
             if (!excludeProperties)
@@ -618,7 +627,7 @@ namespace Nop.Web.Factories
                 //subscription
                 if (model.IsCustomerAllowedToSubscribe)
                 {
-                    var forumSubscription = _forumService.GetAllSubscriptions(_workContext.CurrentCustomer.Id, 0, forumTopic.Id, 0, 1).FirstOrDefault();
+                    var forumSubscription = (await _forumService.GetAllSubscriptionsAsync((await _workContext.GetCurrentCustomerAsync()).Id, 0, forumTopic.Id, 0, 1)).FirstOrDefault();
                     model.Subscribed = forumSubscription != null;
                 }
             }
@@ -630,88 +639,93 @@ namespace Nop.Web.Factories
         /// Prepare the search model
         /// </summary>
         /// <param name="searchterms">Search terms</param>
-        /// <param name="adv">Whether to use the advanced search</param>
+        /// <param name="advs">Whether to use the advanced search</param>
         /// <param name="forumId">Forum identifier</param>
         /// <param name="within">String representation of int value of ForumSearchType</param>
         /// <param name="limitDays">Limit by the last number days; 0 to load all topics</param>
         /// <param name="page">Number of items page</param>
-        /// <returns>Search model</returns>
-        public virtual SearchModel PrepareSearchModel(string searchterms, bool? adv, string forumId,
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the search model
+        /// </returns>
+        public virtual async Task<SearchModel> PrepareSearchModelAsync(string searchterms, bool? advs, string forumId,
             string within, string limitDays, int page)
         {
             var model = new SearchModel();
 
-            int pageSize = 10;
+            var pageSize = 10;
 
             // Create the values for the "Limit results to previous" select list
             var limitList = new List<SelectListItem>
             {
                 new SelectListItem
                 {
-                    Text = _localizationService.GetResource("Forum.Search.LimitResultsToPrevious.AllResults"),
+                    Text = await _localizationService.GetResourceAsync("Forum.Search.LimitResultsToPrevious.AllResults"),
                     Value = "0"
                 },
                 new SelectListItem
                 {
-                    Text = _localizationService.GetResource("Forum.Search.LimitResultsToPrevious.1day"),
+                    Text = await _localizationService.GetResourceAsync("Forum.Search.LimitResultsToPrevious.1day"),
                     Value = "1"
                 },
                 new SelectListItem
                 {
-                    Text = _localizationService.GetResource("Forum.Search.LimitResultsToPrevious.7days"),
+                    Text = await _localizationService.GetResourceAsync("Forum.Search.LimitResultsToPrevious.7days"),
                     Value = "7"
                 },
                 new SelectListItem
                 {
-                    Text = _localizationService.GetResource("Forum.Search.LimitResultsToPrevious.2weeks"),
+                    Text = await _localizationService.GetResourceAsync("Forum.Search.LimitResultsToPrevious.2weeks"),
                     Value = "14"
                 },
                 new SelectListItem
                 {
-                    Text = _localizationService.GetResource("Forum.Search.LimitResultsToPrevious.1month"),
+                    Text = await _localizationService.GetResourceAsync("Forum.Search.LimitResultsToPrevious.1month"),
                     Value = "30"
                 },
                 new SelectListItem
                 {
-                    Text = _localizationService.GetResource("Forum.Search.LimitResultsToPrevious.3months"),
+                    Text = await _localizationService.GetResourceAsync("Forum.Search.LimitResultsToPrevious.3months"),
                     Value = "92"
                 },
                 new SelectListItem
                 {
-                    Text = _localizationService.GetResource("Forum.Search.LimitResultsToPrevious.6months"),
+                    Text = await _localizationService.GetResourceAsync("Forum.Search.LimitResultsToPrevious.6months"),
                     Value = "183"
                 },
                 new SelectListItem
                 {
-                    Text = _localizationService.GetResource("Forum.Search.LimitResultsToPrevious.1year"),
+                    Text = await _localizationService.GetResourceAsync("Forum.Search.LimitResultsToPrevious.1year"),
                     Value = "365"
                 }
             };
             model.LimitList = limitList;
 
             // Create the values for the "Search in forum" select list
-            var forumsSelectList = new List<SelectListItem>();
-            forumsSelectList.Add(
+            var forumsSelectList = new List<SelectListItem>
+            {
                 new SelectListItem
                 {
-                    Text = _localizationService.GetResource("Forum.Search.SearchInForum.All"),
+                    Text = await _localizationService.GetResourceAsync("Forum.Search.SearchInForum.All"),
                     Value = "0",
                     Selected = true,
-                });
+                }
+            };
+
             var separator = "--";
-            var forumGroups = _forumService.GetAllForumGroups();
+            var forumGroups = await _forumService.GetAllForumGroupsAsync();
             foreach (var fg in forumGroups)
             {
                 // Add the forum group with value as '-' so it can't be used as a target forum id
                 forumsSelectList.Add(new SelectListItem { Text = fg.Name, Value = "-" });
 
-                var forums = _forumService.GetAllForumsByGroupId(fg.Id);
+                var forums = await _forumService.GetAllForumsByGroupIdAsync(fg.Id);
                 foreach (var f in forums)
                 {
                     forumsSelectList.Add(
                         new SelectListItem
                         {
-                            Text = string.Format("{0}{1}", separator, f.Name),
+                            Text = $"{separator}{f.Name}",
                             Value = f.Id.ToString()
                         });
                 }
@@ -724,36 +738,33 @@ namespace Nop.Web.Factories
                 new SelectListItem
                 {
                     Value = ((int) ForumSearchType.All).ToString(),
-                    Text = _localizationService.GetResource("Forum.Search.SearchWithin.All")
+                    Text = await _localizationService.GetResourceAsync("Forum.Search.SearchWithin.All")
                 },
                 new SelectListItem
                 {
                     Value = ((int) ForumSearchType.TopicTitlesOnly).ToString(),
-                    Text = _localizationService.GetResource("Forum.Search.SearchWithin.TopicTitlesOnly")
+                    Text = await _localizationService.GetResourceAsync("Forum.Search.SearchWithin.TopicTitlesOnly")
                 },
                 new SelectListItem
                 {
                     Value = ((int) ForumSearchType.PostTextOnly).ToString(),
-                    Text = _localizationService.GetResource("Forum.Search.SearchWithin.PostTextOnly")
+                    Text = await _localizationService.GetResourceAsync("Forum.Search.SearchWithin.PostTextOnly")
                 }
             };
             model.WithinList = withinList;
 
-            int forumIdSelected;
-            int.TryParse(forumId, out forumIdSelected);
+            int.TryParse(forumId, out var forumIdSelected);
             model.ForumIdSelected = forumIdSelected;
 
-            int withinSelected;
-            int.TryParse(within, out withinSelected);
+            int.TryParse(within, out var withinSelected);
             model.WithinSelected = withinSelected;
 
-            int limitDaysSelected;
-            int.TryParse(limitDays, out limitDaysSelected);
+            int.TryParse(limitDays, out var limitDaysSelected);
             model.LimitDaysSelected = limitDaysSelected;
 
-            int searchTermMinimumLength = _forumSettings.ForumSearchTermMinimumLength;
+            var searchTermMinimumLength = _forumSettings.ForumSearchTermMinimumLength;
 
-            model.ShowAdvancedSearch = adv.GetValueOrDefault();
+            model.ShowAdvancedSearch = advs.GetValueOrDefault();
             model.SearchResultsVisible = false;
             model.NoResultsVisisble = false;
             model.PostsPageSize = _forumSettings.PostsPageSize;
@@ -762,20 +773,20 @@ namespace Nop.Web.Factories
 
             try
             {
-                if (!String.IsNullOrWhiteSpace(searchterms))
+                if (!string.IsNullOrWhiteSpace(searchterms))
                 {
                     searchterms = searchterms.Trim();
                     model.SearchTerms = searchterms;
 
                     if (searchterms.Length < searchTermMinimumLength)
                     {
-                        throw new NopException(string.Format(_localizationService.GetResource("Forum.SearchTermMinimumLengthIsNCharacters"),
+                        throw new NopException(string.Format(await _localizationService.GetResourceAsync("Forum.SearchTermMinimumLengthIsNCharacters"),
                             searchTermMinimumLength));
                     }
 
                     ForumSearchType searchWithin = 0;
-                    int limitResultsToPrevious = 0;
-                    if (adv.GetValueOrDefault())
+                    var limitResultsToPrevious = 0;
+                    if (advs.GetValueOrDefault())
                     {
                         searchWithin = (ForumSearchType)withinSelected;
                         limitResultsToPrevious = limitDaysSelected;
@@ -786,14 +797,14 @@ namespace Nop.Web.Factories
                         pageSize = _forumSettings.SearchResultsPageSize;
                     }
 
-                    var topics = _forumService.GetAllTopics(forumIdSelected, 0, searchterms, searchWithin,
+                    var topics = await _forumService.GetAllTopicsAsync(forumIdSelected, 0, searchterms, searchWithin,
                         limitResultsToPrevious, page - 1, pageSize);
                     model.TopicPageSize = topics.PageSize;
                     model.TopicTotalRecords = topics.TotalCount;
                     model.TopicPageIndex = topics.PageIndex;
                     foreach (var topic in topics)
                     {
-                        var topicModel = PrepareForumTopicRowModel(topic);
+                        var topicModel = await PrepareForumTopicRowModelAsync(topic);
                         model.ForumTopics.Add(topicModel);
                     }
 
@@ -822,28 +833,44 @@ namespace Nop.Web.Factories
         /// </summary>
         /// <param name="forumPost">Forum post</param>
         /// <param name="showTopic">Whether to show topic</param>
-        /// <returns>Last post model</returns>
-        public virtual LastPostModel PrepareLastPostModel(ForumPost forumPost, bool showTopic)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the last post model
+        /// </returns>
+        public virtual async Task<LastPostModel> PrepareLastPostModelAsync(ForumPost forumPost, bool showTopic)
         {
-            var model = new LastPostModel();
-            model.ShowTopic = showTopic;
+            var model = new LastPostModel
+            {
+                ShowTopic = showTopic
+            };
 
             //do not throw an exception here
             if (forumPost == null)
                 return model;
 
+            var topic = await _forumService.GetTopicByIdAsync(forumPost.TopicId);
+
+            if (topic is null)
+                return model;
+
+            var customer = await _customerService.GetCustomerByIdAsync(forumPost.CustomerId);
+
             model.Id = forumPost.Id;
-            model.ForumTopicId = forumPost.TopicId;
-            model.ForumTopicSeName = forumPost.ForumTopic.GetSeName();
-            model.ForumTopicSubject = forumPost.ForumTopic.StripTopicSubject();
+            model.ForumTopicId = topic.Id;
+            model.ForumTopicSeName = await _forumService.GetTopicSeNameAsync(topic);
+            model.ForumTopicSubject = _forumService.StripTopicSubject(topic);
             model.CustomerId = forumPost.CustomerId;
-            model.AllowViewingProfiles = _customerSettings.AllowViewingProfiles && !forumPost.Customer.IsGuest();
-            model.CustomerName = forumPost.Customer.FormatUserName();
+            model.AllowViewingProfiles = _customerSettings.AllowViewingProfiles && !await _customerService.IsGuestAsync(customer);
+            model.CustomerName = await _customerService.FormatUsernameAsync(customer);
             //created on string
+            var languageCode = (await _workContext.GetWorkingLanguageAsync()).LanguageCulture;
             if (_forumSettings.RelativeDateTimeFormattingEnabled)
-                model.PostCreatedOnStr = forumPost.CreatedOnUtc.RelativeFormat(true, "f");
+            {
+                var postCreatedAgo = forumPost.CreatedOnUtc.RelativeFormat(languageCode);
+                model.PostCreatedOnStr = string.Format(await _localizationService.GetResourceAsync("Common.RelativeDateTime.Past"), postCreatedAgo);
+            }
             else
-                model.PostCreatedOnStr = _dateTimeHelper.ConvertToUserTime(forumPost.CreatedOnUtc, DateTimeKind.Utc).ToString("f");
+                model.PostCreatedOnStr = (await _dateTimeHelper.ConvertToUserTimeAsync(forumPost.CreatedOnUtc, DateTimeKind.Utc)).ToString("f");
 
             return model;
         }
@@ -854,37 +881,40 @@ namespace Nop.Web.Factories
         /// <param name="forumGroupId">Forum group identifier; pass null to load nothing</param>
         /// <param name="forumId">Forum identifier; pass null to load breadcrumbs up to forum group</param>
         /// <param name="forumTopicId">Forum topic identifier; pass null to load breadcrumbs up to forum</param>
-        /// <returns>Forum breadcrumb model</returns>
-        public virtual ForumBreadcrumbModel PrepareForumBreadcrumbModel(int? forumGroupId, int? forumId, int? forumTopicId)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the forum breadcrumb model
+        /// </returns>
+        public virtual async Task<ForumBreadcrumbModel> PrepareForumBreadcrumbModelAsync(int? forumGroupId, int? forumId, int? forumTopicId)
         {
             var model = new ForumBreadcrumbModel();
 
             ForumTopic forumTopic = null;
             if (forumTopicId.HasValue)
             {
-                forumTopic = _forumService.GetTopicById(forumTopicId.Value);
+                forumTopic = await _forumService.GetTopicByIdAsync(forumTopicId.Value);
                 if (forumTopic != null)
                 {
                     model.ForumTopicId = forumTopic.Id;
                     model.ForumTopicSubject = forumTopic.Subject;
-                    model.ForumTopicSeName = forumTopic.GetSeName();
+                    model.ForumTopicSeName = await _forumService.GetTopicSeNameAsync(forumTopic);
                 }
             }
 
-            Forum forum = _forumService.GetForumById(forumTopic != null ? forumTopic.ForumId : (forumId.HasValue ? forumId.Value : 0));
+            var forum = await _forumService.GetForumByIdAsync(forumTopic != null ? forumTopic.ForumId : (forumId ?? 0));
             if (forum != null)
             {
                 model.ForumId = forum.Id;
                 model.ForumName = forum.Name;
-                model.ForumSeName = forum.GetSeName();
+                model.ForumSeName = await _forumService.GetForumSeNameAsync(forum);
             }
 
-            var forumGroup = _forumService.GetForumGroupById(forum != null ? forum.ForumGroupId : (forumGroupId.HasValue ? forumGroupId.Value : 0));
+            var forumGroup = await _forumService.GetForumGroupByIdAsync(forum != null ? forum.ForumGroupId : (forumGroupId ?? 0));
             if (forumGroup != null)
             {
                 model.ForumGroupId = forumGroup.Id;
                 model.ForumGroupName = forumGroup.Name;
-                model.ForumGroupSeName = forumGroup.GetSeName();
+                model.ForumGroupSeName = await _forumService.GetForumGroupSeNameAsync(forumGroup);
             }
 
             return model;
@@ -894,20 +924,23 @@ namespace Nop.Web.Factories
         /// Prepare the customer forum subscriptions model
         /// </summary>
         /// <param name="page">Number of items page; pass null to load the first page</param>
-        /// <returns>customer forum subscriptions model</returns>
-        public virtual CustomerForumSubscriptionsModel PrepareCustomerForumSubscriptionsModel(int? page)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the customer forum subscriptions model
+        /// </returns>
+        public virtual async Task<CustomerForumSubscriptionsModel> PrepareCustomerForumSubscriptionsModelAsync(int? page)
         {
-            int pageIndex = 0;
+            var pageIndex = 0;
             if (page > 0)
             {
                 pageIndex = page.Value - 1;
             }
 
-            var customer = _workContext.CurrentCustomer;
+            var customer = await _workContext.GetCurrentCustomerAsync();
 
             var pageSize = _forumSettings.ForumSubscriptionsPageSize;
 
-            var list = _forumService.GetAllSubscriptions(customer.Id, 0, 0, pageIndex, pageSize);
+            var list = await _forumService.GetAllSubscriptionsAsync(customer.Id, 0, 0, pageIndex, pageSize);
 
             var model = new CustomerForumSubscriptionsModel();
 
@@ -915,27 +948,27 @@ namespace Nop.Web.Factories
             {
                 var forumTopicId = forumSubscription.TopicId;
                 var forumId = forumSubscription.ForumId;
-                bool topicSubscription = false;
+                var topicSubscription = false;
                 var title = string.Empty;
                 var slug = string.Empty;
 
                 if (forumTopicId > 0)
                 {
                     topicSubscription = true;
-                    var forumTopic = _forumService.GetTopicById(forumTopicId);
+                    var forumTopic = await _forumService.GetTopicByIdAsync(forumTopicId);
                     if (forumTopic != null)
                     {
                         title = forumTopic.Subject;
-                        slug = forumTopic.GetSeName();
+                        slug = await _forumService.GetTopicSeNameAsync(forumTopic);
                     }
                 }
                 else
                 {
-                    var forum = _forumService.GetForumById(forumId);
+                    var forum = await _forumService.GetForumByIdAsync(forumId);
                     if (forum != null)
                     {
                         title = forum.Name;
-                        slug = forum.GetSeName();
+                        slug = await _forumService.GetForumSeNameAsync(forum);
                     }
                 }
 
@@ -956,14 +989,79 @@ namespace Nop.Web.Factories
                 TotalRecords = list.TotalCount,
                 PageIndex = list.PageIndex,
                 ShowTotalSummary = false,
-                RouteActionName = "CustomerForumSubscriptionsPaged",
+                RouteActionName = "CustomerForumSubscriptions",
                 UseRouteLinks = true,
-                RouteValues = new ForumSubscriptionsRouteValues { page = pageIndex }
+                RouteValues = new ForumSubscriptionsRouteValues { pageNumber = pageIndex }
             };
 
             return model;
         }
 
+        /// <summary>
+        /// Prepare the forum topic row model
+        /// </summary>
+        /// <param name="topic">Forum topic</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the forum topic row model
+        /// </returns>
+        public virtual async Task<ForumTopicRowModel> PrepareForumTopicRowModelAsync(ForumTopic topic)
+        {
+            if (topic == null)
+                throw new ArgumentNullException(nameof(topic));
+
+            var customer = await _customerService.GetCustomerByIdAsync(topic.CustomerId);
+
+            var topicModel = new ForumTopicRowModel
+            {
+                Id = topic.Id,
+                Subject = topic.Subject,
+                SeName = await _forumService.GetTopicSeNameAsync(topic),
+                LastPostId = topic.LastPostId,
+                NumPosts = topic.NumPosts,
+                Views = topic.Views,
+                NumReplies = topic.NumPosts > 0 ? topic.NumPosts - 1 : 0,
+                ForumTopicType = topic.ForumTopicType,
+                CustomerId = topic.CustomerId,
+                AllowViewingProfiles = _customerSettings.AllowViewingProfiles && !await _customerService.IsGuestAsync(customer),
+                CustomerName = await _customerService.FormatUsernameAsync(customer)
+            };
+
+            var forumPosts = await _forumService.GetAllPostsAsync(topic.Id, 0, string.Empty, 1, _forumSettings.PostsPageSize);
+            topicModel.TotalPostPages = forumPosts.TotalPages;
+
+            var firstPost = await _forumService.GetFirstPostAsync(topic);
+            topicModel.Votes = firstPost != null ? firstPost.VoteCount : 0;
+
+            return topicModel;
+        }
+
+        /// <summary>
+        /// Prepare the forum row model
+        /// </summary>
+        /// <param name="forum">Forum</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the forum row model
+        /// </returns>
+        public virtual async Task<ForumRowModel> PrepareForumRowModelAsync(Forum forum)
+        {
+            if (forum == null)
+                throw new ArgumentNullException(nameof(forum));
+
+            var forumModel = new ForumRowModel
+            {
+                Id = forum.Id,
+                Name = forum.Name,
+                SeName = await _forumService.GetForumSeNameAsync(forum),
+                Description = forum.Description,
+                NumTopics = forum.NumTopics,
+                NumPosts = forum.NumPosts,
+                LastPostId = forum.LastPostId,
+            };
+
+            return forumModel;
+        }
 
         #endregion
     }

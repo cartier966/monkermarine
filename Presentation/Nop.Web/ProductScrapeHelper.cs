@@ -2,10 +2,9 @@
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
-using System.Web;
-using System.Web.UI;
+
 using System.Globalization;
-using System.Web.UI.WebControls;
+
 using HtmlAgilityPack;
 using HapCss;
 using System.Text.RegularExpressions;
@@ -39,11 +38,7 @@ using Nop.Services.Shipping.Date;
 using Nop.Services.Stores;
 using Nop.Services.Tax;
 using Nop.Services.Vendors;
-using Nop.Web.Framework;
-using Nop.Web.Framework.Controllers;
-using Nop.Web.Framework.Kendoui;
-using Nop.Web.Framework.Mvc;
-
+using System.Threading.Tasks;
 
 namespace Nop.Web
 {
@@ -124,7 +119,7 @@ namespace Nop.Web
         private readonly CurrencySettings _currencySettings;
         private readonly IMeasureService _measureService;
         private readonly MeasureSettings _measureSettings;
-        private readonly ICacheManager _cacheManager;
+       // private readonly ICacheManager _cacheManager;
         private readonly IDateTimeHelper _dateTimeHelper;
         private readonly IDiscountService _discountService;
         private readonly IProductAttributeService _productAttributeService;
@@ -170,7 +165,7 @@ namespace Nop.Web
             _currencySettings = EngineContext.Current.Resolve<CurrencySettings>();
             _measureService = EngineContext.Current.Resolve<IMeasureService>();
             _measureSettings = EngineContext.Current.Resolve<MeasureSettings>();
-            _cacheManager = EngineContext.Current.Resolve<ICacheManager>();
+           // _cacheManager = EngineContext.Current.Resolve<ICacheManager>();
             _dateTimeHelper = EngineContext.Current.Resolve<IDateTimeHelper>();
             _discountService = EngineContext.Current.Resolve<IDiscountService>();
             _productAttributeService = EngineContext.Current.Resolve<IProductAttributeService>();
@@ -217,7 +212,7 @@ namespace Nop.Web
             CurrencySettings currencySettings,
             IMeasureService measureService,
             MeasureSettings measureSettings,
-            ICacheManager cacheManager,
+            //ICacheManager cacheManager,
             IDateTimeHelper dateTimeHelper,
             IDiscountService discountService,
             IProductAttributeService productAttributeService,
@@ -262,7 +257,7 @@ namespace Nop.Web
             this._currencySettings = currencySettings;
             this._measureService = measureService;
             this._measureSettings = measureSettings;
-            this._cacheManager = cacheManager;
+            //this._cacheManager = cacheManager;
             this._dateTimeHelper = dateTimeHelper;
             this._discountService = discountService;
             this._productAttributeService = productAttributeService;
@@ -310,23 +305,14 @@ namespace Nop.Web
             }
             return vals;
         }
-        public Product createParentProduct(string key, Product parentProd, Product prod, List<RelatedProduct> relatedproducts, List<CrossSellProduct> crosssellprods, HtmlNode node, List<string> smallSize, List<string> bigSize)
+        public async Task<Product> createParentProduct(string key, Product parentProd, Product prod, List<RelatedProduct> relatedproducts, List<CrossSellProduct> crosssellprods, HtmlNode node, List<string> smallSize, List<string> bigSize)
         {
             Product product = new Product();
 
-           // var desc = node.QuerySelector("p.description").InnerHtml.ToString().Replace("<span>Part Description:</span><br>\r\n", "").Trim();
+            // var desc = node.QuerySelector("p.description").InnerHtml.ToString().Replace("<span>Part Description:</span><br>\r\n", "").Trim();
 
-            
-           
 
-            foreach (var pic in prod.ProductPictures)
-            {
-                var picnew = new ProductPicture();
-                picnew.PictureId = pic.PictureId;
-                picnew.DisplayOrder = 0;
-                product.ProductPictures.Add(picnew);
-
-            }
+         
 
             var tdesc = getFullDescriptionFromNode(node);
 
@@ -414,35 +400,57 @@ namespace Nop.Web
             product.Published = true;
             product.VisibleIndividually = false;
             product.ViewableIndividually = true;
-            foreach (var cat in prod.ProductCategories)
-            {
-                var newCat = new ProductCategory();
-                newCat.DisplayOrder = cat.DisplayOrder;
-                newCat.CategoryId = cat.CategoryId;
-
-
-                product.ProductCategories.Add(newCat);
-            }
-            //add categories
-            foreach (var cat in prod.ProductManufacturers)
-            {
-                var newCat = new ProductManufacturer();
-                newCat.ManufacturerId = cat.ManufacturerId;
-                newCat.DisplayOrder = cat.DisplayOrder;
-
-
-                product.ProductManufacturers.Add(newCat);
-            }
+            product.ParentGroupedProductId = parentProd.Id;
             product.SubjectToAcl = prod.SubjectToAcl;
 
             product.LimitedToStores = prod.LimitedToStores;
             product.ManageInventoryMethod = ManageInventoryMethod.DontManageStock;
 
+            await _productService.InsertProductAsync(product);
+            var originalNewPictureIdentifiers = new Dictionary<int, int>();
+
+            foreach (var productPicture in await _productService.GetProductPicturesByProductIdAsync(prod.Id))
+            {
+                await _productService.InsertProductPictureAsync(new ProductPicture
+                {
+                    ProductId = product.Id,
+                    PictureId = productPicture.PictureId,
+                    DisplayOrder = productPicture.DisplayOrder
+                });
+                originalNewPictureIdentifiers.Add(productPicture.PictureId, productPicture.Id);
+            }
+            foreach (var productCategory in await _categoryService.GetProductCategoriesByProductIdAsync(prod.Id, showHidden: true))
+            {
+                var productCategoryCopy = new ProductCategory
+                {
+                    ProductId = product.Id,
+                    CategoryId = productCategory.CategoryId,
+                    IsFeaturedProduct = productCategory.IsFeaturedProduct,
+                    DisplayOrder = productCategory.DisplayOrder
+                };
+
+                await _categoryService.InsertProductCategoryAsync(productCategoryCopy);
+            }
+            foreach (var productManufacturers in await _manufacturerService.GetProductManufacturersByProductIdAsync(prod.Id, true))
+            {
+                var productManufacturerCopy = new ProductManufacturer
+                {
+                    ProductId = product.Id,
+                    ManufacturerId = productManufacturers.ManufacturerId,
+                    IsFeaturedProduct = productManufacturers.IsFeaturedProduct,
+                    DisplayOrder = productManufacturers.DisplayOrder
+                };
+
+                await _manufacturerService.InsertProductManufacturerAsync(productManufacturerCopy);
+            }
+
+          
+           
 
             var attributeMapings = getAttributesMappings();
-            foreach (var att in prod.ProductSpecificationAttributes)
+            foreach (var att in await _specificationAttributeService.GetProductSpecificationAttributesAsync(prod.Id))
             {
-                // att.Id = 0;
+
                 var newCat = new ProductSpecificationAttribute();
                 newCat.AllowFiltering = att.AllowFiltering;
                 // newCat.SpecificationAttributeOptionId = att.SpecificationAttributeOptionId;
@@ -454,10 +462,10 @@ namespace Nop.Web
                 {
                     string attValue = vals[attributeMapings[att.Id]];
 
-                    var SpecificationAttributeId = att.SpecificationAttributeOption.SpecificationAttributeId;
+                    var SpecificationAttributeId = att.SpecificationAttributeOptionId;
                     newCat.AttributeTypeId = 0;
 
-                    var options = _specificationAttributeService.GetSpecificationAttributeOptionsBySpecificationAttribute(SpecificationAttributeId);
+                    var options = await _specificationAttributeService.GetSpecificationAttributeOptionsBySpecificationAttributeAsync(SpecificationAttributeId);
                     var option = options.Where(o => o.Name.ToLower() == attValue).FirstOrDefault();
                     if (option != null && option.Id != 0)
                     {
@@ -468,7 +476,7 @@ namespace Nop.Web
                         SpecificationAttributeOption neewoption = new SpecificationAttributeOption();
                         neewoption.Name = attValue;// sizef;
                         neewoption.SpecificationAttributeId = SpecificationAttributeId;
-                        _specificationAttributeService.InsertSpecificationAttributeOption(neewoption);
+                        await _specificationAttributeService.InsertSpecificationAttributeOptionAsync(neewoption);
                         if (neewoption.Id != 0)
                         {
                             newCat.SpecificationAttributeOptionId = neewoption.Id;
@@ -490,41 +498,37 @@ namespace Nop.Web
                 // newCat.SpecificationAttributeOptionId = att.SpecificationAttributeOptionId;
                 newCat.DisplayOrder = att.DisplayOrder;
 
-                product.ProductSpecificationAttributes.Add(newCat);
+                 await _specificationAttributeService.InsertProductSpecificationAttributeAsync(newCat);
             }
 
 
-           /* var newCatAtt = new ProductAttributeMapping();
-            newCatAtt.AttributeControlTypeId = 2;
-            newCatAtt.IsRequired = true;
-            newCatAtt.ProductAttributeId = 1;
+            /* var newCatAtt = new ProductAttributeMapping();
+             newCatAtt.AttributeControlTypeId = 2;
+             newCatAtt.IsRequired = true;
+             newCatAtt.ProductAttributeId = 1;
 
-            newCatAtt.TextPrompt = "Unit";
-            newCatAtt.DisplayOrder = 0;
-            product.ProductAttributeMappings.Add(newCatAtt);*/
-            product.ParentGroupedProductId = parentProd.Id;
+             newCatAtt.TextPrompt = "Unit";
+             newCatAtt.DisplayOrder = 0;
+             product.ProductAttributeMappings.Add(newCatAtt);*/
+            foreach (var relatedProduct in await _productService.GetRelatedProductsByProductId1Async(prod.Id, true))
+                await _productService.InsertRelatedProductAsync(
+                    new RelatedProduct
+                    {
+                        ProductId1 = product.Id,
+                        ProductId2 = relatedProduct.ProductId2,
+                        DisplayOrder = relatedProduct.DisplayOrder
+                    });
 
-            _productService.InsertProduct(product);
-            foreach (var relprod in relatedproducts)
-            {
-                var relatedprod = new RelatedProduct();
-                relatedprod.ProductId1 = product.Id;
-                relatedprod.ProductId2 = relprod.ProductId2;
-                _productService.InsertRelatedProduct(relatedprod);
+            foreach (var csProduct in await _productService.GetCrossSellProductsByProductId1Async(prod.Id, true))
+                await _productService.InsertCrossSellProductAsync(
+                    new CrossSellProduct
+                    {
+                        ProductId1 = product.Id,
+                        ProductId2 = csProduct.ProductId2
+                    });
 
-            }
-            foreach (var relprod in crosssellprods)
-            {
-                var relatedprod = new CrossSellProduct();
-                relatedprod.ProductId1 = product.Id;
-                relatedprod.ProductId2 = relprod.ProductId2;
-                _productService.InsertCrossSellProduct(relatedprod);
-
-            }
-           // _productService.UpdateHasDiscountsApplied(product);
-            string seName = product.ValidateSeName("", product.Name, true);
-            _urlRecordService.SaveSlug(product, seName, 0);
-
+             await _productService.UpdateHasDiscountsAppliedAsync(product);
+            await _urlRecordService.SaveSlugAsync(product, await _urlRecordService.ValidateSeNameAsync(product, string.Empty, product.Name, true), 0);
             return product;
         }
         private Dictionary<int, string> getAttributesMappings()
@@ -538,17 +542,10 @@ namespace Nop.Web
 
         }
 
-        private Product createProductObject(string url, Product parentProd, Product prod, List<RelatedProduct> relatedproducts, List<CrossSellProduct> crosssellprods, Dictionary<string, string> vals, string name, string sdesc, string size, string distribPartNum,string sku,string upc, string unitlabel, double quantity, decimal price, decimal cost, decimal weight, decimal height, decimal width, decimal length)
+        private async Task<Product> createProductObject(string url, Product parentProd, Product prod, List<RelatedProduct> relatedproducts, List<CrossSellProduct> crosssellprods, Dictionary<string, string> vals, string name, string sdesc, string size, string distribPartNum,string sku,string upc, string unitlabel, double quantity, decimal price, decimal cost, decimal weight, decimal height, decimal width, decimal length)
         {
             Product product = new Product();
-            foreach (var pic in prod.ProductPictures)
-            {
-                var picnew = new ProductPicture();
-                picnew.PictureId = pic.PictureId;
-                picnew.DisplayOrder = 0;
-                product.ProductPictures.Add(picnew);
-
-            }
+     
             product.Weight = (weight * (decimal)quantity) * 454 / 1000;
             product.Height = height / 100;
             product.Width = width / 100 * (decimal)quantity;
@@ -578,50 +575,72 @@ namespace Nop.Web
             product.ViewableIndividually = true;
             product.OrderMinimumQuantity = prod.OrderMinimumQuantity;
             product.OrderMaximumQuantity = 10000;// prod.OrderMaximumQuantity;
-            foreach (var cat in prod.ProductCategories)
-            {
-                var newCat = new ProductCategory();
-                newCat.DisplayOrder = cat.DisplayOrder;
-                newCat.CategoryId = cat.CategoryId;
-
-
-                product.ProductCategories.Add(newCat);
-            }
-              //add categories
-            foreach (var cat in prod.ProductManufacturers)
-            {
-                var newCat = new ProductManufacturer();
-                newCat.ManufacturerId = cat.ManufacturerId;
-                newCat.DisplayOrder = cat.DisplayOrder;
-
-
-                product.ProductManufacturers.Add(newCat);
-            }
+            product.ParentGroupedProductId = parentProd.Id;
             product.SubjectToAcl = prod.SubjectToAcl;
 
             product.LimitedToStores = prod.LimitedToStores;
             product.ManageInventoryMethod = ManageInventoryMethod.DontManageStock;
 
+            await _productService.InsertProductAsync(product);
+            var originalNewPictureIdentifiers = new Dictionary<int, int>();
 
-            
-            var attributeMapings = getAttributesMappings();
-            foreach (var att in prod.ProductSpecificationAttributes)
+            foreach (var productPicture in await _productService.GetProductPicturesByProductIdAsync(prod.Id))
             {
-                // att.Id = 0;
+                await _productService.InsertProductPictureAsync(new ProductPicture
+                {
+                    ProductId = product.Id,
+                    PictureId = productPicture.PictureId,
+                    DisplayOrder = productPicture.DisplayOrder
+                });
+                originalNewPictureIdentifiers.Add(productPicture.PictureId, productPicture.Id);
+            }
+
+            foreach (var productCategory in await _categoryService.GetProductCategoriesByProductIdAsync(prod.Id, showHidden: true))
+            {
+                var productCategoryCopy = new ProductCategory
+                {
+                    ProductId = product.Id,
+                    CategoryId = productCategory.CategoryId,
+                    IsFeaturedProduct = productCategory.IsFeaturedProduct,
+                    DisplayOrder = productCategory.DisplayOrder
+                };
+
+                await _categoryService.InsertProductCategoryAsync(productCategoryCopy);
+            }
+            foreach (var productManufacturers in await _manufacturerService.GetProductManufacturersByProductIdAsync(prod.Id, true))
+            {
+                var productManufacturerCopy = new ProductManufacturer
+                {
+                    ProductId = product.Id,
+                    ManufacturerId = productManufacturers.ManufacturerId,
+                    IsFeaturedProduct = productManufacturers.IsFeaturedProduct,
+                    DisplayOrder = productManufacturers.DisplayOrder
+                };
+
+                await _manufacturerService.InsertProductManufacturerAsync(productManufacturerCopy);
+            }
+
+
+
+            var attributeMapings = getAttributesMappings();
+            foreach (var att in await _specificationAttributeService.GetProductSpecificationAttributesAsync(prod.Id))
+            {
+
                 var newCat = new ProductSpecificationAttribute();
                 newCat.AllowFiltering = att.AllowFiltering;
                 // newCat.SpecificationAttributeOptionId = att.SpecificationAttributeOptionId;
-                 //newCat.AttributeTypeId = att.AttributeTypeId;
+                //  newCat.AttributeTypeId = att.AttributeTypeId;
 
                 //  newCat.CustomValue = att.CustomValue;
-               
+
                 if (attributeMapings.ContainsKey(att.Id) && vals.ContainsKey(attributeMapings[att.Id]))
                 {
                     string attValue = vals[attributeMapings[att.Id]];
 
-                    var SpecificationAttributeId = att.SpecificationAttributeOption.SpecificationAttributeId;
-                    
-                    var options = _specificationAttributeService.GetSpecificationAttributeOptionsBySpecificationAttribute(SpecificationAttributeId);
+                    var SpecificationAttributeId = att.SpecificationAttributeOptionId;
+                    newCat.AttributeTypeId = 0;
+
+                    var options = await _specificationAttributeService.GetSpecificationAttributeOptionsBySpecificationAttributeAsync(SpecificationAttributeId);
                     var option = options.Where(o => o.Name.ToLower() == attValue).FirstOrDefault();
                     if (option != null && option.Id != 0)
                     {
@@ -632,7 +651,7 @@ namespace Nop.Web
                         SpecificationAttributeOption neewoption = new SpecificationAttributeOption();
                         neewoption.Name = attValue;// sizef;
                         neewoption.SpecificationAttributeId = SpecificationAttributeId;
-                        _specificationAttributeService.InsertSpecificationAttributeOption(neewoption);
+                        await _specificationAttributeService.InsertSpecificationAttributeOptionAsync(neewoption);
                         if (neewoption.Id != 0)
                         {
                             newCat.SpecificationAttributeOptionId = neewoption.Id;
@@ -654,73 +673,65 @@ namespace Nop.Web
                 // newCat.SpecificationAttributeOptionId = att.SpecificationAttributeOptionId;
                 newCat.DisplayOrder = att.DisplayOrder;
 
-                product.ProductSpecificationAttributes.Add(newCat);
+                await _specificationAttributeService.InsertProductSpecificationAttributeAsync(newCat);
             }
 
 
-            product.ParentGroupedProductId = parentProd.Id;
-            _productService.InsertProduct(product);
-            foreach (var relprod in relatedproducts)
-            {
-                var relatedprod = new RelatedProduct();
-                relatedprod.ProductId1 = product.Id;
-                relatedprod.ProductId2 = relprod.ProductId2;
-                _productService.InsertRelatedProduct(relatedprod);
 
-            }
-            foreach (var relprod in crosssellprods)
-            {
-                var relatedprod = new CrossSellProduct();
-                relatedprod.ProductId1 = product.Id;
-                relatedprod.ProductId2 = relprod.ProductId2;
-                _productService.InsertCrossSellProduct(relatedprod);
 
-            }
+            foreach (var relatedProduct in await _productService.GetRelatedProductsByProductId1Async(prod.Id, true))
+                await _productService.InsertRelatedProductAsync(
+                    new RelatedProduct
+                    {
+                        ProductId1 = product.Id,
+                        ProductId2 = relatedProduct.ProductId2,
+                        DisplayOrder = relatedProduct.DisplayOrder
+                    });
+
+            foreach (var csProduct in await _productService.GetCrossSellProductsByProductId1Async(prod.Id, true))
+                await _productService.InsertCrossSellProductAsync(
+                    new CrossSellProduct
+                    {
+                        ProductId1 = product.Id,
+                        ProductId2 = csProduct.ProductId2
+                    });
             /*
-            foreach (var prodatt in prod.ProductAttributeMappings)
-            {
-                var prodat = new ProductAttributeMapping();
-                prodat.ProductAttributeId = prodatt.ProductAttributeId;
-                prodat.AttributeControlTypeId = prodatt.AttributeControlTypeId;
-                prodat.IsRequired = prodatt.IsRequired;
-                prodat.ProductId = product.Id;
-                prodat.TextPrompt = prodatt.TextPrompt;
-                foreach (var atval in prodatt.ProductAttributeValues)
-                {
-                    var prodval = new ProductAttributeValue();
-                    prodval.AssociatedProductId = atval.AssociatedProductId;
-                    prodval.AttributeValueTypeId = atval.AttributeValueTypeId;
-                    prodval.Quantity = atval.Quantity;
-                    prodval.DisplayOrder = atval.DisplayOrder;
-                    prodval.IsPreSelected = atval.IsPreSelected;
-                    prodval.Name = string.Format(atval.Name, size);
-                    //prodval.ProductAttributeMappingId = parentProduct.ProductAttributeMappings.ToList()[0].Id;
-                    prodat.ProductAttributeValues.Add(prodval);
-                }
-                _productAttributeService.InsertProductAttributeMapping(prodat);
+                 foreach (var prodatt in prod.ProductAttributeMappings)
+                 {
+                     var prodat = new ProductAttributeMapping();
+                     prodat.ProductAttributeId = prodatt.ProductAttributeId;
+                     prodat.AttributeControlTypeId = prodatt.AttributeControlTypeId;
+                     prodat.IsRequired = prodatt.IsRequired;
+                     prodat.ProductId = product.Id;
+                     prodat.TextPrompt = prodatt.TextPrompt;
+                     foreach (var atval in prodatt.ProductAttributeValues)
+                     {
+                         var prodval = new ProductAttributeValue();
+                         prodval.AssociatedProductId = atval.AssociatedProductId;
+                         prodval.AttributeValueTypeId = atval.AttributeValueTypeId;
+                         prodval.Quantity = atval.Quantity;
+                         prodval.DisplayOrder = atval.DisplayOrder;
+                         prodval.IsPreSelected = atval.IsPreSelected;
+                         prodval.Name = string.Format(atval.Name, size);
+                         //prodval.ProductAttributeMappingId = parentProduct.ProductAttributeMappings.ToList()[0].Id;
+                         prodat.ProductAttributeValues.Add(prodval);
+                     }
+                     _productAttributeService.InsertProductAttributeMapping(prodat);
 
 
-            }*/
+                 }*/
             //_productService.UpdateProduct(product);
-            _productService.UpdateHasDiscountsApplied(product);
-            string seName = product.ValidateSeName("", product.Name, true);
-            _urlRecordService.SaveSlug(product, seName, 0);
-            return product;
+           await _productService.UpdateHasDiscountsAppliedAsync(product);
+            await _urlRecordService.SaveSlugAsync(product, await _urlRecordService.ValidateSeNameAsync(product, string.Empty, product.Name, true), 0);
+             return product;
 
         }
-        public Product createProduct(string url, Product parentProd, Product prod, HtmlNode node, List<string> smallSize /*x12.5*/, List<string> bigSize/* x 12ft-6in*/, string smalllabel, string biglabel, string unitlabel, string unitLabel, string appender, string sizer, string bigSizer)
+        public async Task<Product> createProduct(string url, Product parentProd, Product prod, HtmlNode node, List<string> smallSize /*x12.5*/, List<string> bigSize/* x 12ft-6in*/, string smalllabel, string biglabel, string unitlabel, string unitLabel, string appender, string sizer, string bigSizer)
         {
             var desc = node.QuerySelector("p.description").InnerHtml.ToString().Replace("<span>Part Description:</span><br>\r\n", "").Trim();
             var attss = node.QuerySelectorAll("div#spectable td");
             Product product = new Product();
-            foreach (var pic in prod.ProductPictures)
-            {
-                var picnew = new ProductPicture();
-                picnew.PictureId = pic.PictureId;
-                picnew.DisplayOrder = 0;
-                product.ProductPictures.Add(picnew);
-
-            }
+            
             string name = desc;
             var sizeIndex = name.ToLower().IndexOf(smallSize.FirstOrDefault());
 
@@ -819,80 +830,67 @@ namespace Nop.Web
             product.ViewableIndividually = true;
             product.OrderMinimumQuantity = prod.OrderMinimumQuantity;
             product.OrderMaximumQuantity = 10000;// prod.OrderMaximumQuantity;
-            foreach (var cat in prod.ProductCategories)
-            {
-                var newCat = new ProductCategory();
-                newCat.DisplayOrder = cat.DisplayOrder;
-                newCat.CategoryId = cat.CategoryId;
-
-
-                product.ProductCategories.Add(newCat);
-            }
-            //add categories
-            foreach (var cat in prod.ProductManufacturers)
-            {
-                var newCat = new ProductManufacturer();
-                newCat.ManufacturerId = cat.ManufacturerId;
-                newCat.DisplayOrder = cat.DisplayOrder;
-
-
-                product.ProductManufacturers.Add(newCat);
-            }
             product.SubjectToAcl = prod.SubjectToAcl;
 
             product.LimitedToStores = prod.LimitedToStores;
             product.ManageInventoryMethod = ManageInventoryMethod.DontManageStock;
 
-            foreach (var att in prod.ProductSpecificationAttributes)
+            await _productService.InsertProductAsync(product);
+            var originalNewPictureIdentifiers = new Dictionary<int, int>();
+
+            foreach (var productPicture in await _productService.GetProductPicturesByProductIdAsync(prod.Id))
             {
-                // att.Id = 0;
+                await _productService.InsertProductPictureAsync(new ProductPicture
+                {
+                    ProductId = product.Id,
+                    PictureId = productPicture.PictureId,
+                    DisplayOrder = productPicture.DisplayOrder
+                });
+                originalNewPictureIdentifiers.Add(productPicture.PictureId, productPicture.Id);
+            }
+         
+            foreach (var productCategory in await _categoryService.GetProductCategoriesByProductIdAsync(prod.Id, showHidden: true))
+            {
+                var productCategoryCopy = new ProductCategory
+                {
+                    ProductId = product.Id,
+                    CategoryId = productCategory.CategoryId,
+                    IsFeaturedProduct = productCategory.IsFeaturedProduct,
+                    DisplayOrder = productCategory.DisplayOrder
+                };
+
+                await _categoryService.InsertProductCategoryAsync(productCategoryCopy);
+            }
+            foreach (var productManufacturers in await _manufacturerService.GetProductManufacturersByProductIdAsync(prod.Id, true))
+            {
+                var productManufacturerCopy = new ProductManufacturer
+                {
+                    ProductId = product.Id,
+                    ManufacturerId = productManufacturers.ManufacturerId,
+                    IsFeaturedProduct = productManufacturers.IsFeaturedProduct,
+                    DisplayOrder = productManufacturers.DisplayOrder
+                };
+
+                await _manufacturerService.InsertProductManufacturerAsync(productManufacturerCopy);
+            }
+
+            foreach (var att in await _specificationAttributeService.GetProductSpecificationAttributesAsync(prod.Id))
+            {
+
                 var newCat = new ProductSpecificationAttribute();
                 newCat.AllowFiltering = att.AllowFiltering;
                 // newCat.SpecificationAttributeOptionId = att.SpecificationAttributeOptionId;
                 //  newCat.AttributeTypeId = att.AttributeTypeId;
 
                 //  newCat.CustomValue = att.CustomValue;
-                /*if (att.Id == 7243)
-                 {
-                     var SpecificationAttributeId = att.SpecificationAttributeOption.SpecificationAttributeId;
-                     newCat.AttributeTypeId = 0;
 
-                     var options = _specificationAttributeService.GetSpecificationAttributeOptionsBySpecificationAttribute(SpecificationAttributeId);
-                     var option = options.Where(o => o.Name.ToLower() == odstr.ToLower()).FirstOrDefault();
-                     if (option != null && option.Id != 0)
-                     {
-                         newCat.SpecificationAttributeOptionId = option.Id;
-                     }
-                     else
-                     {
-                         SpecificationAttributeOption neewoption = new SpecificationAttributeOption();
-                         neewoption.Name = odstr;
-                         neewoption.SpecificationAttributeId = SpecificationAttributeId;
-                         _specificationAttributeService.InsertSpecificationAttributeOption(neewoption);
-                         if (neewoption.Id != 0)
-                         {
-                             newCat.SpecificationAttributeOptionId = neewoption.Id;
-                           //  _specificationAttributeService.UpdateProductSpecificationAttribute(newCat);
-                         }
-
-                     }
-
-                 }
-                 else
-                 {
-                     newCat.SpecificationAttributeOptionId = att.SpecificationAttributeOptionId;
-                     newCat.AttributeTypeId = att.AttributeTypeId;
-
-                     newCat.CustomValue = att.CustomValue;
-
-
-                } */
                 if (att.Id == 7239)
                 {
-                    var SpecificationAttributeId = att.SpecificationAttributeOption.SpecificationAttributeId;
+                 
+                    var SpecificationAttributeId = att.SpecificationAttributeOptionId;
                     newCat.AttributeTypeId = 0;
 
-                    var options = _specificationAttributeService.GetSpecificationAttributeOptionsBySpecificationAttribute(SpecificationAttributeId);
+                    var options = await _specificationAttributeService.GetSpecificationAttributeOptionsBySpecificationAttributeAsync(SpecificationAttributeId);
                     var option = options.Where(o => o.Name.ToLower() == sizef).FirstOrDefault();
                     if (option != null && option.Id != 0)
                     {
@@ -903,7 +901,7 @@ namespace Nop.Web
                         SpecificationAttributeOption neewoption = new SpecificationAttributeOption();
                         neewoption.Name = sizef;// sizef;
                         neewoption.SpecificationAttributeId = SpecificationAttributeId;
-                        _specificationAttributeService.InsertSpecificationAttributeOption(neewoption);
+                        await _specificationAttributeService.InsertSpecificationAttributeOptionAsync(neewoption);
                         if (neewoption.Id != 0)
                         {
                             newCat.SpecificationAttributeOptionId = neewoption.Id;
@@ -922,20 +920,20 @@ namespace Nop.Web
 
                 }
                 newCat.ShowOnProductPage = att.ShowOnProductPage;
-               // newCat.SpecificationAttributeOptionId = att.SpecificationAttributeOptionId;
+                // newCat.SpecificationAttributeOptionId = att.SpecificationAttributeOptionId;
                 newCat.DisplayOrder = att.DisplayOrder;
 
-                product.ProductSpecificationAttributes.Add(newCat);
+                await _specificationAttributeService.InsertProductSpecificationAttributeAsync(newCat);
             }
 
+     
 
-            product.ParentGroupedProductId = parentProd.Id;
-            _productService.InsertProduct(product);
             //_productService.UpdateProduct(product);
-            _productService.UpdateHasDiscountsApplied(product);
-            string seName = product.ValidateSeName("", product.Name, true);
-            _urlRecordService.SaveSlug(product, seName, 0);
-
+            await _productService.UpdateHasDiscountsAppliedAsync(product);
+            await _urlRecordService.SaveSlugAsync(product, await _urlRecordService.ValidateSeNameAsync(product, string.Empty, product.Name, true), 0);
+           // string seName = product.ValidateSeName("", product.Name, true);
+           // _urlRecordService.SaveSlugAsync(product, seName, 0);
+//
             return product;
         }
         private Dictionary<int, labelHolder> CreateLabels()
@@ -1014,14 +1012,7 @@ namespace Nop.Web
                 smallNameUnitLabel = "X {0}'",
                 unitLabel = "per {0} feet lenght",
                 skuAppender = "X{0}"
-            });
-            labels.Add(225, new labelHolder()
-            {
-                shortDescriptionUnitLabel = "{0} feet lenght",
-                smallNameUnitLabel = "X {0}'",
-                unitLabel = "per {0} feet lenght",
-                skuAppender = "X{0}"
-            });
+            }); 
             labels.Add(250, new labelHolder()
             {
                 shortDescriptionUnitLabel = "{0} feet bulk",
@@ -1098,7 +1089,7 @@ namespace Nop.Web
         private List<priceholder> getPricesList(HtmlNode priceBoxNode)
         {
 
-          List<priceholder> prices = new List<priceholder>();
+            List<priceholder> prices = new List<priceholder>();
             int cnt = 0;
             var txtx = priceBoxNode.ChildNodes.Where(n => n.Name.Equals("#text")).Select(n => n).Skip(2).Take(priceBoxNode.ChildNodes.Where(n => n.Name.Equals("#text")).Select(n => n).ToList().Count() - 5).ToList();
             var spns = priceBoxNode.ChildNodes.Where(n => n.Name.Equals("span")).Select(n => n).Take(2).ToList();
@@ -1124,29 +1115,7 @@ namespace Nop.Web
                 cnt++;
 
             }
-            var txtx2 = priceBoxNode.ChildNodes.Where(n => n.Name.Equals("#text")).Select(n => n).Skip(2).ToList();
-            var spns2 = priceBoxNode.ChildNodes.Where(n => n.Name.Equals("span")).Select(n => n).ToList();
-            foreach (var span in spns)
-            {
-                if (Regex.Match(span.InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Success)
-                {
-                    priceholder prochold = new priceholder();
-                    prochold.cost = Regex.Match(spns[1].InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Value;
-                    prochold.unitcost = Decimal.Parse(prochold.cost.Replace("$", ""));
-                    prochold.quantity = 1;
-                    prochold.totalcost = prochold.quantity * prochold.unitcost;
-                    prochold.unitprice = Decimal.Parse(Regex.Match(spns[0].InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Value.Replace("$", ""));
-                    prochold.totalprice = prochold.quantity * prochold.unitprice;
-                    //temp fix for wrong quantity of 8 instead of 100
-                    if (prochold.quantity != 8)
-                        prices.Add(prochold);
-                    // prices.Add(prochold);
-                    cnt++;
-
-                }
-
-            }
-            //var textnodes = priceBoxNode.ChildNodes[4].ChildNodes.Where(n => n.Name.Equals("#text")).Select(n => n).ToList();
+            //   var textnodes = priceBoxNode.ChildNodes[4].ChildNodes.Where(n => n.Name.Equals("#text")).Select(n => n).ToList();
             foreach (var nod in txtx)
             {
                 if (Regex.Match(nod.InnerText.Replace("per 12 ft", "per ft"), @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Success && Regex.Match(nod.InnerText.Replace("per 12 ft", "per ft").Substring(Regex.Match(nod.InnerText.Replace("per 12 ft", "per ft"), @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d\d)?").Value.Length).Replace("&nbsp;", " "), @"\d+").Success)
@@ -1167,193 +1136,8 @@ namespace Nop.Web
                 }
 
             }
-            /* 
 
-            string pricestr = priceBoxNode.ChildNodes[1].InnerText;
-            pricestr = pricestr.Substring(pricestr.IndexOf("$") + 1);
-            pricestr = pricestr.Substring(0, (pricestr.IndexOf("&nbsp")));
-            string coststr = string.Empty;
-            List<priceholder> prices = new List<priceholder>();
-            int cnt = 0;
-            if (priceBoxNode.ChildNodes[4].ChildNodes.Count > 2)
-            {
-                var textnodes = priceBoxNode.ChildNodes[4].ChildNodes.Where(n => n.Name.Equals("#text")).Select(n => n).ToList();
-                foreach (var nod in textnodes)
-                {
-                    if (Regex.Match(nod.InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Success && Regex.Match(nod.InnerText.Substring(Regex.Match(nod.InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d\d)?").Value.Length).Replace("&nbsp;", " "), @"\d+").Success)
-                    {
-                        priceholder prochold = new priceholder();
-                        prochold.cost = Regex.Match(nod.InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Value;
-                        prochold.unitcost = Decimal.Parse(prochold.cost.Replace("$", ""));
-                        prochold.quantity = Int32.Parse(Regex.Match(nod.InnerText.Substring(Regex.Match(nod.InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Value.Length).Replace("&nbsp;", " "), @"\d+").Value);
-                        prochold.totalcost = prochold.quantity * prochold.unitcost;
-                        prochold.unitprice = (decimal)(((double)prochold.unitcost * 1.25));
-                        prochold.totalprice = (decimal)(((double)prochold.totalcost * 1.25));
-                        //temp fix for wrong quantity of 8 instead of 100
-                        if (prochold.quantity != 8)
-                            prices.Add(prochold);
-                        // prices.Add(prochold);
-                        cnt++;
-
-                    }
-
-                }
-            }
-            else
-            {
-                coststr = priceBoxNode.ChildNodes[4].ChildNodes[1].InnerText;
-                coststr = coststr.Substring(coststr.IndexOf("$") + 1);
-                coststr = coststr.Substring(0, (coststr.IndexOf("&nbsp")));
-                priceholder prochold = new priceholder();
-                prochold.cost = coststr;//.Substring(0, (coststr.IndexOf("&nbsp")));
-                prochold.unitcost = Decimal.Parse(prochold.cost.Replace("$", ""));
-                prochold.quantity = 1;
-                prochold.totalcost = prochold.quantity * prochold.unitcost;
-                Decimal pricve = 0;
-                if (Decimal.TryParse(pricestr, out pricve))
-                {
-                    prochold.unitprice = pricve;
-                    prochold.totalprice = pricve;
-
-                }
-                else
-                {
-                    prochold.unitprice = (decimal)(((double)prochold.unitcost * 1.25));
-                    prochold.totalprice = (decimal)(((double)prochold.totalcost * 1.25));
-
-                }
-
-                prices.Add(prochold);
-            }*/
-            /* if (priceBoxNode.ChildNodes[4].ChildNodes.Count > 2)
-             {
-                 var textnodes = priceBoxNode.ChildNodes[4].ChildNodes.Where(n => n.Name.Equals("#text")).Select(n => n).ToList();
-                 foreach (var nod in textnodes)
-                 {
-                     if (Regex.Match(nod.InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Success && Regex.Match(nod.InnerText.Substring(Regex.Match(nod.InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d\d)?").Value.Length).Replace("&nbsp;", " "), @"\d+").Success)
-                     {
-                         priceholder prochold = new priceholder();
-                         prochold.cost = Regex.Match(nod.InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Value;
-                         prochold.unitcost = Decimal.Parse(prochold.cost.Replace("$", ""));
-                         prochold.quantity = Int32.Parse(Regex.Match(nod.InnerText.Substring(Regex.Match(nod.InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Value.Length).Replace("&nbsp;", " "), @"\d+").Value);
-                         prochold.totalcost = prochold.quantity * prochold.unitcost;
-                         prochold.unitprice = (decimal)(((double)prochold.unitcost * 1.25));
-                         prochold.totalprice = (decimal)(((double)prochold.totalcost * 1.25));
-                         //temp fix for wrong quantity of 8 instead of 100
-                         if (prochold.quantity != 8)
-                             prices.Add(prochold);
-                         // prices.Add(prochold);
-                         cnt++;
-
-                     }
-
-                 }
-             }
-             else
-             {
-                 coststr = priceBoxNode.ChildNodes[4].ChildNodes[1].InnerText;
-                 coststr = coststr.Substring(coststr.IndexOf("$") + 1);
-                 coststr = coststr.Substring(0, (coststr.IndexOf("&nbsp")));
-                 priceholder prochold = new priceholder();
-                 prochold.cost = coststr;//.Substring(0, (coststr.IndexOf("&nbsp")));
-                 prochold.unitcost = Decimal.Parse(prochold.cost.Replace("$", ""));
-                 prochold.quantity = 1;
-                 prochold.totalcost = prochold.quantity * prochold.unitcost;
-                 Decimal pricve = 0;
-                 if (Decimal.TryParse(pricestr, out pricve))
-                 {
-                     prochold.unitprice = pricve;
-                     prochold.totalprice = pricve;
-
-                 }
-                 else
-                 {
-                     prochold.unitprice = (decimal)(((double)prochold.unitcost * 1.25));
-                     prochold.totalprice = (decimal)(((double)prochold.totalcost * 1.25));
-
-                 }
-
-                 prices.Add(prochold);
-             }*/
-            return prices;
-        }
-        private List<priceholder> getPricesList3Tiers(HtmlNode priceBoxNode)
-        {
-
-            List<priceholder> prices = new List<priceholder>();
-            int cnt = 0;
-            var txtx = priceBoxNode.ChildNodes.Where(n => n.Name.Equals("#text")).Select(n => n).Skip(2).Take(priceBoxNode.ChildNodes.Where(n => n.Name.Equals("#text")).Select(n => n).ToList().Count() - 5).ToList();
-            var spns = priceBoxNode.ChildNodes.Where(n => n.Name.Equals("span")).Select(n => n).Take(2).ToList();
-            string pricestr = spns[0].InnerText;
-            pricestr = pricestr.Substring(pricestr.IndexOf("$") + 1);
-            pricestr = pricestr.Substring(0, (pricestr.IndexOf("&nbsp")));
-            string coststr = spns[1].InnerText;
-            coststr = coststr.Substring(coststr.IndexOf("$") + 1);
-            coststr = coststr.Substring(0, (coststr.IndexOf("&nbsp")));
-            if (Regex.Match(spns[0].InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Success && Regex.Match(spns[1].InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Success)
-            {
-                priceholder prochold = new priceholder();
-                prochold.cost = Regex.Match(spns[1].InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Value;
-                prochold.unitcost = Decimal.Parse(prochold.cost.Replace("$", ""));
-                prochold.quantity = 1;
-                prochold.totalcost = prochold.quantity * prochold.unitcost;
-                prochold.unitprice = Decimal.Parse(Regex.Match(spns[0].InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Value.Replace("$", ""));
-                prochold.totalprice = prochold.quantity * prochold.unitprice;
-                //temp fix for wrong quantity of 8 instead of 100
-                if (prochold.quantity != 8)
-                   // prices.Add(prochold);
-                // prices.Add(prochold);
-                cnt++;
-                
-            }
-            var txtx2 = priceBoxNode.ChildNodes.Where(n => n.Name.Equals("#text")).Select(n => n).Skip(2).ToList();
-            var spns2 = priceBoxNode.ChildNodes.Where(n => n.Name.Equals("span")).Select(n => n).ToList();
-            foreach (var span in spns2)
-            {
-                //var t = Regex.Match(span.ChildNodes.FirstOrDefault(n => n.Name.Equals("#text")).InnerText, @"\$(([1-9]\d*))?").Success;
-                //var t2 = Regex.Match(span.ChildNodes.FirstOrDefault(n => n.Name.Equals("#text")).InnerText, @"\$(([1-9]*))").Success;
-                //var t23 = Regex.Match(span.ChildNodes.FirstOrDefault(n => n.Name.Equals("#text")).InnerText, @"\$(([1-9]\d*))").Success;
-                if (Regex.Match(span.InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Success && Regex.Match(span.ChildNodes.FirstOrDefault(n => n.Name.Equals("#text")).InnerText, @"\d+").Success)
-                {
-                    priceholder prochold = new priceholder();
-                    prochold.cost = Regex.Match(span.InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Value;
-                    prochold.unitcost = Decimal.Parse(prochold.cost.Replace("$", ""));
-                    prochold.quantity = int.Parse(Regex.Match(span.ChildNodes.FirstOrDefault(n => n.Name.Equals("#text")).InnerText, @"\d+").Value);
-                    prochold.totalcost = prochold.quantity * prochold.unitcost;
-                    prochold.unitprice = Decimal.Parse(Regex.Match(span.InnerText, @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Value.Replace("$", ""));
-                    prochold.totalprice = prochold.quantity * prochold.unitprice;
-                    //temp fix for wrong quantity of 8 instead of 100
-                    //if (prochold.quantity != 8)
-                        prices.Add(prochold);
-                    // prices.Add(prochold);
-                    cnt++;
-
-                }
-
-            }
-            //var textnodes = priceBoxNode.ChildNodes[4].ChildNodes.Where(n => n.Name.Equals("#text")).Select(n => n).ToList();
-           /* foreach (var nod in txtx)
-            {
-                if (Regex.Match(nod.InnerText.Replace("per 12 ft", "per ft"), @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Success && Regex.Match(nod.InnerText.Replace("per 12 ft", "per ft").Substring(Regex.Match(nod.InnerText.Replace("per 12 ft", "per ft"), @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d\d)?").Value.Length).Replace("&nbsp;", " "), @"\d+").Success)
-                {
-                    priceholder prochold = new priceholder();
-                    prochold.cost = Regex.Match(nod.InnerText.Replace("per 12 ft", "per ft"), @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Value;
-                    prochold.unitcost = Decimal.Parse(prochold.cost.Replace("$", ""));
-                    prochold.quantity = Int32.Parse(Regex.Match(nod.InnerText.Substring(Regex.Match(nod.InnerText.Replace("per 12 ft", "per ft"), @"\$(([1-9]\d{0,2}(,\d{3})*)|(([1-9]\d*)?\d))(\.\d*)?").Value.Length).Replace("&nbsp;", " "), @"\d+").Value);
-                    prochold.totalcost = prochold.quantity * prochold.unitcost;
-                    prochold.unitprice = (decimal)(((double)prochold.unitcost * 1.25));
-                    prochold.totalprice = (decimal)(((double)prochold.totalcost * 1.25));
-                    //temp fix for wrong quantity of 8 instead of 100
-                    if (prochold.quantity != 8)
-                        prices.Add(prochold);
-                    // prices.Add(prochold);
-                    cnt++;
-
-                }
-
-            }*/
-            /* 
-
+            /*
             string pricestr = priceBoxNode.ChildNodes[1].InnerText;
             pricestr = pricestr.Substring(pricestr.IndexOf("$") + 1);
             pricestr = pricestr.Substring(0, (pricestr.IndexOf("&nbsp")));
@@ -1469,7 +1253,7 @@ namespace Nop.Web
             var desc = node.QuerySelector("div#pageDescription").QuerySelector("h3").InnerHtml.ToString().Trim();
             return desc;
         }
-        public Product createSingleProduct(string url, Product parentProd, Product prod, List<RelatedProduct> relatedproducts, List<CrossSellProduct> crosssellprods, HtmlNode node, List<string> smallSize /*x12.5*/, List<string> bigSize/* x 12ft-6in*/, Dictionary<int, labelHolder> labels, string smalllabel, string biglabel, string unitlabel, string unitLabel, string appender, string sizer, string bigSizer, string height, string width, string length)
+        public async Task<Product> createSingleProduct(string url, Product parentProd, Product prod, List<RelatedProduct> relatedproducts, List<CrossSellProduct> crosssellprods, HtmlNode node, List<string> smallSize /*x12.5*/, List<string> bigSize/* x 12ft-6in*/, Dictionary<int, labelHolder> labels, string smalllabel, string biglabel, string unitlabel, string unitLabel, string appender, string sizer, string bigSizer, string height, string width, string length)
         {
             //string url; 
             string name = string.Empty;
@@ -1577,7 +1361,7 @@ namespace Nop.Web
             var priceo = priceList.Where(p => p.quantity == 1).FirstOrDefault();
             if (priceo != null && priceo.quantity == 1)
             {
-                mainProduct = createProductObject(url, parentProd, prod, relatedproducts, crosssellprods,vals, name, sdesc, innerDiameter, distribPartNum, sku + appender, upc, unitLabel, priceo.quantity, priceo.totalprice, priceo.totalcost, weight, heighti,widthi,lengthi);
+                mainProduct = await createProductObject(url, parentProd, prod, relatedproducts, crosssellprods,vals, name, sdesc, innerDiameter, distribPartNum, sku + appender, upc, unitLabel, priceo.quantity, priceo.totalprice, priceo.totalcost, weight, heighti,widthi,lengthi);
 
             }
 
@@ -1593,7 +1377,7 @@ namespace Nop.Web
                     tierPrice.Price = priceList[i].unitprice;
                     tierPrice.Quantity = priceList[i].quantity;
                     tierPrice.ProductId = mainProduct.Id;
-                    _productService.InsertTierPrice(tierPrice);
+                   await _productService.InsertTierPriceAsync(tierPrice);
                     hasTierprices = true;
                 }
 
@@ -1601,12 +1385,12 @@ namespace Nop.Web
             if (hasTierprices)
             {
                 mainProduct.HasTierPrices = true;
-                _productService.UpdateProduct(mainProduct);
+               await _productService.UpdateProductAsync(mainProduct);
             }
             return mainProduct;
         }
 
-        public Product createMultiProducts(string url, Product parentProd, Product prod,List<RelatedProduct> relatedproducts, List<CrossSellProduct> crosssellprods, HtmlNode node, List<string> smallSize /*x12.5*/, List<string> bigSize/* x 12ft-6in*/, Dictionary<int, labelHolder> labels, string height, string width, string length)
+        public async Task<Product> createMultiProducts(string url, Product parentProd, Product prod,List<RelatedProduct> relatedproducts, List<CrossSellProduct> crosssellprods, HtmlNode node, List<string> smallSize /*x12.5*/, List<string> bigSize/* x 12ft-6in*/, Dictionary<int, labelHolder> labels, string height, string width, string length)
         {
                        //string url; 
             string name = string.Empty; 
@@ -1624,7 +1408,7 @@ namespace Nop.Web
 
 
             HtmlNode priceBoxNode = node.QuerySelector("div.price-box");
-            var priceList = getPricesList3Tiers(priceBoxNode);
+            var priceList = getPricesList(priceBoxNode);
             
             
             var tdesc = getFullDescriptionFromNode(node);
@@ -1698,8 +1482,7 @@ namespace Nop.Web
             }
             sku = node.QuerySelector("div#content h1").InnerText.ToUpper();
             string skutext = node.QuerySelectorAll("div.description-box p")[1].InnerText;
-            //upc = skutext.Substring(skutext.IndexOf(";") + 1).ToUpper();"&nbsp"
-            upc = node.QuerySelectorAll("div.description-box p")[0].ChildNodes.FirstOrDefault(n=>n.Name.Equals("#text")).InnerText.Replace("&nbsp;", "").ToUpper();
+            upc = skutext.Substring(skutext.IndexOf(";") + 1).ToUpper();
             decimal weight = 0;
             decimal.TryParse(vals["weight"].Replace(" lb","").Trim(), out weight);
             weight = weight * 454 / 1000;
@@ -1731,11 +1514,11 @@ namespace Nop.Web
 
                 if (i == 0)
                 {
-                    mainProduct = createProductObject(url, parentProd, prod, relatedproducts, crosssellprods, vals, name, sdesc, innerDiameter, distribPartNum, sku + string.Format(labels[priceList[i].quantity].skuAppender, priceList[i].quantity), upc, string.Format(labels[priceList[i].quantity].unitLabel, priceList[i].quantity), priceList[i].quantity, priceList[i].totalprice, priceList[i].totalcost, weight, heighti, widthi, lengthi);
+                    mainProduct = await createProductObject(url, parentProd, prod, relatedproducts, crosssellprods, vals, name, sdesc, innerDiameter, distribPartNum, sku + string.Format(labels[priceList[i].quantity].skuAppender, priceList[i].quantity), upc, string.Format(labels[priceList[i].quantity].unitLabel, priceList[i].quantity), priceList[i].quantity, priceList[i].totalprice, priceList[i].totalcost, weight, heighti, widthi, lengthi);
                 }
                 else
                 {
-                    var tprod = createProductObject(url, parentProd, prod, relatedproducts, crosssellprods, vals, name, sdesc, innerDiameter, distribPartNum, sku + string.Format(labels[priceList[i].quantity].skuAppender, priceList[i].quantity), upc, string.Format(labels[priceList[i].quantity].unitLabel, priceList[i].quantity), priceList[i].quantity, priceList[i].totalprice, priceList[i].totalcost, weight, heighti, widthi, lengthi);
+                    var tprod = await createProductObject(url, parentProd, prod, relatedproducts, crosssellprods, vals, name, sdesc, innerDiameter, distribPartNum, sku + string.Format(labels[priceList[i].quantity].skuAppender, priceList[i].quantity), upc, string.Format(labels[priceList[i].quantity].unitLabel, priceList[i].quantity), priceList[i].quantity, priceList[i].totalprice, priceList[i].totalcost, weight, heighti, widthi, lengthi);
                 }
               
 
@@ -1750,7 +1533,7 @@ namespace Nop.Web
                     tierPrice.Price = priceList[i].unitprice;
                     tierPrice.Quantity = priceList[i].quantity;
                     tierPrice.ProductId = mainProduct.Id;
-                    _productService.InsertTierPrice(tierPrice);
+                   await _productService.InsertTierPriceAsync(tierPrice);
                     hasTierprices = true;
                 }
 
@@ -1758,27 +1541,19 @@ namespace Nop.Web
             if (hasTierprices)
             {
                 mainProduct.HasTierPrices = true;
-                _productService.UpdateProduct(mainProduct);
+                await _productService.UpdateProductAsync(mainProduct);
             }
             return mainProduct;
         }
 
 
-        public Product createParentProduct2(string key, Product parentProd, Product prod, HtmlNode node, List<string> smallSize, List<string> bigSize)
+        public async Task<Product> createParentProduct2(string key, Product parentProd, Product prod, HtmlNode node, List<string> smallSize, List<string> bigSize)
         {
              Product product = new Product();
 
             var desc = node.QuerySelector("p.description").InnerHtml.ToString().Replace("<span>Part Description:</span><br>\r\n","").Trim();
 
-            foreach (var pic in prod.ProductPictures)
-            {
-                var picnew = new ProductPicture();
-                picnew.PictureId = pic.PictureId;
-                picnew.DisplayOrder = 0;
-                product.ProductPictures.Add(picnew);
-
-            }
-            string name = desc;
+                 string name = desc;
             var sizeIndex = name.ToLower().IndexOf(smallSize.FirstOrDefault());
             name = name.ToLower().Replace(smallSize.FirstOrDefault(), "").Replace(" " + bigSize, "");
             //var sizeIndex = name.IndexOf(Convert.ToChar(34))
@@ -1799,8 +1574,8 @@ namespace Nop.Web
             //string sDecs = name.Substring(name.IndexOf(Convert.ToChar(34)) + 2);
             TextInfo myTI = new CultureInfo("en-US", false).TextInfo;
             string newname = sizef + " " + name.Substring(0, name.IndexOf("-")).ToUpper() + " " + myTI.ToTitleCase(sDecs);
-            var options = _specificationAttributeService.GetSpecificationAttributeOptionsBySpecificationAttribute(4);
-            _specificationAttributeService.InsertSpecificationAttributeOption(new SpecificationAttributeOption() { Name = "mna", SpecificationAttributeId = 4 });
+            var options = await _specificationAttributeService.GetSpecificationAttributeOptionsBySpecificationAttributeAsync(4);
+            await _specificationAttributeService.InsertSpecificationAttributeOptionAsync(new SpecificationAttributeOption() { Name = "mna", SpecificationAttributeId = 4 });
             product.Name = newname;
             product.ShortDescription = name.Substring(0, name.IndexOf("-")).ToUpper() + " Quality... " + sizef.ToUpper() + " inner diameter " + sDecs;
             product.FullDescription = prod.FullDescription;
@@ -1819,33 +1594,58 @@ namespace Nop.Web
             product.Published = true;
             product.VisibleIndividually = false;
             product.ViewableIndividually = true;
-            foreach (var cat in prod.ProductCategories)
-            {
-                var newCat = new ProductCategory();
-                newCat.DisplayOrder = cat.DisplayOrder;
-                newCat.CategoryId = cat.CategoryId;
 
-
-                product.ProductCategories.Add(newCat);
-            }
-            //add categories
-            foreach (var cat in prod.ProductManufacturers)
-            {
-                var newCat = new ProductManufacturer();
-                newCat.ManufacturerId = cat.ManufacturerId;
-                newCat.DisplayOrder = cat.DisplayOrder;
-
-
-                product.ProductManufacturers.Add(newCat);
-            }
             product.SubjectToAcl = prod.SubjectToAcl;
 
             product.LimitedToStores = prod.LimitedToStores;
             product.ManageInventoryMethod = ManageInventoryMethod.DontManageStock;
-           
-            foreach (var att in prod.ProductSpecificationAttributes)
+            product.ParentGroupedProductId = parentProd.Id;
+
+           await _productService.InsertProductAsync(product);
+
+            var originalNewPictureIdentifiers = new Dictionary<int, int>();
+
+            foreach (var productPicture in await _productService.GetProductPicturesByProductIdAsync(prod.Id))
             {
-                // att.Id = 0;
+                await _productService.InsertProductPictureAsync(new ProductPicture
+                {
+                    ProductId = product.Id,
+                    PictureId = productPicture.PictureId,
+                    DisplayOrder = productPicture.DisplayOrder
+                });
+                originalNewPictureIdentifiers.Add(productPicture.PictureId, productPicture.Id);
+            }
+
+            foreach (var productCategory in await _categoryService.GetProductCategoriesByProductIdAsync(prod.Id, showHidden: true))
+            {
+                var productCategoryCopy = new ProductCategory
+                {
+                    ProductId = product.Id,
+                    CategoryId = productCategory.CategoryId,
+                    IsFeaturedProduct = productCategory.IsFeaturedProduct,
+                    DisplayOrder = productCategory.DisplayOrder
+                };
+
+                await _categoryService.InsertProductCategoryAsync(productCategoryCopy);
+            }
+            foreach (var productManufacturers in await _manufacturerService.GetProductManufacturersByProductIdAsync(prod.Id, true))
+            {
+                var productManufacturerCopy = new ProductManufacturer
+                {
+                    ProductId = product.Id,
+                    ManufacturerId = productManufacturers.ManufacturerId,
+                    IsFeaturedProduct = productManufacturers.IsFeaturedProduct,
+                    DisplayOrder = productManufacturers.DisplayOrder
+                };
+
+                await _manufacturerService.InsertProductManufacturerAsync(productManufacturerCopy);
+            }
+
+        
+
+            foreach (var att in await _specificationAttributeService.GetProductSpecificationAttributesAsync(prod.Id))
+
+            {
                 var newCat = new ProductSpecificationAttribute();
                 newCat.AllowFiltering = att.AllowFiltering;
                 newCat.AttributeTypeId = att.AttributeTypeId;
@@ -1853,8 +1653,8 @@ namespace Nop.Web
                 newCat.ShowOnProductPage = att.ShowOnProductPage;
                 newCat.SpecificationAttributeOptionId = att.SpecificationAttributeOptionId;
                 newCat.DisplayOrder = att.DisplayOrder;
-
-                product.ProductSpecificationAttributes.Add(newCat);
+                newCat.ProductId = product.Id;
+                await _specificationAttributeService.InsertProductSpecificationAttributeAsync(newCat);
             }
 
             var newCatAtt = new ProductAttributeMapping();
@@ -1864,30 +1664,23 @@ namespace Nop.Web
 
             newCatAtt.TextPrompt = "Unit";
             newCatAtt.DisplayOrder = 0;
-            product.ProductAttributeMappings.Add(newCatAtt);
-            product.ParentGroupedProductId = parentProd.Id;
-            
-            _productService.InsertProduct(product);
-            _productService.UpdateHasDiscountsApplied(product);
-            string seName = product.ValidateSeName("", product.Name, true);
-            _urlRecordService.SaveSlug(product, seName, 0);
+            newCatAtt.ProductId = product.Id;
+            //  await _productAttributeService.InsertProductAttributeValueAsync(prodval);
+            //productAttributeValues.Add(prodval);
+            await _productAttributeService.InsertProductAttributeMappingAsync(newCatAtt);
+
+            await _productService.UpdateHasDiscountsAppliedAsync(product);
+            await _urlRecordService.SaveSlugAsync(product, await _urlRecordService.ValidateSeNameAsync(product, string.Empty, product.Name, true), 0);
 
             return product;
         }
 
-        public Product createProduct2(string url, Product parentProd, Product prod, HtmlNode node, List<string> smallSize /*x12.5*/, List<string> bigSize/* x 12ft-6in*/, string smalllabel, string biglabel, string unitlabel, string unitLabel, string appender, string sizer, string bigSizer)
+        public async Task<Product> createProduct2(string url, Product parentProd, Product prod, HtmlNode node, List<string> smallSize /*x12.5*/, List<string> bigSize/* x 12ft-6in*/, string smalllabel, string biglabel, string unitlabel, string unitLabel, string appender, string sizer, string bigSizer)
         {
             var desc = node.QuerySelector("p.description").InnerHtml.ToString().Replace("<span>Part Description:</span><br>\r\n", "").Trim();
             var attss = node.QuerySelectorAll("div#spectable td");
             Product product = new Product();
-            foreach (var pic in prod.ProductPictures)
-            {
-                var picnew = new ProductPicture();
-                picnew.PictureId = pic.PictureId;
-                picnew.DisplayOrder = 0;
-                product.ProductPictures.Add(picnew);
-
-            }
+            
             string name = desc;
             if (name.ToLower().IndexOf(smallSize.FirstOrDefault()) > -1)
             {
@@ -1982,33 +1775,57 @@ namespace Nop.Web
             product.ViewableIndividually = true;
             product.OrderMinimumQuantity = prod.OrderMinimumQuantity;
             product.OrderMaximumQuantity = 1000;// prod.OrderMaximumQuantity;
-            foreach (var cat in prod.ProductCategories)
-            {
-                var newCat = new ProductCategory();
-                newCat.DisplayOrder = cat.DisplayOrder;
-                newCat.CategoryId = cat.CategoryId;
 
-
-                product.ProductCategories.Add(newCat);
-            }
-            //add categories
-            foreach (var cat in prod.ProductManufacturers)
-            {
-                var newCat = new ProductManufacturer();
-                newCat.ManufacturerId = cat.ManufacturerId;
-                newCat.DisplayOrder = cat.DisplayOrder;
-
-
-                product.ProductManufacturers.Add(newCat);
-            }
             product.SubjectToAcl = prod.SubjectToAcl;
 
             product.LimitedToStores = prod.LimitedToStores;
             product.ManageInventoryMethod = ManageInventoryMethod.DontManageStock;
 
-            foreach (var att in prod.ProductSpecificationAttributes)
+            product.ParentGroupedProductId = parentProd.Id;
+            await _productService.InsertProductAsync(product);
+
+            var originalNewPictureIdentifiers = new Dictionary<int, int>();
+
+            foreach (var productPicture in await _productService.GetProductPicturesByProductIdAsync(prod.Id))
             {
-                // att.Id = 0;
+                await _productService.InsertProductPictureAsync(new ProductPicture
+                {
+                    ProductId = product.Id,
+                    PictureId = productPicture.PictureId,
+                    DisplayOrder = productPicture.DisplayOrder
+                });
+                originalNewPictureIdentifiers.Add(productPicture.PictureId, productPicture.Id);
+            }
+
+            foreach (var productCategory in await _categoryService.GetProductCategoriesByProductIdAsync(prod.Id, showHidden: true))
+            {
+                var productCategoryCopy = new ProductCategory
+                {
+                    ProductId = product.Id,
+                    CategoryId = productCategory.CategoryId,
+                    IsFeaturedProduct = productCategory.IsFeaturedProduct,
+                    DisplayOrder = productCategory.DisplayOrder
+                };
+
+                await _categoryService.InsertProductCategoryAsync(productCategoryCopy);
+            }
+            foreach (var productManufacturers in await _manufacturerService.GetProductManufacturersByProductIdAsync(prod.Id, true))
+            {
+                var productManufacturerCopy = new ProductManufacturer
+                {
+                    ProductId = product.Id,
+                    ManufacturerId = productManufacturers.ManufacturerId,
+                    IsFeaturedProduct = productManufacturers.IsFeaturedProduct,
+                    DisplayOrder = productManufacturers.DisplayOrder
+                };
+
+                await _manufacturerService.InsertProductManufacturerAsync(productManufacturerCopy);
+            }
+       
+
+            foreach (var att in await _specificationAttributeService.GetProductSpecificationAttributesAsync(prod.Id))
+
+            {
                 var newCat = new ProductSpecificationAttribute();
                 newCat.AllowFiltering = att.AllowFiltering;
                 newCat.AttributeTypeId = att.AttributeTypeId;
@@ -2017,32 +1834,22 @@ namespace Nop.Web
                 newCat.SpecificationAttributeOptionId = att.SpecificationAttributeOptionId;
                 newCat.DisplayOrder = att.DisplayOrder;
 
-                product.ProductSpecificationAttributes.Add(newCat);
+                await _specificationAttributeService.InsertProductSpecificationAttributeAsync(newCat);
             }
 
 
-            product.ParentGroupedProductId = parentProd.Id;
-            _productService.InsertProduct(product);
             //_productService.UpdateProduct(product);
-            _productService.UpdateHasDiscountsApplied(product);
-            string seName = product.ValidateSeName("", product.Name, true);
-            _urlRecordService.SaveSlug(product, seName, 0);
+            await _productService.UpdateHasDiscountsAppliedAsync(product);
+            await _urlRecordService.SaveSlugAsync(product, await _urlRecordService.ValidateSeNameAsync(product, string.Empty, product.Name, true), 0);
 
             return product;
         }
 
-        public Product makeCopyProduct(string url, Product parentProd, Product prod, HtmlNode node, List<string> smallSize /*x12.5*/, List<string> bigSize/* x 12ft-6in*/, string smalllabel, string biglabel, string unitlabel)
+        public async Task<Product> makeCopyProduct(string url, Product parentProd, Product prod, HtmlNode node, List<string> smallSize /*x12.5*/, List<string> bigSize/* x 12ft-6in*/, string smalllabel, string biglabel, string unitlabel)
         {
              var attss = node.QuerySelectorAll("div#spectable td");
             Product product = new Product();
-            foreach (var pic in prod.ProductPictures)
-            {
-                var picnew = new ProductPicture();
-                picnew.PictureId = pic.PictureId;
-                picnew.DisplayOrder = 0;
-                product.ProductPictures.Add(picnew);
-
-            }
+           
             string name = node.InnerText;
             var sizeIndex = name.ToLower().IndexOf(smallSize.FirstOrDefault());
             string unitLabel = "per foot";
@@ -2139,35 +1946,57 @@ namespace Nop.Web
             product.ViewableIndividually = true;
             product.OrderMinimumQuantity = prod.OrderMinimumQuantity;
             product.OrderMaximumQuantity = 10000;// prod.OrderMaximumQuantity;
-            foreach (var cat in prod.ProductCategories)
-            {
-                var newCat = new ProductCategory();
-                newCat.DisplayOrder = cat.DisplayOrder;
-                newCat.CategoryId = cat.CategoryId;
 
-
-                product.ProductCategories.Add(newCat);
-            }
-            //add categories
-            foreach (var cat in prod.ProductManufacturers)
-            {
-                var newCat = new ProductManufacturer();
-                newCat.ManufacturerId = cat.ManufacturerId;
-                newCat.DisplayOrder = cat.DisplayOrder;
-
-
-                product.ProductManufacturers.Add(newCat);
-            }
             product.SubjectToAcl = prod.SubjectToAcl;
 
             product.LimitedToStores = prod.LimitedToStores;
             product.ManageInventoryMethod = ManageInventoryMethod.DontManageStock;
 
-            foreach (var att in prod.ProductSpecificationAttributes)
+            product.ParentGroupedProductId = parentProd.Id;
+            await _productService.InsertProductAsync(product);
+
+            var originalNewPictureIdentifiers = new Dictionary<int, int>();
+
+            foreach (var productPicture in await _productService.GetProductPicturesByProductIdAsync(prod.Id))
             {
-                // att.Id = 0;
-                
-                var newCat = new ProductSpecificationAttribute();
+                await _productService.InsertProductPictureAsync(new ProductPicture
+                {
+                    ProductId = product.Id,
+                    PictureId = productPicture.PictureId,
+                    DisplayOrder = productPicture.DisplayOrder
+                });
+                originalNewPictureIdentifiers.Add(productPicture.PictureId, productPicture.Id);
+            }
+
+            foreach (var productCategory in await _categoryService.GetProductCategoriesByProductIdAsync(prod.Id, showHidden: true))
+            {
+                var productCategoryCopy = new ProductCategory
+                {
+                    ProductId = product.Id,
+                    CategoryId = productCategory.CategoryId,
+                    IsFeaturedProduct = productCategory.IsFeaturedProduct,
+                    DisplayOrder = productCategory.DisplayOrder
+                };
+
+                await _categoryService.InsertProductCategoryAsync(productCategoryCopy);
+            }
+            foreach (var productManufacturers in await _manufacturerService.GetProductManufacturersByProductIdAsync(prod.Id, true))
+            {
+                var productManufacturerCopy = new ProductManufacturer
+                {
+                    ProductId = product.Id,
+                    ManufacturerId = productManufacturers.ManufacturerId,
+                    IsFeaturedProduct = productManufacturers.IsFeaturedProduct,
+                    DisplayOrder = productManufacturers.DisplayOrder
+                };
+
+                await _manufacturerService.InsertProductManufacturerAsync(productManufacturerCopy);
+            }
+            
+            foreach (var att in await _specificationAttributeService.GetProductSpecificationAttributesAsync(prod.Id))
+          
+                {
+                     var newCat = new ProductSpecificationAttribute();
                 newCat.AllowFiltering = att.AllowFiltering;
                 newCat.AttributeTypeId = att.AttributeTypeId;
                 newCat.CustomValue = att.CustomValue;
@@ -2175,40 +2004,43 @@ namespace Nop.Web
                 newCat.SpecificationAttributeOptionId = att.SpecificationAttributeOptionId;
                 newCat.DisplayOrder = att.DisplayOrder;
 
-                product.ProductSpecificationAttributes.Add(newCat);
+                await _specificationAttributeService.InsertProductSpecificationAttributeAsync(newCat);
             }
 
 
-            product.ParentGroupedProductId = parentProd.Id;
-            _productService.InsertProduct(product);
             //_productService.UpdateProduct(product);
-            _productService.UpdateHasDiscountsApplied(product);
-            string seName = product.ValidateSeName("", product.Name, true);
-            _urlRecordService.SaveSlug(product, seName, 0);
+            await _productService.UpdateHasDiscountsAppliedAsync(product);
+            await _urlRecordService.SaveSlugAsync(product, await _urlRecordService.ValidateSeNameAsync(product, string.Empty, product.Name, true), 0);
 
             return product;
         }
-        public void addAssociaterProduct(Product associatedProduct, Product parentProduct, string bigLabel)
+        public async Task addAssociaterProduct(Product associatedProduct, Product parentProduct, string bigLabel)
         {
+
+            
             //var map = parentProduct.ProductAttributeMappings;
             //var mapat = map.ToList()[0].ProductAttributeValues.Count()
-            if (parentProduct.ProductAttributeMappings.ToList().Count > 0)
+            var prodAttributes = await _productAttributeService.GetProductAttributeMappingsByProductIdAsync(parentProduct.Id);
+            if (prodAttributes.ToList().Count > 0)
             {
+                var productAttributeValues = await _productAttributeService.GetProductAttributeValuesAsync(prodAttributes.ToList()[0].Id);
                 var prodval = new ProductAttributeValue();
                 prodval.AssociatedProductId = associatedProduct.Id;
                 prodval.AttributeValueTypeId = 10;
                 prodval.Quantity = 1;
-                prodval.DisplayOrder = parentProduct.ProductAttributeMappings.ToList()[0].ProductAttributeValues.Count();
-                prodval.IsPreSelected = parentProduct.ProductAttributeMappings.ToList()[0].ProductAttributeValues.Count() == 0;
-                prodval.Name = parentProduct.ProductAttributeMappings.ToList()[0].ProductAttributeValues.Count() == 0 ? "per foot" : bigLabel;
-                prodval.ProductAttributeMappingId = parentProduct.ProductAttributeMappings.ToList()[0].Id;
-                _productAttributeService.InsertProductAttributeValue(prodval);
-                parentProduct.ProductAttributeMappings.ToList()[0].ProductAttributeValues.Add(prodval);
-                _productAttributeService.UpdateProductAttributeMapping(parentProduct.ProductAttributeMappings.ToList()[0]);
-              //  _productService.UpdateProduct(parentProduct);
+                prodval.DisplayOrder = productAttributeValues.Count();
+                prodval.IsPreSelected = productAttributeValues.Count() == 0;
+                prodval.Name = productAttributeValues.Count() == 0 ? "per foot" : bigLabel;
+                prodval.ProductAttributeMappingId = prodAttributes.ToList()[0].Id;
+                await _productAttributeService.InsertProductAttributeValueAsync(prodval);
+                productAttributeValues.Add(prodval);
+                await _productAttributeService.UpdateProductAttributeMappingAsync(prodAttributes.ToList()[0]);
+                //await  _productService.UpdateProductAsync(parentProduct);
             }
+
+           
         }
-        public int ScrapeProduct(HtmlNode nodes, string exception, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel)
+        public async Task<int> ScrapeProduct(HtmlNode nodes, string exception, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel)
         {
            Dictionary<string, HtmlNode> nodeDic = new Dictionary<string, HtmlNode>();
            Dictionary<string, TempProdHolder> parentNodeDic = new Dictionary<string, TempProdHolder>();
@@ -2216,19 +2048,19 @@ namespace Nop.Web
             int sampleId = 1150;
             var key = "";
             nodes = nodes.QuerySelector("div#product");
-           // var grandParent = _productService.GetProductById(grandParentId);
-            var parentProduct = _productService.GetProductById(sampleId);
+           // var grandParent = await _productService.GetProductByIdAsync(grandParentId);
+            var parentProduct = await _productService.GetProductByIdAsync(sampleId);
             string unitLabel = "per foot";
             string appender = "X1";
             string sizer = " X 1' ";
             string bigSizer = " by the foot - ";
             //var parentProduct = createParentProduct(key, grandParent, sampleProduct, nodes, smallSize, bigSize);
-            var associatedProduct = createProduct(key, parentProduct, parentProduct, nodes, smallSize, bigSize, smalllabel, biglabel, unitlabel, unitLabel, appender, sizer, bigSizer);
-            addAssociaterProduct(associatedProduct, parentProduct, unitlabel);
-            var associatedProduct2 = createProduct(key, parentProduct, parentProduct, nodes, smallSize, bigSize, smalllabel, biglabel, "per 100 feet coil", "per 100 feet coil", "X100", " X 100' ", " 100 feet coil - ");
-            addAssociaterProduct(associatedProduct2, parentProduct, "per 100 feet coil");
-               var associatedProduct3 = createProduct(key, parentProduct, parentProduct, nodes, smallSize, bigSize, smalllabel, biglabel, "per 1200 feet bulk", "per 1200 feet bulk", "X1200", " X 1200' ", " 1200 feet bulk - ");
-              addAssociaterProduct(associatedProduct3, parentProduct, "per 1200 feet bulk");
+            var associatedProduct = await createProduct(key, parentProduct, parentProduct, nodes, smallSize, bigSize, smalllabel, biglabel, unitlabel, unitLabel, appender, sizer, bigSizer);
+            await addAssociaterProduct(associatedProduct, parentProduct, unitlabel);
+            var associatedProduct2 = await createProduct(key, parentProduct, parentProduct, nodes, smallSize, bigSize, smalllabel, biglabel, "per 100 feet coil", "per 100 feet coil", "X100", " X 100' ", " 100 feet coil - ");
+            await addAssociaterProduct(associatedProduct2, parentProduct, "per 100 feet coil");
+               var associatedProduct3 = await createProduct(key, parentProduct, parentProduct, nodes, smallSize, bigSize, smalllabel, biglabel, "per 1200 feet bulk", "per 1200 feet bulk", "X1200", " X 1200' ", " 1200 feet bulk - ");
+            await addAssociaterProduct(associatedProduct3, parentProduct, "per 1200 feet bulk");
 
             /*
             foreach (var nod in nodes)
@@ -2278,19 +2110,19 @@ namespace Nop.Web
         }
         
 
-        public int ScrapeMultiProducts(IList<HtmlNode> nodes, string exception, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel, string height, string width, string length)
+        public async Task<int> ScrapeMultiProducts(IList<HtmlNode> nodes, string exception, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel, string height, string width, string length)
         {
             Dictionary<string, HtmlNode> nodeDic = new Dictionary<string, HtmlNode>();
             Dictionary<string, TempProdHolder> parentNodeDic = new Dictionary<string, TempProdHolder>();
            // int grandParentId = 1692;
            // int sampleId = 1693;
-            int grandParentId = 2862;
-            int sampleId = 2883;
-            var grandParent = _productService.GetProductById(grandParentId);
-            var sampleProduct = _productService.GetProductById(sampleId);
+            int grandParentId = 2834;
+            int sampleId = 2833;
+            var grandParent = await _productService.GetProductByIdAsync(grandParentId);
+            var sampleProduct = await _productService.GetProductByIdAsync(sampleId);
             // var nod = nodes[0];
             var newnodes = nodes.ToList();
-          newnodes = nodes.Take(5).ToList();
+          newnodes = nodes.Take(9).ToList();
             //newnodes.AddRange(nodes.Skip(5).Take(2).ToList());
             ///newnodes.AddRange(nodes.Skip(8).Take(1).ToList());
            // newnodes.AddRange(nodes.Skip(12).Take(5).ToList());
@@ -2356,35 +2188,35 @@ namespace Nop.Web
             }
             var cnt = parentNodeDic.Count;
             var labelDictionary = CreateLabels();
-            var relprods = _productService.GetRelatedProductsByProductId1(sampleProduct.Id);
-            var crossselprods = _productService.GetCrossSellProductsByProductId1(sampleProduct.Id);
+            var relprods = await _productService.GetRelatedProductsByProductId1Async(sampleProduct.Id);
+            var crossselprods = await _productService.GetCrossSellProductsByProductId1Async(sampleProduct.Id);
 
             var nodeDicKeysSorted = parentNodeDic.Keys.OrderBy(k => k).ToList();
             foreach (var keyo in nodeDicKeysSorted)
             {
-                ProcessListWithParent(keyo, parentNodeDic[keyo], grandParent, sampleProduct, relprods.ToList(), crossselprods.ToList(), smallSize, bigSize, smalllabel, biglabel, unitlabel, labelDictionary, height, width , length);
+                await ProcessListWithParent(keyo, parentNodeDic[keyo], grandParent, sampleProduct, relprods.ToList(), crossselprods.ToList(), smallSize, bigSize, smalllabel, biglabel, unitlabel, labelDictionary, height, width , length);
             }
 
 
             return nodes.Count;
         }
-        public int ScrapeMultiProductsNoParent(IList<HtmlNode> nodes, string exception, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel, string height, string width, string length)
+        public async Task<int> ScrapeMultiProductsNoParent(IList<HtmlNode> nodes, string exception, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel, string height, string width, string length)
         {
             Dictionary<string, HtmlNode> nodeDic = new Dictionary<string, HtmlNode>();
             Dictionary<string, TempProdHolder> parentNodeDic = new Dictionary<string, TempProdHolder>();
             // int grandParentId = 1692;
             // int sampleId = 1693;
-            int grandParentId = 2865;
-            int sampleId = 2982;
-            var grandParent = _productService.GetProductById(grandParentId);
-            var sampleProduct = _productService.GetProductById(sampleId);
+            int grandParentId = 2850;
+            int sampleId = 2852;
+            var grandParent = await _productService.GetProductByIdAsync(grandParentId);
+            var sampleProduct = await _productService.GetProductByIdAsync(sampleId);
             // var nod = nodes[0];
             var newnodes = nodes.ToList();
-            //newnodes = nodes.Take(5).ToList();
-             newnodes = nodes.Skip(12).Take(4).ToList();
+            newnodes = nodes.Take(9).ToList();
+           // newnodes = nodes.Skip(10).Take(3).ToList();
             //newnodes.AddRange(nodes.Skip(5).Take(2).ToList());
             ///newnodes.AddRange(nodes.Skip(8).Take(1).ToList());
-            // newnodes.AddRange(nodes.Skip(12).Take(5).ToList());
+           // newnodes.AddRange(nodes.Skip(12).Take(5).ToList());
             foreach (var nod in newnodes)
             {
 
@@ -2447,13 +2279,13 @@ namespace Nop.Web
             }
             var cnt = parentNodeDic.Count;
             var labelDictionary = CreateLabels();
-            var relprods = _productService.GetRelatedProductsByProductId1(sampleProduct.Id);
-            var crossselprods = _productService.GetCrossSellProductsByProductId1(sampleProduct.Id);
+            var relprods = await _productService.GetRelatedProductsByProductId1Async(sampleProduct.Id);
+            var crossselprods = await _productService.GetCrossSellProductsByProductId1Async(sampleProduct.Id);
 
             var nodeDicKeysSorted = parentNodeDic.Keys.OrderBy(k => k).ToList();
             foreach (var keyo in nodeDicKeysSorted)
             {
-                ProcessListNoParent(keyo, parentNodeDic[keyo], grandParent, sampleProduct, relprods.ToList(), crossselprods.ToList(), smallSize, bigSize, smalllabel, biglabel, unitlabel, labelDictionary, height, width, length);
+                await ProcessListNoParent(keyo, parentNodeDic[keyo], grandParent, sampleProduct, relprods.ToList(), crossselprods.ToList(), smallSize, bigSize, smalllabel, biglabel, unitlabel, labelDictionary, height, width, length);
             }
 
 
@@ -2465,7 +2297,7 @@ namespace Nop.Web
                Dictionary<int, TempProdHolder> parentNodeDic = new Dictionary<int, TempProdHolder>();
                int grandParentId = 1218;
                int sampleId = 1219;
-               var prods = _productService.SearchProducts();
+               var prods = await _productService.SearchProducts();
                var prod2s = prods.Where(p => p.PackageQuantity == 1 && p.DistributorPageUrl != null).ToList();
 
                // var nod = nodes[0];
@@ -2534,14 +2366,14 @@ namespace Nop.Web
                return 0;
            }
            */
-        public int ScrapeProducts(IList<HtmlNode> nodes, string exception, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel)
+        public async Task<int> ScrapeProducts(IList<HtmlNode> nodes, string exception, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel)
         {
             Dictionary<string, HtmlNode> nodeDic = new Dictionary<string, HtmlNode>();
             Dictionary<string, TempProdHolder> parentNodeDic = new Dictionary<string, TempProdHolder>();
             int grandParentId = 1171;
             int sampleId = 1173;
-            var grandParent = _productService.GetProductById(grandParentId);
-            var sampleProduct = _productService.GetProductById(sampleId);
+            var grandParent = await _productService.GetProductByIdAsync(grandParentId);
+            var sampleProduct = await _productService.GetProductByIdAsync(sampleId);
             // var nod = nodes[0];
             foreach (var nod in nodes)
             {
@@ -2610,7 +2442,7 @@ namespace Nop.Web
 
             foreach (var keyo in nodeDicKeysSorted)
             {
-                ProcessList(keyo, parentNodeDic[keyo], grandParent, sampleProduct, smallSize, bigSize, labelDictionary, smalllabel, biglabel, unitlabel);
+                await ProcessList(keyo, parentNodeDic[keyo], grandParent, sampleProduct, smallSize, bigSize, labelDictionary, smalllabel, biglabel, unitlabel);
             }
 
 
@@ -2618,15 +2450,15 @@ namespace Nop.Web
         }
 
 
-        public int ScrapeProducts2(IList<HtmlNode> nodes, string exception, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel)
+        public async Task<int> ScrapeProducts2(IList<HtmlNode> nodes, string exception, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel)
         {
 
             Dictionary<string, HtmlNode> nodeDic = new Dictionary<string, HtmlNode>();
             Dictionary<string, TempProdHolder> parentNodeDic = new Dictionary<string, TempProdHolder>();
             int grandParentId = 1172;
             int sampleId = 1174;
-            var grandParent = _productService.GetProductById(grandParentId);
-            var sampleProduct = _productService.GetProductById(sampleId);
+            var grandParent = await _productService.GetProductByIdAsync(grandParentId);
+            var sampleProduct = await _productService.GetProductByIdAsync(sampleId);
            // nodes = nodes.Skip(3).Take(4).Select(x => x).ToList();
             // var nod = nodes[0];
             foreach (var nod in nodes)
@@ -2679,21 +2511,21 @@ namespace Nop.Web
             var nodeDicKeysSorted = parentNodeDic.Keys.ToList();
             foreach (var keyo in nodeDicKeysSorted)
             {
-                ProcessList2(keyo, parentNodeDic[keyo], grandParent, sampleProduct, smallSize, bigSize, smalllabel, biglabel, unitlabel);
+                await ProcessList2(keyo, parentNodeDic[keyo], grandParent, sampleProduct, smallSize, bigSize, smalllabel, biglabel, unitlabel);
             }
 
 
             return nodes.Count;
           
         }
-        public int ScrapeProducts3(IList<HtmlNode> nodes, string exception, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel)
+        public async Task<int> ScrapeProducts3(IList<HtmlNode> nodes, string exception, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel)
         {
             Dictionary<string, HtmlNode> nodeDic = new Dictionary<string, HtmlNode>();
             Dictionary<string, TempProdHolder> parentNodeDic = new Dictionary<string, TempProdHolder>();
             int grandParentId = 942;
             int sampleId = 946;
-            var grandParent = _productService.GetProductById(grandParentId);
-            var sampleProduct = _productService.GetProductById(sampleId);
+            var grandParent = await _productService.GetProductByIdAsync(grandParentId);
+            var sampleProduct = await _productService.GetProductByIdAsync(sampleId);
             nodes = nodes.Skip(3).Take(4).Select(x => x).ToList();
             // var nod = nodes[0];
             foreach (var nod in nodes)
@@ -2757,20 +2589,20 @@ namespace Nop.Web
             var nodeDicKeysSorted = parentNodeDic.Keys.ToList();
             foreach (var keyo in nodeDicKeysSorted)
             {
-                ProcessList3(keyo, parentNodeDic[keyo], grandParent, sampleProduct, smallSize, bigSize, smalllabel, biglabel, unitlabel);
+                await ProcessList3(keyo, parentNodeDic[keyo], grandParent, sampleProduct, smallSize, bigSize, smalllabel, biglabel, unitlabel);
             }
 
 
             return nodes.Count;
         }
-        public int ScrapeProducts4(IList<HtmlNode> nodes, string exception, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel)
+        public async Task<int> ScrapeProducts4(IList<HtmlNode> nodes, string exception, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel)
         {
             Dictionary<string, HtmlNode> nodeDic = new Dictionary<string, HtmlNode>();
             Dictionary<string, TempProdHolder> parentNodeDic = new Dictionary<string, TempProdHolder>();
             int grandParentId = 961;
             int sampleId = 962;
-            var grandParent = _productService.GetProductById(grandParentId);
-            var sampleProduct = _productService.GetProductById(sampleId);
+            var grandParent = await _productService.GetProductByIdAsync(grandParentId);
+            var sampleProduct = await _productService.GetProductByIdAsync(sampleId);
             // var nod = nodes[0];
             foreach (var nod in nodes)
             {
@@ -2837,7 +2669,7 @@ namespace Nop.Web
             var nodeDicKeysSorted = parentNodeDic.Keys.ToList();
             foreach (var keyo in nodeDicKeysSorted)
             {
-                ProcessList2(keyo, parentNodeDic[keyo], grandParent, sampleProduct, smallSize, bigSize, smalllabel, biglabel, unitlabel);
+                await ProcessList2(keyo, parentNodeDic[keyo], grandParent, sampleProduct, smallSize, bigSize, smalllabel, biglabel, unitlabel);
             }
 
 
@@ -2845,26 +2677,26 @@ namespace Nop.Web
         }
 
 
-        private void ProcessListWithParent(string key, TempProdHolder holder, Product grandParent, Product sampleProduct, List<RelatedProduct> relprods, List<CrossSellProduct> crosssellprods, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel, Dictionary<int, labelHolder> labels, string height, string width, string length)
+        public async Task ProcessListWithParent(string key, TempProdHolder holder, Product grandParent, Product sampleProduct, List<RelatedProduct> relprods, List<CrossSellProduct> crosssellprods, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel, Dictionary<int, labelHolder> labels, string height, string width, string length)
         {
             string unitLabel = "per foot";
             string appender = "X1";
             string sizer = " X 1' ";
             string bigSizer = " by the foot - ";
-            var parentProduct = createParentProduct(key, grandParent, sampleProduct, relprods.ToList(), crosssellprods, holder.node, smallSize, bigSize);
+            var parentProduct = await createParentProduct(key, grandParent, sampleProduct, relprods.ToList(), crosssellprods, holder.node, smallSize, bigSize);
             var nodeDicKeysSorted = holder.nodeDic.Keys.OrderBy(k => k).ToList();
             foreach (var keyo in nodeDicKeysSorted)
             {
-                var associatedProduct = createMultiProducts(holder.nodeDic[keyo].url, parentProduct, sampleProduct, relprods.ToList(), crosssellprods, holder.nodeDic[keyo].node, smallSize, bigSize, labels, height, width, length);
+                var associatedProduct = await createMultiProducts(holder.nodeDic[keyo].url, parentProduct, sampleProduct, relprods.ToList(), crosssellprods, holder.nodeDic[keyo].node, smallSize, bigSize, labels, height, width, length);
                 //var associatedProduct = createMultiProducts(holder.nodeDic[keyo].url, grandParent, sampleProduct, relprods.ToList(), crosssellprods, holder.nodeDic[keyo].node, smallSize, bigSize, labels, height, width, length);
                 //var associatedProduct = createProduct(holder.nodeDic[keyo].url, parentProduct, sampleProduct, holder.nodeDic[keyo].node, smallSize, bigSize, smalllabel, biglabel, unitlabel, unitLabel, appender, sizer, bigSizer);
-                 addAssociaterProduct(associatedProduct, parentProduct, unitlabel);
+                await addAssociaterProduct(associatedProduct, parentProduct, unitlabel);
                 //addAssociaterProduct(associatedProduct, grandParent, unitlabel);
 
             }
 
         }
-        private void ProcessListNoParent(string key, TempProdHolder holder, Product grandParent, Product sampleProduct, List<RelatedProduct> relprods, List<CrossSellProduct> crosssellprods, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel, Dictionary<int, labelHolder> labels, string height, string width, string length)
+        public async Task ProcessListNoParent(string key, TempProdHolder holder, Product grandParent, Product sampleProduct, List<RelatedProduct> relprods, List<CrossSellProduct> crosssellprods, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel, Dictionary<int, labelHolder> labels, string height, string width, string length)
         {
             string unitLabel = "per foot";
             string appender = "X1";
@@ -2875,10 +2707,10 @@ namespace Nop.Web
             foreach (var keyo in nodeDicKeysSorted)
             {
                 //var associatedProduct = createMultiProducts(holder.nodeDic[keyo].url, parentProduct, sampleProduct, relprods.ToList(), crosssellprods, holder.nodeDic[keyo].node, smallSize, bigSize, labels, height, width, length);
-                var associatedProduct = createMultiProducts(holder.nodeDic[keyo].url, grandParent, sampleProduct, relprods.ToList(), crosssellprods, holder.nodeDic[keyo].node, smallSize, bigSize, labels, height, width, length);
+                var associatedProduct = await createMultiProducts(holder.nodeDic[keyo].url, grandParent, sampleProduct, relprods.ToList(), crosssellprods, holder.nodeDic[keyo].node, smallSize, bigSize, labels, height, width, length);
                 //var associatedProduct = createProduct(holder.nodeDic[keyo].url, parentProduct, sampleProduct, holder.nodeDic[keyo].node, smallSize, bigSize, smalllabel, biglabel, unitlabel, unitLabel, appender, sizer, bigSizer);
                 // addAssociaterProduct(associatedProduct, parentProduct, unitlabel);
-                addAssociaterProduct(associatedProduct, grandParent, unitlabel);
+                await addAssociaterProduct(associatedProduct, grandParent, unitlabel);
 
             }
 
@@ -2886,20 +2718,20 @@ namespace Nop.Web
 
 
 
-        private void ProcessList(string key, TempProdHolder holder, Product grandParent, Product sampleProduct, List<string> smallSize, List<string> bigSize, Dictionary<int, labelHolder> labels, string smalllabel, string biglabel, string unitlabel)
+        public async Task ProcessList(string key, TempProdHolder holder, Product grandParent, Product sampleProduct, List<string> smallSize, List<string> bigSize, Dictionary<int, labelHolder> labels, string smalllabel, string biglabel, string unitlabel)
         {
             string unitLabel = "per foot";
             string appender = "X1";
             string sizer = " X 1' ";
             string bigSizer = " by the foot - ";
-            var relprods = _productService.GetRelatedProductsByProductId1(sampleProduct.Id);
-             var crossselprods = _productService.GetCrossSellProductsByProductId1(sampleProduct.Id);
-            var parentProduct = createParentProduct(key, grandParent, sampleProduct, relprods.ToList(), crossselprods.ToList(), holder.node, smallSize, bigSize);
+            var relprods = await _productService.GetRelatedProductsByProductId1Async(sampleProduct.Id);
+             var crossselprods = await _productService.GetCrossSellProductsByProductId1Async(sampleProduct.Id);
+            var parentProduct = await createParentProduct(key, grandParent, sampleProduct, relprods.ToList(), crossselprods.ToList(), holder.node, smallSize, bigSize);
             var nodeDicKeysSorted = holder.nodeDic.Keys.OrderBy(k => k).ToList();
             foreach (var keyo in nodeDicKeysSorted)
             {
-                var associatedProduct = createSingleProduct(holder.nodeDic[keyo].url, parentProduct, sampleProduct, relprods.ToList(), crossselprods.ToList(),holder.nodeDic[keyo].node, smallSize, bigSize,labels, smalllabel, biglabel, unitlabel, unitLabel, appender, sizer, bigSizer,"","","");
-                addAssociaterProduct(associatedProduct, parentProduct, unitlabel);
+                var associatedProduct = await createSingleProduct(holder.nodeDic[keyo].url, parentProduct, sampleProduct, relprods.ToList(), crossselprods.ToList(),holder.nodeDic[keyo].node, smallSize, bigSize,labels, smalllabel, biglabel, unitlabel, unitLabel, appender, sizer, bigSizer,"","","");
+                await addAssociaterProduct(associatedProduct, parentProduct, unitlabel);
 
             }
            // var associatedProduct2 = createProduct(key, parentProduct, sampleProduct, holder.node, smallSize, bigSize, smalllabel, biglabel, "per 700 feet reel", "per 700 feet reel", "X700", " X 700' ", " 700 feet reel - ");
@@ -2907,21 +2739,21 @@ namespace Nop.Web
 
         }
 
-        private void ProcessList2(string key, TempProdHolder holder, Product grandParent, Product sampleProduct, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel)
+        public async Task ProcessList2(string key, TempProdHolder holder, Product grandParent, Product sampleProduct, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel)
         {
             string unitLabel = "per foot";
             string appender = "X1";
             string sizer = " X 1' ";
             string bigSizer = " by the foot - ";
-            var relprods = _productService.GetRelatedProductsByProductId1(sampleProduct.Id);
-            var crossselprods = _productService.GetCrossSellProductsByProductId1(sampleProduct.Id);
-            var parentProduct = createParentProduct(key, grandParent, sampleProduct, relprods.ToList(), crossselprods.ToList(), holder.node, smallSize, bigSize);
-            var associatedProduct = createProduct(key, parentProduct, sampleProduct, holder.node, smallSize, bigSize, smalllabel, biglabel, unitlabel, unitLabel, appender, sizer, bigSizer);
-            addAssociaterProduct(associatedProduct, parentProduct, unitlabel);
-            var associatedProduct2 = createProduct(key, parentProduct, sampleProduct, holder.node, smallSize, bigSize, smalllabel, biglabel, "per 12.5 feet length", "per 12.5 feet length", "X12.5", " X 12.5' ", " 12 feet 6 inches length - ");
-            addAssociaterProduct(associatedProduct2, parentProduct, "per 12.5 feet length");
-             var associatedProduct3 = createProduct(key, parentProduct, sampleProduct, holder.node, smallSize, bigSize, smalllabel, biglabel, "per 50 feet length", "per 50 feet length", "50", " X 50' ", " 50 feet length - ");
-            addAssociaterProduct(associatedProduct3, parentProduct, "per 50 feet length");
+            var relprods = await _productService.GetRelatedProductsByProductId1Async(sampleProduct.Id);
+            var crossselprods = await _productService.GetCrossSellProductsByProductId1Async(sampleProduct.Id);
+            var parentProduct = await createParentProduct(key, grandParent, sampleProduct, relprods.ToList(), crossselprods.ToList(), holder.node, smallSize, bigSize);
+            var associatedProduct = await createProduct(key, parentProduct, sampleProduct, holder.node, smallSize, bigSize, smalllabel, biglabel, unitlabel, unitLabel, appender, sizer, bigSizer);
+            await addAssociaterProduct(associatedProduct, parentProduct, unitlabel);
+            var associatedProduct2 = await createProduct(key, parentProduct, sampleProduct, holder.node, smallSize, bigSize, smalllabel, biglabel, "per 12.5 feet length", "per 12.5 feet length", "X12.5", " X 12.5' ", " 12 feet 6 inches length - ");
+            await addAssociaterProduct(associatedProduct2, parentProduct, "per 12.5 feet length");
+             var associatedProduct3 = await createProduct(key, parentProduct, sampleProduct, holder.node, smallSize, bigSize, smalllabel, biglabel, "per 50 feet length", "per 50 feet length", "50", " X 50' ", " 50 feet length - ");
+            await addAssociaterProduct(associatedProduct3, parentProduct, "per 50 feet length");
 
            
 
@@ -2937,41 +2769,41 @@ namespace Nop.Web
 
         }
 
-        private void ProcessList3(string key, TempProdHolder holder, Product grandParent, Product sampleProduct, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel)
+        public async Task ProcessList3(string key, TempProdHolder holder, Product grandParent, Product sampleProduct, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel)
         {
             string unitLabel = "each";
             string appender = "X1";
             string sizer = " X 1' ";
             string bigSizer = " by the foot - ";
-            var parentProduct = createParentProduct2(key, grandParent, sampleProduct, holder.node, smallSize, bigSize);
+            var parentProduct = await createParentProduct2(key, grandParent, sampleProduct, holder.node, smallSize, bigSize);
             var nodeDicKeysSorted = holder.nodeDic.Keys.OrderBy(k => k).ToList();
             foreach (var keyo in nodeDicKeysSorted)
             {
-                var associatedProduct = createProduct2(holder.nodeDic[keyo].url, parentProduct, sampleProduct, holder.nodeDic[keyo].node, smallSize, bigSize, smalllabel, biglabel, unitlabel, unitLabel, appender, sizer, bigSizer);
-                addAssociaterProduct(associatedProduct, parentProduct, unitlabel);
+                var associatedProduct = await createProduct2(holder.nodeDic[keyo].url, parentProduct, sampleProduct, holder.nodeDic[keyo].node, smallSize, bigSize, smalllabel, biglabel, unitlabel, unitLabel, appender, sizer, bigSizer);
+                await addAssociaterProduct(associatedProduct, parentProduct, unitlabel);
 
             }
         }
-        private void ProcessList4(string key, TempProdHolder holder, Product grandParent, Product sampleProduct, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel)
+        public async Task ProcessList4(string key, TempProdHolder holder, Product grandParent, Product sampleProduct, List<string> smallSize, List<string> bigSize, string smalllabel, string biglabel, string unitlabel)
         {
             string unitLabel = "per foot";
             string appender = "X1";
             string sizer = " X 1' ";
             string bigSizer = " by the foot - ";
-            var relprods = _productService.GetRelatedProductsByProductId1(sampleProduct.Id);
-            var crossselprods = _productService.GetCrossSellProductsByProductId1(sampleProduct.Id);
-            var parentProduct = createParentProduct(key, grandParent, sampleProduct, relprods.ToList(), crossselprods.ToList(), holder.node, smallSize, bigSize);
+            var relprods = await _productService.GetRelatedProductsByProductId1Async(sampleProduct.Id);
+            var crossselprods = await _productService.GetCrossSellProductsByProductId1Async(sampleProduct.Id);
+            var parentProduct = await createParentProduct(key, grandParent, sampleProduct, relprods.ToList(), crossselprods.ToList(), holder.node, smallSize, bigSize);
             var nodeDicKeysSorted = holder.nodeDic.Keys.OrderBy(k => k).ToList();
             foreach (var keyo in nodeDicKeysSorted)
             {
-                var associatedProduct = createProduct(holder.nodeDic[keyo].url, parentProduct, sampleProduct, holder.nodeDic[keyo].node, smallSize, bigSize, smalllabel, biglabel, unitlabel, unitLabel, appender, sizer, bigSizer);
-                addAssociaterProduct(associatedProduct, parentProduct, unitlabel);
+                var associatedProduct = await createProduct(holder.nodeDic[keyo].url, parentProduct, sampleProduct, holder.nodeDic[keyo].node, smallSize, bigSize, smalllabel, biglabel, unitlabel, unitLabel, appender, sizer, bigSizer);
+                await addAssociaterProduct(associatedProduct, parentProduct, unitlabel);
 
             }
         }
 
 
-        public int fixUrls()
+        public async Task<int> fixUrls()
         {
             int[] arr = new int[243 - 170];
             for(int i = 170;i < 243; i++)
@@ -2980,7 +2812,7 @@ namespace Nop.Web
             }
 
             int ret = 0;
-            var prods = _productService.SearchProducts();
+            var prods = await _productService.SearchProductsAsync();
            // var prod2s = prods.Where(p => p.ParentGroupedProductId != 0 && p.PackageQuantity == 0 && p.DistributorPageUrl != null).ToList();
 
             foreach(var prod in prods)

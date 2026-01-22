@@ -1,0 +1,199 @@
+﻿@model Nop4you.Plugin.Misc.Amazon.Models.AmazonModel
+@{
+    //page title
+    ViewBag.Title = T("Admin.System.Log.ViewLogDetails").Text;
+    Layout = "~/Plugins/Misc.Amazon/Views/_ConfigurePluginWorkaround.cshtml";
+    Html.SetActiveMenuItemSystemName("Amazon");
+
+}
+@using Nop.Web.Framework
+@using Nop.Web.Framework.UI
+@using Nop.Web.Framework.Controllers
+@using Nop.Web.Framework.Mvc
+
+
+<script>
+    var AMessage ={
+        confirmDelete : function() {
+            if(confirm('@T("Admin.Common.DeleteConfirmation")')){
+                $.ajax({
+                    type: 'POST',
+                    url: '@Url.Action("DeleteAmazon")',
+                    data: { Id: @Model.Id },
+                    success: function(response){
+                        window.location = '@Url.Action("AmazonMessage")';
+                    }
+                });
+            }
+            return false;
+        },
+        checkStatus: function(){
+            $.ajax({
+                type:'GET',
+                url: '@Url.Action("CheckStatusMessage", new { id = Model.Id, FeedId = Model.FeedSubmissionId })',
+                success: function(response){
+                    if(response.errors&&response.errors.length==1)
+                    {
+                        alert(response.errors[0]);
+                    }
+                    else
+                        location.reload();
+                    console.log(response);
+                }
+            });
+        }
+    }
+</script>
+<style>
+    .amazon-table-messages table th, .amazon-table-messages table td {
+        padding: 0 10px;
+    }
+</style>
+
+@using (Html.BeginForm())
+{
+    @Html.AntiForgeryToken()
+
+    <div class="content">
+        <div class="form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default">
+                    <div class="card-header">
+                        <div class="row">
+                            <div class="col-md-3">
+                                @T("Admin.Amazon.Message.ViewLogDetails")
+                                <small><i class="fa fa-arrow-circle-left"></i>@Html.ActionLink("(" + T("Admin.Amazon.Message.BackToList") + ")", "ListMessage", "AmazonMessage")</small>
+                            </div>
+                            <div class="col-md-9">
+                                <div class="float-right">
+                                    <input type="button" class="btn btn-primary" title="@T("Admin.Amazon.Message.Check")" value="@T("Admin.Amazon.Message.Check")" onclick="AMessage.checkStatus()" />
+                                    <span id="log-delete" class="btn btn-primary" onclick="AMessage.confirmDelete()">@T("Admin.Common.Delete")</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="FeedSubmissionId" />
+                            </div>
+                            <div class="col-md-9">
+                                @Html.DisplayFor(model => model.FeedSubmissionId)
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="FeedType" />
+                            </div>
+                            <div class="col-md-9">
+                                @Html.DisplayFor(model => model.FeedType)
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="SendDate" />
+                            </div>
+                            <div class="col-md-9">
+                                @Html.DisplayFor(model => model.SendDate)
+                            </div>
+                        </div>
+                        @if (Model.Messages.Any())
+                        {
+                            <div class="form-group row amazon-table-messages">
+                                <div class="col-md-3">
+                                    <nop-label asp-for="Messages" />
+                                </div>
+                                <div class="col-md-9">
+                                    <table border="1">
+                                        <tr>
+                                            <th>
+                                                @T("Admin.Amazon.AmazonMessage.Fields.MessageId")
+                                            </th>
+                                            <th>
+                                                @T("Admin.Amazon.AmazonMessage.Fields.ProductSKU")
+                                            </th>
+                                            <th>
+                                                @T("Admin.Amazon.AmazonMessage.Fields.MessageType")
+                                            </th>
+                                            <th>
+                                                @T("Admin.Amazon.AmazonMessage.Fields.Code")
+                                            </th>
+                                            <th>
+                                                @T("Admin.Amazon.AmazonMessage.Fields.MessageText")
+                                            </th>
+                                        </tr>
+                                        @foreach (var msg in Model.Messages)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    @msg.MessageId
+                                                </td>
+                                                <td>
+                                                    @msg.ProductSKU
+                                                </td>
+                                                <td>
+                                                    @msg.MessageType
+                                                </td>
+                                                <td>
+                                                    @msg.Code
+                                                </td>
+                                                <td>
+                                                    @msg.MessageText
+                                                </td>
+                                            </tr>
+                                        }
+                                    </table>
+                                </div>
+                            </div>
+                        }
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="productId" />
+                            </div>
+                            <div class="col-md-9">
+                                @if (!String.IsNullOrEmpty(Model.productId))
+                {
+                                    <a href="@Url.Action("Edit", "Product", new { id = Model.productId, area="admin" })">Edit</a>
+                                }
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="XMLData" />
+                            </div>
+                            <div class="col-md-9">
+                                @Html.DisplayFor(model => model.XMLData)
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="ResultFromAmazon" />
+                            </div>
+                            <div class="col-md-9">
+                                @Html.DisplayFor(model => model.ResultFromAmazon)
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="SendCount" />
+                            </div>
+                            <div class="col-md-9">
+                                @Html.DisplayFor(model => model.SendCount)
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="LastCheck" />
+                            </div>
+                            <div class="col-md-9">
+                                @Html.DisplayFor(model => model.LastCheck)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+}

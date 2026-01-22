@@ -1,22 +1,25 @@
 ﻿@{
-    Layout = "~/Views/Shared/_Root.Head.cshtml";
+    Layout = "_Root.Head";
 }
-@Html.Widget("body_start_html_tag_after")
-@Html.Partial("_Notifications")
+@await Component.InvokeAsync("Widget", new { widgetZone = PublicWidgetZones.BodyStartHtmlTagAfter })
+@await Html.PartialAsync("_Notifications")
 <div class="master-wrapper-page container">
-    @Html.Action("JavaScriptDisabledWarning", "Common")
-    @Html.Partial("OldInternetExplorerWarning")    
-<div class="master-wrapper-content">
-        <script type="text/javascript">
-            AjaxCart.init(false, '.header-links .cart-qty', '.header-links .wishlist-qty', '#flyout-cart');
+    @await Html.PartialAsync("_JavaScriptDisabledWarning")
+    @await Html.PartialAsync("_OldInternetExplorerWarning")   
+    <div class="master-wrapper-content">
+        <script asp-location="Footer">
+            var localized_data = {
+                AjaxCartFailure: "@T("AjaxCart.Failure")"
+            };
+            AjaxCart.init(false, '.header-links .cart-qty', '.header-links .wishlist-qty', '#flyout-cart', localized_data);
         </script>
-        @Html.Partial("Header")
+        @await Html.PartialAsync("_Header")
         <div class="header-bottom">
             <div class="header-menu">
-                @Html.Action("TopMenu", "Catalog")
+                @await Component.InvokeAsync("TopMenu")
              </div>
         </div>
-        @Html.Widget("content_before")
+        @await Component.InvokeAsync("Widget", new { widgetZone = PublicWidgetZones.ContentBefore })
         @if (IsSectionDefined("Breadcrumb"))
         {
             @RenderSection("Breadcrumb")
@@ -30,11 +33,11 @@
             <div class="row">
                 @RenderBody()
             </div>
-       </div>
-        @Html.Widget("content_after")
-        @Html.Action("EuCookieLaw", "Common")
-        @Html.Action("Footer", "Common")
+        </div>
+        @await Component.InvokeAsync("Widget", new { widgetZone = PublicWidgetZones.ContentAfter })
+        @await Component.InvokeAsync("EuCookieLaw")
+        @await Component.InvokeAsync("Footer")
     </div>
 </div>
-@Html.Widget("body_end_html_tag_before")
+@await Component.InvokeAsync("Widget", new { widgetZone = PublicWidgetZones.BodyEndHtmlTagBefore })
 

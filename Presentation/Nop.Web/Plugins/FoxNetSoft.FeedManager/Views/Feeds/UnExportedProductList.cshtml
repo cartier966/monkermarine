@@ -1,0 +1,132 @@
+@model FoxNetSoft.Plugin.Feed.Manager.Models.FeedSearchModel
+@using FoxNetSoft.Plugin.Feed.Manager.Models
+@{
+    Layout = "_AdminLayout";
+
+    //page title
+    ViewBag.PageTitle = @T("Admin.FoxNetSoft.Plugin.Feed.Manager.UnExportedProductList.Manage").Text;
+
+    Html.SetActiveMenuItemSystemName("FoxNetSoft.FeedManager.UnExportedProductList");
+}
+<nop-antiforgery-token />
+<div class="content-header clearfix">
+    <h1 class="float-left">
+        @T("Admin.FoxNetSoft.Plugin.Feed.Manager.UnExportedProductList.Manage")
+    </h1>
+</div>
+
+<div class="content">
+    <div class="form-horizontal">
+        <div class="cards-group">
+            <div class="card card-default panel-search">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group row">
+                                <div class="col-md-4">
+                                    <nop-label asp-for="SearchTypeFeedId" />
+                                </div>
+                                <div class="col-md-8">
+                                    <nop-select asp-for="SearchTypeFeedId" asp-items="Model.AvailableTypeFeeds" />
+                                </div>
+                            </div>
+                            <div class="form-group row" @(Model.HideStoresList ? Html.Raw("style=\"display:none\"") : null)>
+                                <div class="col-md-4">
+                                    <nop-label asp-for="SearchStoreId" />
+                                </div>
+                                <div class="col-md-8">
+                                    <nop-select asp-for="SearchStoreId" asp-items="Model.AvailableStores" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="text-center col-12">
+                            <button type="button" id="btnSearch" class="btn btn-primary btn-search">
+                                <i class="fas fa-search"></i>
+                                @T("Admin.Common.Search")
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-default">
+                <div class="card-body">
+                    @await Html.PartialAsync("Table", new DataTablesModel
+               {
+                   Name = "feeds-unexportedproduct-grid",
+                   UrlRead = new DataUrl("UnExportedProductList", "Feeds", null),
+                   UrlDelete = new DataUrl("UnExportedProductDelete", "Feeds", null),
+                   SearchButtonId = "btnSearch",
+                   Length = Model.PageSize,
+                   LengthMenu = Model.AvailablePageSizes,
+                   Filters = new List<FilterParameter>
+                        {
+                            new FilterParameter(nameof(Model.SearchStoreId)),
+                            new FilterParameter(nameof(Model.SearchTypeFeedId))
+                        },
+                   ColumnCollection = new List<ColumnProperty>
+                        {
+                            new ColumnProperty(nameof(FeedProductCategoryFilterModel.Published))
+                            {
+                                Title = T("Admin.Catalog.Products.Fields.Published").Text,
+                                Width = "100",
+                                ClassName = NopColumnClassDefaults.CenterAll,
+                                Render = new RenderBoolean()
+                            },
+                            new ColumnProperty(nameof(FeedProductCategoryFilterModel.ProductName))
+                            {
+                                Title = T("Admin.Catalog.Products.Fields.Name").Text,
+                                AutoWidth = true
+                            },
+                            new ColumnProperty(nameof(FeedProductCategoryFilterModel.ProductId))
+                            {
+                                Title = T("Admin.Common.View").Text,
+                                Width = "100",
+                                ClassName = NopColumnClassDefaults.Button,
+                                Render = new RenderButtonView(new DataUrl("~/Admin/Product/Edit/", nameof(FeedProductCategoryFilterModel.ProductId)))
+                            },
+                            new ColumnProperty(nameof(FeedProductCategoryFilterModel.PictureUrl))
+                                {
+                                    Title = T("Admin.Catalog.Products.Fields.PictureThumbnailUrl").Text,
+                                    Width = "100",
+                                    Render = new RenderPicture()
+                                },
+                            new ColumnProperty(nameof(FeedProductCategoryFilterModel.Name))
+                            {
+                                Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Name").Text,
+                                Width = "150"
+                            },
+                            new ColumnProperty(nameof(FeedProductCategoryFilterModel.StoreName))
+                            {
+                                Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Store").Text,
+                                Visible = !Model.HideStoresList,
+                                Width = "150"
+                            },
+                            new ColumnProperty(nameof(FeedProductCategoryFilterModel.LanguageName))
+                            {
+                                Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Language").Text,
+                                Width = "80",
+                                Visible = !Model.HideLanguagesList,
+                                ClassName =  NopColumnClassDefaults.CenterAll
+                            },
+                            new ColumnProperty(nameof(FeedProductCategoryFilterModel.Id))
+                            {
+                                Title = T("Admin.Common.Edit").Text,
+                                Width = "100",
+                                ClassName =  NopColumnClassDefaults.Button,
+                                Render = new RenderCustom("renderColumnEdit")
+                            }
+                        }
+               })
+                    <script>
+                        function renderColumnEdit(data, type, row, meta) {
+                            return '<button onclick=\"javascript:OpenWindow(\'@Url.Content("~/Admin/Feeds/ProductFilterValuesEditPopup/")' + data + '?btnId=btnSearch&formId=feed-form\', 800, 450, true); return false;\" class="btn btn-default"><i class="fa fa-pencil"></i>@T("Admin.Common.Edit")</button>';
+                        }
+                    </script>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

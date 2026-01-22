@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using Nop.Core.Domain.Orders;
-using Nop.Web.Framework.Mvc;
+using Nop.Web.Framework.Models;
 
 namespace Nop.Web.Models.Order
 {
-    public partial class CustomerOrderListModel : BaseNopModel
+    public partial record CustomerOrderListModel : BaseNopModel
     {
         public CustomerOrderListModel()
         {
@@ -18,10 +18,9 @@ namespace Nop.Web.Models.Order
         public IList<RecurringOrderModel> RecurringOrders { get; set; }
         public IList<string> RecurringPaymentErrors { get; set; }
 
-
         #region Nested classes
 
-        public partial class OrderDetailsModel : BaseNopEntityModel
+        public partial record OrderDetailsModel : BaseNopEntityModel
         {
             public string CustomOrderNumber { get; set; }
             public string OrderTotal { get; set; }
@@ -33,7 +32,7 @@ namespace Nop.Web.Models.Order
             public DateTime CreatedOn { get; set; }
         }
 
-        public partial class RecurringOrderModel : BaseNopEntityModel
+        public partial record RecurringOrderModel : BaseNopEntityModel
         {
             public string StartDate { get; set; }
             public string CycleInfo { get; set; }

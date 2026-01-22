@@ -1,0 +1,6 @@
+﻿@model FoxNetSoft.Plugin.Misc.AmazonConnector.Models.AmazonASINModel
+@{
+    const string hideFeedManagerBlockName = "ProductPage.AmazonConnector";
+    var hideFeedManagerBlock = genericAttributeService.GetAttribute<bool>(workContext.CurrentCustomer, hideFeedManagerBlockName);
+}
+<nop-panel asp-name="amazonconnector" asp-icon="fa fa-download" asp-title="@T("Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Name")" asp-hide-block-attribute-name="@hideFeedManagerBlockName" asp-hide="@hideFeedManagerBlock" asp-advanced="true">@await Html.PartialAsync("~/Plugins/FoxNetSoft.AmazonConnector/Views/AdminTabStripContent.cshtml", Model)</nop-panel>

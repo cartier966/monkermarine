@@ -1,0 +1,11 @@
+﻿{
+  "Group": "Misc",
+  "FriendlyName": "Amazon Connector",
+  "SystemName": "FoxNetSoft.Plugin.Misc.AmazonConnector",
+  "Version": "2.03",
+  "SupportedVersions": [ "4.30" ],
+  "Author": "FoxNetSoft",
+  "DisplayOrder": 1,
+  "FileName": "FoxNetSoft.Plugin.Misc.AmazonConnector.dll",
+  "Description": "Read orders from Amazon and upload tracking code back."
+}

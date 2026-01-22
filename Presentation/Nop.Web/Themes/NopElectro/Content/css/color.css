@@ -66,7 +66,7 @@
 
 
 /*Catalog*/
-.block .title {
+.block .title, .product-filter .filter-title {
     background-color: #59b210;
     color: #fff;
 }
@@ -146,16 +146,18 @@
 
 .cart th, .data-table th, .forum-table th,
 .wishlist-content .update-wishlist-button, .wishlist-content .wishlist-add-to-cart-button,
-.shopping-cart-page .common-buttons input:first-child, .checkout-page .button-1, .checkout-page a.button-2.btn-sm:hover {
-    background-color: #59b210;
+.shopping-cart-page .common-buttons input:first-child, .checkout-page .button-1, .checkout-page a.button-2.btn-sm:hover,
+.shopping-cart-page .common-buttons button:first-child {
+  background-color: #59b210;
 }
 
-    .wishlist-content .update-wishlist-button:hover,
-    .wishlist-content .wishlist-add-to-cart-button:hover,
-    .shopping-cart-page .common-buttons input:first-child:hover,
-    .checkout-page .button-1:hover {
-        background-color: #469009;
-    }
+  .wishlist-content .update-wishlist-button:hover,
+  .wishlist-content .wishlist-add-to-cart-button:hover,
+  .shopping-cart-page .common-buttons input:first-child:hover,
+  .checkout-page .button-1:hover,
+  .shopping-cart-page .common-buttons button:first-child:hover {
+    background-color: #469009;
+  }
 
 .cart-footer .checkout-button {
     background: #f23c3c;

@@ -1,11 +1,16 @@
 ﻿using System;
-using System.Web;
-using System.Web.Mvc;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Primitives;
 using Nop.Core;
-using Nop.Core.Domain.Customers;
+using Nop.Core.Domain.Catalog;
 using Nop.Core.Domain.Localization;
 using Nop.Core.Domain.Media;
+using Nop.Core.Domain.Security;
 using Nop.Core.Domain.Vendors;
+using Nop.Services.Common;
 using Nop.Services.Customers;
 using Nop.Services.Localization;
 using Nop.Services.Media;
@@ -14,8 +19,7 @@ using Nop.Services.Seo;
 using Nop.Services.Vendors;
 using Nop.Web.Factories;
 using Nop.Web.Framework.Controllers;
-using Nop.Web.Framework.Security;
-using Nop.Web.Framework.Security.Captcha;
+using Nop.Web.Framework.Mvc.Filters;
 using Nop.Web.Models.Vendors;
 
 namespace Nop.Web.Controllers
@@ -24,114 +28,214 @@ namespace Nop.Web.Controllers
     {
         #region Fields
 
-        private readonly IVendorModelFactory _vendorModelFactory;
-        private readonly IWorkContext _workContext;
-        private readonly ILocalizationService _localizationService;
+        private readonly CaptchaSettings _captchaSettings;
         private readonly ICustomerService _customerService;
-        private readonly IWorkflowMessageService _workflowMessageService;
-        private readonly IVendorService _vendorService;
-        private readonly IUrlRecordService _urlRecordService;
+        private readonly IDownloadService _downloadService;
+        private readonly IGenericAttributeService _genericAttributeService;
+        private readonly ILocalizationService _localizationService;
         private readonly IPictureService _pictureService;
-
+        private readonly IUrlRecordService _urlRecordService;
+        private readonly IVendorAttributeParser _vendorAttributeParser;
+        private readonly IVendorAttributeService _vendorAttributeService;
+        private readonly IVendorModelFactory _vendorModelFactory;
+        private readonly IVendorService _vendorService;
+        private readonly IWorkContext _workContext;
+        private readonly IWorkflowMessageService _workflowMessageService;
         private readonly LocalizationSettings _localizationSettings;
         private readonly VendorSettings _vendorSettings;
-        private readonly CaptchaSettings _captchaSettings;
 
         #endregion
 
-        #region Constructors
+        #region Ctor
 
-        public VendorController(IVendorModelFactory vendorModelFactory,
-            IWorkContext workContext,
-            ILocalizationService localizationService,
+        public VendorController(CaptchaSettings captchaSettings,
             ICustomerService customerService,
-            IWorkflowMessageService workflowMessageService,
-            IVendorService vendorService,
-            IUrlRecordService urlRecordService,
+            IDownloadService downloadService,
+            IGenericAttributeService genericAttributeService,
+            ILocalizationService localizationService,
             IPictureService pictureService,
+            IUrlRecordService urlRecordService,
+            IVendorAttributeParser vendorAttributeParser,
+            IVendorAttributeService vendorAttributeService,
+            IVendorModelFactory vendorModelFactory,
+            IVendorService vendorService,
+            IWorkContext workContext,
+            IWorkflowMessageService workflowMessageService,
             LocalizationSettings localizationSettings,
-            VendorSettings vendorSettings,
-            CaptchaSettings captchaSettings)
+            VendorSettings vendorSettings)
         {
-            this._vendorModelFactory = vendorModelFactory;
-            this._workContext = workContext;
-            this._localizationService = localizationService;
-            this._customerService = customerService;
-            this._workflowMessageService = workflowMessageService;
-            this._vendorService = vendorService;
-            this._urlRecordService = urlRecordService;
-            this._pictureService = pictureService;
-
-            this._localizationSettings = localizationSettings;
-            this._vendorSettings = vendorSettings;
-            this._captchaSettings = captchaSettings;
+            _captchaSettings = captchaSettings;
+            _customerService = customerService;
+            _downloadService = downloadService;
+            _genericAttributeService = genericAttributeService;
+            _localizationService = localizationService;
+            _pictureService = pictureService;
+            _urlRecordService = urlRecordService;
+            _vendorAttributeParser = vendorAttributeParser;
+            _vendorAttributeService = vendorAttributeService;
+            _vendorModelFactory = vendorModelFactory;
+            _vendorService = vendorService;
+            _workContext = workContext;
+            _workflowMessageService = workflowMessageService;
+            _localizationSettings = localizationSettings;
+            _vendorSettings = vendorSettings;
         }
 
         #endregion
 
-        #region Utilites
+        #region Utilities
 
-        [NonAction]
-        protected virtual void UpdatePictureSeoNames(Vendor vendor)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        protected virtual async Task UpdatePictureSeoNamesAsync(Vendor vendor)
         {
-            var picture = _pictureService.GetPictureById(vendor.PictureId);
+            var picture = await _pictureService.GetPictureByIdAsync(vendor.PictureId);
             if (picture != null)
-                _pictureService.SetSeoFilename(picture.Id, _pictureService.GetPictureSeName(vendor.Name));
+                await _pictureService.SetSeoFilenameAsync(picture.Id, await _pictureService.GetPictureSeNameAsync(vendor.Name));
+        }
+
+        /// <returns>A task that represents the asynchronous operation</returns>
+        protected virtual async Task<string> ParseVendorAttributesAsync(IFormCollection form)
+        {
+            if (form == null)
+                throw new ArgumentNullException(nameof(form));
+
+            var attributesXml = "";
+            var attributes = await _vendorAttributeService.GetAllVendorAttributesAsync();
+            foreach (var attribute in attributes)
+            {
+                var controlId = $"{NopVendorDefaults.VendorAttributePrefix}{attribute.Id}";
+                switch (attribute.AttributeControlType)
+                {
+                    case AttributeControlType.DropdownList:
+                    case AttributeControlType.RadioList:
+                        {
+                            var ctrlAttributes = form[controlId];
+                            if (!StringValues.IsNullOrEmpty(ctrlAttributes))
+                            {
+                                var selectedAttributeId = int.Parse(ctrlAttributes);
+                                if (selectedAttributeId > 0)
+                                    attributesXml = _vendorAttributeParser.AddVendorAttribute(attributesXml,
+                                        attribute, selectedAttributeId.ToString());
+                            }
+                        }
+                        break;
+                    case AttributeControlType.Checkboxes:
+                        {
+                            var cblAttributes = form[controlId];
+                            if (!StringValues.IsNullOrEmpty(cblAttributes))
+                            {
+                                foreach (var item in cblAttributes.ToString().Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                                )
+                                {
+                                    var selectedAttributeId = int.Parse(item);
+                                    if (selectedAttributeId > 0)
+                                        attributesXml = _vendorAttributeParser.AddVendorAttribute(attributesXml,
+                                            attribute, selectedAttributeId.ToString());
+                                }
+                            }
+                        }
+                        break;
+                    case AttributeControlType.ReadonlyCheckboxes:
+                        {
+                            //load read-only (already server-side selected) values
+                            var attributeValues = await _vendorAttributeService.GetVendorAttributeValuesAsync(attribute.Id);
+                            foreach (var selectedAttributeId in attributeValues
+                                .Where(v => v.IsPreSelected)
+                                .Select(v => v.Id)
+                                .ToList())
+                            {
+                                attributesXml = _vendorAttributeParser.AddVendorAttribute(attributesXml,
+                                    attribute, selectedAttributeId.ToString());
+                            }
+                        }
+                        break;
+                    case AttributeControlType.TextBox:
+                    case AttributeControlType.MultilineTextbox:
+                        {
+                            var ctrlAttributes = form[controlId];
+                            if (!StringValues.IsNullOrEmpty(ctrlAttributes))
+                            {
+                                var enteredText = ctrlAttributes.ToString().Trim();
+                                attributesXml = _vendorAttributeParser.AddVendorAttribute(attributesXml,
+                                    attribute, enteredText);
+                            }
+                        }
+                        break;
+                    case AttributeControlType.Datepicker:
+                    case AttributeControlType.ColorSquares:
+                    case AttributeControlType.ImageSquares:
+                    case AttributeControlType.FileUpload:
+                    //not supported vendor attributes
+                    default:
+                        break;
+                }
+            }
+
+            return attributesXml;
         }
 
         #endregion
 
         #region Methods
 
-        [NopHttpsRequirement(SslRequirement.Yes)]
-        public virtual ActionResult ApplyVendor()
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> ApplyVendor()
         {
             if (!_vendorSettings.AllowCustomersToApplyForVendorAccount)
-                return RedirectToRoute("HomePage");
+                return RedirectToRoute("Homepage");
 
-            if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            if (!await _customerService.IsRegisteredAsync(await _workContext.GetCurrentCustomerAsync()))
+                return Challenge();
 
             var model = new ApplyVendorModel();
-            model = _vendorModelFactory.PrepareApplyVendorModel(model, true, false);
+            model = await _vendorModelFactory.PrepareApplyVendorModelAsync(model, true, false, null);
             return View(model);
         }
 
         [HttpPost, ActionName("ApplyVendor")]
-        [PublicAntiForgery]
-        [CaptchaValidator]
-        public virtual ActionResult ApplyVendorSubmit(ApplyVendorModel model, bool captchaValid, HttpPostedFileBase uploadedFile)
+        [AutoValidateAntiforgeryToken]
+        [ValidateCaptcha]
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> ApplyVendorSubmit(ApplyVendorModel model, bool captchaValid, IFormFile uploadedFile, IFormCollection form)
         {
             if (!_vendorSettings.AllowCustomersToApplyForVendorAccount)
-                return RedirectToRoute("HomePage");
+                return RedirectToRoute("Homepage");
 
-            if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            if (!await _customerService.IsRegisteredAsync(await _workContext.GetCurrentCustomerAsync()))
+                return Challenge();
+
+            if (await _customerService.IsAdminAsync(await _workContext.GetCurrentCustomerAsync()))
+                ModelState.AddModelError("", await _localizationService.GetResourceAsync("Vendors.ApplyAccount.IsAdmin"));
 
             //validate CAPTCHA
             if (_captchaSettings.Enabled && _captchaSettings.ShowOnApplyVendorPage && !captchaValid)
             {
-                ModelState.AddModelError("", _captchaSettings.GetWrongCaptchaMessage(_localizationService));
+                ModelState.AddModelError("", await _localizationService.GetResourceAsync("Common.WrongCaptchaMessage"));
             }
 
-            int pictureId = 0;
+            var pictureId = 0;
 
             if (uploadedFile != null && !string.IsNullOrEmpty(uploadedFile.FileName))
             {
                 try
                 {
                     var contentType = uploadedFile.ContentType;
-                    var vendorPictureBinary = uploadedFile.GetPictureBits();
-                    var picture = _pictureService.InsertPicture(vendorPictureBinary, contentType, null);
+                    var vendorPictureBinary = await _downloadService.GetDownloadBitsAsync(uploadedFile);
+                    var picture = await _pictureService.InsertPictureAsync(vendorPictureBinary, contentType, null);
 
                     if (picture != null)
                         pictureId = picture.Id;
                 }
                 catch (Exception)
                 {
-                    ModelState.AddModelError("", _localizationService.GetResource("Vendors.ApplyAccount.Picture.ErrorMessage"));
+                    ModelState.AddModelError("", await _localizationService.GetResourceAsync("Vendors.ApplyAccount.Picture.ErrorMessage"));
                 }
             }
+
+            //vendor attributes
+            var vendorAttributesXml = await ParseVendorAttributesAsync(form);
+            (await _vendorAttributeParser.GetAttributeWarningsAsync(vendorAttributesXml)).ToList()
+                .ForEach(warning => ModelState.AddModelError(string.Empty, warning));
 
             if (ModelState.IsValid)
             {
@@ -148,78 +252,86 @@ namespace Nop.Web.Controllers
                     PictureId = pictureId,
                     Description = description
                 };
-                _vendorService.InsertVendor(vendor);
+                await _vendorService.InsertVendorAsync(vendor);
                 //search engine name (the same as vendor name)
-                var seName = vendor.ValidateSeName(vendor.Name, vendor.Name, true);
-                _urlRecordService.SaveSlug(vendor, seName, 0);
+                var seName = await _urlRecordService.ValidateSeNameAsync(vendor, vendor.Name, vendor.Name, true);
+                await _urlRecordService.SaveSlugAsync(vendor, seName, 0);
 
                 //associate to the current customer
                 //but a store owner will have to manually add this customer role to "Vendors" role
                 //if he wants to grant access to admin area
-                _workContext.CurrentCustomer.VendorId = vendor.Id;
-                _customerService.UpdateCustomer(_workContext.CurrentCustomer);
+                (await _workContext.GetCurrentCustomerAsync()).VendorId = vendor.Id;
+                await _customerService.UpdateCustomerAsync(await _workContext.GetCurrentCustomerAsync());
 
                 //update picture seo file name
-                UpdatePictureSeoNames(vendor);
+                await UpdatePictureSeoNamesAsync(vendor);
+
+                //save vendor attributes
+                await _genericAttributeService.SaveAttributeAsync(vendor, NopVendorDefaults.VendorAttributes, vendorAttributesXml);
 
                 //notify store owner here (email)
-                _workflowMessageService.SendNewVendorAccountApplyStoreOwnerNotification(_workContext.CurrentCustomer,
+                await _workflowMessageService.SendNewVendorAccountApplyStoreOwnerNotificationAsync(await _workContext.GetCurrentCustomerAsync(),
                     vendor, _localizationSettings.DefaultAdminLanguageId);
 
                 model.DisableFormInput = true;
-                model.Result = _localizationService.GetResource("Vendors.ApplyAccount.Submitted");
+                model.Result = await _localizationService.GetResourceAsync("Vendors.ApplyAccount.Submitted");
                 return View(model);
             }
 
             //If we got this far, something failed, redisplay form
-            model = _vendorModelFactory.PrepareApplyVendorModel(model, false, true);
+            model = await _vendorModelFactory.PrepareApplyVendorModelAsync(model, false, true, vendorAttributesXml);
             return View(model);
         }
 
-        [NopHttpsRequirement(SslRequirement.Yes)]
-        public virtual ActionResult Info()
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> Info()
         {
-            if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            if (!await _customerService.IsRegisteredAsync(await _workContext.GetCurrentCustomerAsync()))
+                return Challenge();
 
-            if (_workContext.CurrentVendor == null || !_vendorSettings.AllowVendorsToEditInfo)
+            if (await _workContext.GetCurrentVendorAsync() == null || !_vendorSettings.AllowVendorsToEditInfo)
                 return RedirectToRoute("CustomerInfo");
 
             var model = new VendorInfoModel();
-            model = _vendorModelFactory.PrepareVendorInfoModel(model, false);
+            model = await _vendorModelFactory.PrepareVendorInfoModelAsync(model, false);
             return View(model);
         }
 
         [HttpPost, ActionName("Info")]
-        [PublicAntiForgery]
-        [ValidateInput(false)]
+        [AutoValidateAntiforgeryToken]
         [FormValueRequired("save-info-button")]
-        public virtual ActionResult Info(VendorInfoModel model, HttpPostedFileBase uploadedFile)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> Info(VendorInfoModel model, IFormFile uploadedFile, IFormCollection form)
         {
-            if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            if (!await _customerService.IsRegisteredAsync(await _workContext.GetCurrentCustomerAsync()))
+                return Challenge();
 
-            if (_workContext.CurrentVendor == null || !_vendorSettings.AllowVendorsToEditInfo)
+            if (await _workContext.GetCurrentVendorAsync() == null || !_vendorSettings.AllowVendorsToEditInfo)
                 return RedirectToRoute("CustomerInfo");
-            
+
             Picture picture = null;
 
             if (uploadedFile != null && !string.IsNullOrEmpty(uploadedFile.FileName))
             {
                 try
-                 {
+                {
                     var contentType = uploadedFile.ContentType;
-                    var vendorPictureBinary = uploadedFile.GetPictureBits();
-                    picture = _pictureService.InsertPicture(vendorPictureBinary, contentType, null);
+                    var vendorPictureBinary = await _downloadService.GetDownloadBitsAsync(uploadedFile);
+                    picture = await _pictureService.InsertPictureAsync(vendorPictureBinary, contentType, null);
                 }
                 catch (Exception)
                 {
-                    ModelState.AddModelError("", _localizationService.GetResource("Account.VendorInfo.Picture.ErrorMessage"));
+                    ModelState.AddModelError("", await _localizationService.GetResourceAsync("Account.VendorInfo.Picture.ErrorMessage"));
                 }
             }
 
-            var vendor = _workContext.CurrentVendor;
-            var prevPicture = _pictureService.GetPictureById(vendor.PictureId);
+            var vendor = await _workContext.GetCurrentVendorAsync();
+            var prevPicture = await _pictureService.GetPictureByIdAsync(vendor.PictureId);
+
+            //vendor attributes
+            var vendorAttributesXml = await ParseVendorAttributesAsync(form);
+            (await _vendorAttributeParser.GetAttributeWarningsAsync(vendorAttributesXml)).ToList()
+                .ForEach(warning => ModelState.AddModelError(string.Empty, warning));
 
             if (ModelState.IsValid)
             {
@@ -234,50 +346,53 @@ namespace Nop.Web.Controllers
                     vendor.PictureId = picture.Id;
 
                     if (prevPicture != null)
-                        _pictureService.DeletePicture(prevPicture);
+                        await _pictureService.DeletePictureAsync(prevPicture);
                 }
 
                 //update picture seo file name
-                UpdatePictureSeoNames(vendor);
+                await UpdatePictureSeoNamesAsync(vendor);
 
-                _vendorService.UpdateVendor(vendor);
+                await _vendorService.UpdateVendorAsync(vendor);
+
+                //save vendor attributes
+                await _genericAttributeService.SaveAttributeAsync(vendor, NopVendorDefaults.VendorAttributes, vendorAttributesXml);
 
                 //notifications
                 if (_vendorSettings.NotifyStoreOwnerAboutVendorInformationChange)
-                    _workflowMessageService.SendVendorInformationChangeNotification(vendor, _localizationSettings.DefaultAdminLanguageId);
+                    await _workflowMessageService.SendVendorInformationChangeNotificationAsync(vendor, _localizationSettings.DefaultAdminLanguageId);
 
                 return RedirectToAction("Info");
             }
 
             //If we got this far, something failed, redisplay form
-            model = _vendorModelFactory.PrepareVendorInfoModel(model, true);
+            model = await _vendorModelFactory.PrepareVendorInfoModelAsync(model, true, vendorAttributesXml);
             return View(model);
         }
 
         [HttpPost, ActionName("Info")]
-        [PublicAntiForgery]
-        [ValidateInput(false)]
+        [AutoValidateAntiforgeryToken]
         [FormValueRequired("remove-picture")]
-        public virtual ActionResult RemovePicture()
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> RemovePicture()
         {
-            if (!_workContext.CurrentCustomer.IsRegistered())
-                return new HttpUnauthorizedResult();
+            if (!await _customerService.IsRegisteredAsync(await _workContext.GetCurrentCustomerAsync()))
+                return Challenge();
 
-            if (_workContext.CurrentVendor == null || !_vendorSettings.AllowVendorsToEditInfo)
+            if (await _workContext.GetCurrentVendorAsync() == null || !_vendorSettings.AllowVendorsToEditInfo)
                 return RedirectToRoute("CustomerInfo");
 
-            var vendor = _workContext.CurrentVendor;
-            var picture = _pictureService.GetPictureById(vendor.PictureId);
+            var vendor = await _workContext.GetCurrentVendorAsync();
+            var picture = await _pictureService.GetPictureByIdAsync(vendor.PictureId);
 
             if (picture != null)
-                _pictureService.DeletePicture(picture);
+                await _pictureService.DeletePictureAsync(picture);
 
             vendor.PictureId = 0;
-            _vendorService.UpdateVendor(vendor);
+            await _vendorService.UpdateVendorAsync(vendor);
 
             //notifications
             if (_vendorSettings.NotifyStoreOwnerAboutVendorInformationChange)
-                _workflowMessageService.SendVendorInformationChangeNotification(vendor, _localizationSettings.DefaultAdminLanguageId);
+                await _workflowMessageService.SendVendorInformationChangeNotificationAsync(vendor, _localizationSettings.DefaultAdminLanguageId);
 
             return RedirectToAction("Info");
         }

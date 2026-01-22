@@ -1,8 +1,11 @@
 ﻿using System.Collections.Generic;
-using System.Web.Routing;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Routing;
 using Nop.Core;
 using Nop.Core.Caching;
 using Nop.Services.Cms;
+using Nop.Services.Customers;
 using Nop.Web.Framework.Themes;
 using Nop.Web.Infrastructure.Cache;
 using Nop.Web.Models.Cms;
@@ -14,29 +17,32 @@ namespace Nop.Web.Factories
     /// </summary>
     public partial class WidgetModelFactory : IWidgetModelFactory
     {
-		#region Fields
+        #region Fields
 
-        private readonly IWidgetService _widgetService;
+        private readonly ICustomerService _customerService;
+        private readonly IStaticCacheManager _staticCacheManager;
         private readonly IStoreContext _storeContext;
         private readonly IThemeContext _themeContext;
-        private readonly ICacheManager _cacheManager;
+        private readonly IWidgetPluginManager _widgetPluginManager;
         private readonly IWorkContext _workContext;
 
         #endregion
 
         #region Ctor
 
-        public WidgetModelFactory(IWidgetService widgetService, 
+        public WidgetModelFactory(ICustomerService customerService,
+            IStaticCacheManager staticCacheManager,
             IStoreContext storeContext,
             IThemeContext themeContext,
-            ICacheManager cacheManager,
+            IWidgetPluginManager widgetPluginManager,
             IWorkContext workContext)
         {
-            this._widgetService = widgetService;
-            this._storeContext = storeContext;
-            this._themeContext = themeContext;
-            this._cacheManager = cacheManager;
-            this._workContext = workContext;
+            _customerService = customerService;
+            _staticCacheManager = staticCacheManager;
+            _storeContext = storeContext;
+            _themeContext = themeContext;
+            _widgetPluginManager = widgetPluginManager;
+            _workContext = workContext;
         }
 
         #endregion
@@ -48,56 +54,37 @@ namespace Nop.Web.Factories
         /// </summary>
         /// <param name="widgetZone">Name of widget zone</param>
         /// <param name="additionalData">Additional data object</param>
-        /// <returns>List of the render widget models</returns>
-        public virtual List<RenderWidgetModel> GetRenderWidgetModels(string widgetZone, object additionalData = null)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the list of the render widget models
+        /// </returns>
+        public virtual async Task<List<RenderWidgetModel>> PrepareRenderWidgetModelAsync(string widgetZone, object additionalData = null)
         {
-            var cacheKey = string.Format(ModelCacheEventConsumer.WIDGET_MODEL_KEY,
-                _workContext.CurrentCustomer.Id, _storeContext.CurrentStore.Id, widgetZone, _themeContext.WorkingThemeName);
-            var cachedModel = _cacheManager.Get(cacheKey, () =>
-            {
-                //model
-                var model = new List<RenderWidgetModel>();
+            var theme = await _themeContext.GetWorkingThemeNameAsync();
+            var customer = await _workContext.GetCurrentCustomerAsync();
+            var customerRoleIds = await _customerService.GetCustomerRoleIdsAsync(customer);
+            var store = await _storeContext.GetCurrentStoreAsync();
 
-                var widgets = _widgetService.LoadActiveWidgetsByWidgetZone(widgetZone, _workContext.CurrentCustomer, _storeContext.CurrentStore.Id);
-                foreach (var widget in widgets)
+            var cacheKey = _staticCacheManager.PrepareKeyForShortTermCache(NopModelCacheDefaults.WidgetModelKey,
+                customerRoleIds, store, widgetZone, theme);
+
+            var cachedModels = await _staticCacheManager.GetAsync(cacheKey, async () =>
+                (await _widgetPluginManager.LoadActivePluginsAsync(customer, store.Id, widgetZone))
+                .Select(widget => new RenderWidgetModel
                 {
-                    var widgetModel = new RenderWidgetModel();
+                    WidgetViewComponentName = widget.GetWidgetViewComponentName(widgetZone),
+                    WidgetViewComponentArguments = new RouteValueDictionary { ["widgetZone"] = widgetZone }
+                }));
 
-                    string actionName;
-                    string controllerName;
-                    RouteValueDictionary routeValues;
-                    widget.GetDisplayWidgetRoute(widgetZone, out actionName, out controllerName, out routeValues);
-                    widgetModel.ActionName = actionName;
-                    widgetModel.ControllerName = controllerName;
-                    widgetModel.RouteValues = routeValues;
-
-                    model.Add(widgetModel);
-                }
-                return model;
-            });
-
-            //"RouteValues" property of widget models depends on "additionalData".
+            //"WidgetViewComponentArguments" property of widget models depends on "additionalData".
             //We need to clone the cached model before modifications (the updated one should not be cached)
-            var clonedModel = new List<RenderWidgetModel>();
-            foreach (var widgetModel in cachedModel)
+            var models = cachedModels.Select(renderModel => new RenderWidgetModel
             {
-                var clonedWidgetModel = new RenderWidgetModel();
-                clonedWidgetModel.ActionName = widgetModel.ActionName;
-                clonedWidgetModel.ControllerName = widgetModel.ControllerName;
-                if (widgetModel.RouteValues != null)
-                    clonedWidgetModel.RouteValues = new RouteValueDictionary(widgetModel.RouteValues);
+                WidgetViewComponentName = renderModel.WidgetViewComponentName,
+                WidgetViewComponentArguments = new RouteValueDictionary { ["widgetZone"] = widgetZone, ["additionalData"] = additionalData }
+            }).ToList();
 
-                if (additionalData != null)
-                {
-                    if (clonedWidgetModel.RouteValues == null)
-                        clonedWidgetModel.RouteValues = new RouteValueDictionary();
-                    clonedWidgetModel.RouteValues.Add("additionalData", additionalData);
-                }
-
-                clonedModel.Add(clonedWidgetModel);
-            }
-
-            return clonedModel;
+            return models;
         }
 
         #endregion

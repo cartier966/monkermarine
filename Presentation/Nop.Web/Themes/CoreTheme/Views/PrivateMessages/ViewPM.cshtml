@@ -1,7 +1,6 @@
 ﻿@model PrivateMessageModel
-@using Nop.Web.Models.PrivateMessages;
 @{
-    Layout = "~/Views/Shared/_ColumnsOne.cshtml";
+    Layout = "_ColumnsOne";
 
     //title
     Html.AddTitleParts(T("PageTitle.ViewPM").Text);
@@ -28,16 +27,12 @@
                 <span>@Model.Subject</span>
             </div>
             <div class="message">
-                <label>@T("PrivateMessages.View.Message")</label>
                 <span>@Html.Raw(Model.Message)</span>
             </div>
             <div class="options">
-                <input type="button" class="btn btn-default reply-pm-button" value="@T("PrivateMessages.View.ReplyButton")"
-                       onclick="setLocation('@Url.RouteUrl("SendPMReply", new { toCustomerId = Model.FromCustomerId, replyToMessageId = Model.Id })')" />
-                <input type="button" class="btn btn-default delete-pm-button" value="@T("PrivateMessages.View.DeleteButton")"
-                       onclick="setLocation('@Url.RouteUrl("DeletePM", new { privateMessageId = Model.Id })')" />
-                <input type="button" class="btn btn-default back-pm-button" value="@T("PrivateMessages.View.BackButton")"
-                       onclick="setLocation('@Url.RouteUrl("PrivateMessages")')" />
+                <button type="button" class="btn btn-default reply-pm-button" onclick="setLocation('@Url.RouteUrl("SendPMReply", new { toCustomerId = Model.FromCustomerId, replyToMessageId = Model.Id })')">@T("PrivateMessages.View.ReplyButton")</button>
+                <button type="button" class="btn btn-default delete-pm-button" onclick="setLocation('@Url.RouteUrl("DeletePM", new { privateMessageId = Model.Id })')">@T("PrivateMessages.View.DeleteButton")</button>
+                <button type="button" class="btn btn-default back-pm-button" onclick="setLocation('@Url.RouteUrl("PrivateMessages")')">@T("PrivateMessages.View.BackButton")</button>
             </div>
         </div>
     </div>

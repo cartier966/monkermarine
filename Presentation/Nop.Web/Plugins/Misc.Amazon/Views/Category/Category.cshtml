@@ -1,0 +1,100 @@
+﻿@{
+    Layout = "";
+
+    var storeLocation = Nop.Core.Infrastructure.EngineContext.Current.Resolve<Nop.Core.IWebHelper>().GetStoreLocation();
+    var SaveLocation = Url.Action("SaveCategory", "AmazonCategory");
+    Html.AppendScriptParts($"~/Plugins/Misc.Amazon/Content/kendo.grid.js");
+    Html.AppendScriptParts($"~/Plugins/Misc.Amazon/Content/kendo.treeview.min.js");
+    //Html.AddCssFileParts($"~/Plugins/Misc.Amazon/Content/kendo.custom.css");
+    //Html.AddCssFileParts($"~/Plugins/Misc.Amazon/Content/kendo.common.min.css");
+    //Html.AddCssFileParts($"~/Plugins/Misc.Amazon/Content/kendo.default.min.css");
+    //Html.AppendScriptParts($"~/Plugins/Misc.Amazon/Content/kendo.all.min.js");
+    Html.AppendCssFileParts("~/Plugins/Misc.Amazon/Content/style.css");
+}
+
+@model CategoryModel
+@using Nop4you.Plugin.Misc.Amazon.Models;
+@using Nop.Web.Framework;
+@using Nop.Web.Framework.UI;
+
+@inject Nop.Services.Common.IGenericAttributeService genericAttributeService;
+@inject Nop.Core.IWorkContext workContext;
+@{
+    const string hideCategoryBlockAmazonAttributeName = "CategoryPage.AmazonMapping";
+    var hideAmazonBlock = await genericAttributeService.GetAttributeAsync<bool>(await workContext.GetCurrentCustomerAsync(), hideCategoryBlockAmazonAttributeName, defaultValue: true);
+
+}
+
+<script type="text/javascript">
+
+    var Amazon = {
+        myform: false,
+        myurlSaveCategory: false,
+
+        init: function (mform, sUrl) {
+            this.myform = mform;
+            this.myurlSaveCategory = sUrl;
+        },
+
+        SaveCategory: function () {
+            $.ajax({
+                cache: false,
+                url: this.myurlSaveCategory,
+                data: $(this.myform+' :input').serialize(),
+                type: 'post',
+                success: this.nextStep,
+                error: this.ajaxFailure
+            });
+        },
+
+        ajaxFailure: function () {
+            alert('Failed to save page. Please refresh the page and try one more time.');
+        },
+
+        nextStep: function (response) {
+            alert(response.message);
+        }
+    }
+
+    Amazon.init('#AmazonCategory-form', '@(SaveLocation)');
+
+</script>
+<script type="text/javascript">
+    $(function () {
+        $("#@Html.IdFor(model => model.AmazonCategoryName)").change(function () {
+            var selectedItem = $(this).val();
+            var ddlStates = $("#@Html.IdFor(model => model.AmazonProductType)");
+            var statesProgress = $("#product-types-loading-progress");
+            statesProgress.show();
+            $.ajax({
+                cache: false,
+                type: "GET",
+                url: "@(Url.Action("GetProductTypeByCategoryId","AmazonCategory"))",
+                data: { "categoryName": selectedItem, "addEmptyTypeIfRequired": "true" },
+                success: function (data) {
+                    ddlStates.html('');
+                    $.each(data, function (id, option) {
+                        ddlStates.append($('<option></option>').val(option.id).html(option.name));
+                    });
+                    statesProgress.hide();
+                },
+                error: function (xhr, ajaxOptions, thrownError) {
+                    alert('Failed to retrieve states.');
+                    statesProgress.hide();
+                }
+            });
+        });
+    });
+</script>
+
+
+<nop-card asp-name="category-amazonstore"
+          asp-icon="fa fa-shopping-cart"
+          asp-title="Amazon mapping"
+          asp-hide-block-attribute-name="@hideCategoryBlockAmazonAttributeName"
+          asp-hide="@hideAmazonBlock"
+          asp-advanced="true">
+
+    @await Html.PartialAsync("~/Plugins/Misc.Amazon/Views/Category/CategoryPartial.cshtml")
+
+</nop-card>

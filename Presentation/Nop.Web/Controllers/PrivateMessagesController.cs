@@ -1,5 +1,7 @@
 ﻿using System;
-using System.Web.Mvc;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Nop.Core;
 using Nop.Core.Domain.Customers;
 using Nop.Core.Domain.Forums;
@@ -9,105 +11,89 @@ using Nop.Services.Localization;
 using Nop.Services.Logging;
 using Nop.Web.Factories;
 using Nop.Web.Framework.Controllers;
-using Nop.Web.Framework.Security;
+using Nop.Web.Framework.Mvc.Filters;
 using Nop.Web.Models.PrivateMessages;
 
 namespace Nop.Web.Controllers
 {
-    [NopHttpsRequirement(SslRequirement.Yes)]
     public partial class PrivateMessagesController : BasePublicController
     {
         #region Fields
 
-        private readonly IPrivateMessagesModelFactory _privateMessagesModelFactory;
-        private readonly IForumService _forumService;
-        private readonly ICustomerService _customerService;
-        private readonly ICustomerActivityService _customerActivityService;
-        private readonly ILocalizationService _localizationService;
-        private readonly IWorkContext _workContext;
-        private readonly IStoreContext _storeContext;
         private readonly ForumSettings _forumSettings;
+        private readonly ICustomerActivityService _customerActivityService;
+        private readonly ICustomerService _customerService;
+        private readonly IForumService _forumService;
+        private readonly ILocalizationService _localizationService;
+        private readonly IPrivateMessagesModelFactory _privateMessagesModelFactory;
+        private readonly IStoreContext _storeContext;
+        private readonly IWorkContext _workContext;
 
         #endregion
 
-        #region Constructors
+        #region Ctor
 
-        public PrivateMessagesController(IPrivateMessagesModelFactory privateMessagesModelFactory,
-            IForumService forumService,
-            ICustomerService customerService,
+        public PrivateMessagesController(ForumSettings forumSettings,
             ICustomerActivityService customerActivityService,
+            ICustomerService customerService,
+            IForumService forumService,
             ILocalizationService localizationService,
-            IWorkContext workContext, 
+            IPrivateMessagesModelFactory privateMessagesModelFactory,
             IStoreContext storeContext,
-            ForumSettings forumSettings)
+            IWorkContext workContext)
         {
-            this._privateMessagesModelFactory = privateMessagesModelFactory;
-            this._forumService = forumService;
-            this._customerService = customerService;
-            this._customerActivityService = customerActivityService;
-            this._localizationService = localizationService;
-            this._workContext = workContext;
-            this._storeContext = storeContext;
-            this._forumSettings = forumSettings;
+            _forumSettings = forumSettings;
+            _customerActivityService = customerActivityService;
+            _customerService = customerService;
+            _forumService = forumService;
+            _localizationService = localizationService;
+            _privateMessagesModelFactory = privateMessagesModelFactory;
+            _storeContext = storeContext;
+            _workContext = workContext;
         }
 
         #endregion
         
         #region Methods
 
-        public virtual ActionResult Index(int? page, string tab)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> Index(int? pageNumber, string tab)
         {
             if (!_forumSettings.AllowPrivateMessages)
             {
-                return RedirectToRoute("HomePage");
+                return RedirectToRoute("Homepage");
             }
 
-            if (_workContext.CurrentCustomer.IsGuest())
+            if (await _customerService.IsGuestAsync(await _workContext.GetCurrentCustomerAsync()))
             {
-                return new HttpUnauthorizedResult();
+                return Challenge();
             }
 
-            var model = _privateMessagesModelFactory.PreparePrivateMessageIndexModel(page, tab);
+            var model = await _privateMessagesModelFactory.PreparePrivateMessageIndexModelAsync(pageNumber, tab);
             return View(model);
         }
-
-        //inbox tab
-        [ChildActionOnly]
-        public virtual ActionResult Inbox(int page, string tab)
-        {
-            var model = _privateMessagesModelFactory.PrepareInboxModel(page, tab);
-            return PartialView(model);
-        }
-
-        //sent items tab
-        [ChildActionOnly]
-        public virtual ActionResult SentItems(int page, string tab)
-        {
-            var model = _privateMessagesModelFactory.PrepareSentModel(page, tab);
-            return PartialView(model);
-        }
-
+        
         [HttpPost, FormValueRequired("delete-inbox"), ActionName("InboxUpdate")]
-        [PublicAntiForgery]
-        public virtual ActionResult DeleteInboxPM(FormCollection formCollection)
+        [AutoValidateAntiforgeryToken]
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> DeleteInboxPM(IFormCollection formCollection)
         {
-            foreach (var key in formCollection.AllKeys)
+            foreach (var key in formCollection.Keys)
             {
                 var value = formCollection[key];
 
                 if (value.Equals("on") && key.StartsWith("pm", StringComparison.InvariantCultureIgnoreCase))
                 {
                     var id = key.Replace("pm", "").Trim();
-                    int privateMessageId;
-                    if (Int32.TryParse(id, out privateMessageId))
+                    if (int.TryParse(id, out var privateMessageId))
                     {
-                        var pm = _forumService.GetPrivateMessageById(privateMessageId);
+                        var pm = await _forumService.GetPrivateMessageByIdAsync(privateMessageId);
                         if (pm != null)
                         {
-                            if (pm.ToCustomerId == _workContext.CurrentCustomer.Id)
+                            if (pm.ToCustomerId == (await _workContext.GetCurrentCustomerAsync()).Id)
                             {
                                 pm.IsDeletedByRecipient = true;
-                                _forumService.UpdatePrivateMessage(pm);
+                                await _forumService.UpdatePrivateMessageAsync(pm);
                             }
                         }
                     }
@@ -117,26 +103,26 @@ namespace Nop.Web.Controllers
         }
 
         [HttpPost, FormValueRequired("mark-unread"), ActionName("InboxUpdate")]
-        [PublicAntiForgery]
-        public virtual ActionResult MarkUnread(FormCollection formCollection)
+        [AutoValidateAntiforgeryToken]
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> MarkUnread(IFormCollection formCollection)
         {
-            foreach (var key in formCollection.AllKeys)
+            foreach (var key in formCollection.Keys)
             {
                 var value = formCollection[key];
 
                 if (value.Equals("on") && key.StartsWith("pm", StringComparison.InvariantCultureIgnoreCase))
                 {
                     var id = key.Replace("pm", "").Trim();
-                    int privateMessageId;
-                    if (Int32.TryParse(id, out privateMessageId))
+                    if (int.TryParse(id, out var privateMessageId))
                     {
-                        var pm = _forumService.GetPrivateMessageById(privateMessageId);
+                        var pm = await _forumService.GetPrivateMessageByIdAsync(privateMessageId);
                         if (pm != null)
                         {
-                            if (pm.ToCustomerId == _workContext.CurrentCustomer.Id)
+                            if (pm.ToCustomerId == (await _workContext.GetCurrentCustomerAsync()).Id)
                             {
                                 pm.IsRead = false;
-                                _forumService.UpdatePrivateMessage(pm);
+                                await _forumService.UpdatePrivateMessageAsync(pm);
                             }
                         }
                     }
@@ -147,83 +133,84 @@ namespace Nop.Web.Controllers
 
         //updates sent items (deletes PrivateMessages)
         [HttpPost, FormValueRequired("delete-sent"), ActionName("SentUpdate")]
-        [PublicAntiForgery]
-        public virtual ActionResult DeleteSentPM(FormCollection formCollection)
+        [AutoValidateAntiforgeryToken]
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> DeleteSentPM(IFormCollection formCollection)
         {
-            foreach (var key in formCollection.AllKeys)
+            foreach (var key in formCollection.Keys)
             {
                 var value = formCollection[key];
 
                 if (value.Equals("on") && key.StartsWith("si", StringComparison.InvariantCultureIgnoreCase))
                 {
                     var id = key.Replace("si", "").Trim();
-                    int privateMessageId;
-                    if (Int32.TryParse(id, out privateMessageId))
+                    if (int.TryParse(id, out var privateMessageId))
                     {
-                        PrivateMessage pm = _forumService.GetPrivateMessageById(privateMessageId);
+                        var pm = await _forumService.GetPrivateMessageByIdAsync(privateMessageId);
                         if (pm != null)
                         {
-                            if (pm.FromCustomerId == _workContext.CurrentCustomer.Id)
+                            if (pm.FromCustomerId == (await _workContext.GetCurrentCustomerAsync()).Id)
                             {
                                 pm.IsDeletedByAuthor = true;
-                                _forumService.UpdatePrivateMessage(pm);
+                                await _forumService.UpdatePrivateMessageAsync(pm);
                             }
                         }
                     }
                 }
-
             }
             return RedirectToRoute("PrivateMessages", new {tab = "sent"});
         }
 
-        public virtual ActionResult SendPM(int toCustomerId, int? replyToMessageId)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> SendPM(int toCustomerId, int? replyToMessageId)
         {
             if (!_forumSettings.AllowPrivateMessages)
-                return RedirectToRoute("HomePage");
+                return RedirectToRoute("Homepage");
 
-            if (_workContext.CurrentCustomer.IsGuest())
-                return new HttpUnauthorizedResult();
+            if (await _customerService.IsGuestAsync(await _workContext.GetCurrentCustomerAsync()))
+                return Challenge();
 
-            var customerTo = _customerService.GetCustomerById(toCustomerId);
-            if (customerTo == null || customerTo.IsGuest())
+            var customerTo = await _customerService.GetCustomerByIdAsync(toCustomerId);
+            if (customerTo == null || await _customerService.IsGuestAsync(customerTo))
                 return RedirectToRoute("PrivateMessages");
 
             PrivateMessage replyToPM = null;
             if (replyToMessageId.HasValue)
             {
                 //reply to a previous PM
-                replyToPM = _forumService.GetPrivateMessageById(replyToMessageId.Value);
+                replyToPM = await _forumService.GetPrivateMessageByIdAsync(replyToMessageId.Value);
             }
 
-            var model = _privateMessagesModelFactory.PrepareSendPrivateMessageModel(customerTo, replyToPM);
+            var model = await _privateMessagesModelFactory.PrepareSendPrivateMessageModelAsync(customerTo, replyToPM);
             return View(model);
         }
 
         [HttpPost]
-        [PublicAntiForgery]
-        public virtual ActionResult SendPM(SendPrivateMessageModel model)
+        [AutoValidateAntiforgeryToken]
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> SendPM(SendPrivateMessageModel model)
         {
             if (!_forumSettings.AllowPrivateMessages)
             {
-                return RedirectToRoute("HomePage");
+                return RedirectToRoute("Homepage");
             }
 
-            if (_workContext.CurrentCustomer.IsGuest())
+            if (await _customerService.IsGuestAsync(await _workContext.GetCurrentCustomerAsync()))
             {
-                return new HttpUnauthorizedResult();
+                return Challenge();
             }
 
-            Customer toCustomer = null;
-            var replyToPM = _forumService.GetPrivateMessageById(model.ReplyToMessageId);
+            Customer toCustomer;
+            var replyToPM = await _forumService.GetPrivateMessageByIdAsync(model.ReplyToMessageId);
             if (replyToPM != null)
             {
                 //reply to a previous PM
-                if (replyToPM.ToCustomerId == _workContext.CurrentCustomer.Id || replyToPM.FromCustomerId == _workContext.CurrentCustomer.Id)
+                if (replyToPM.ToCustomerId == (await _workContext.GetCurrentCustomerAsync()).Id || replyToPM.FromCustomerId == (await _workContext.GetCurrentCustomerAsync()).Id)
                 {
                     //Reply to already sent PM (by current customer) should not be sent to yourself
-                    toCustomer = replyToPM.FromCustomerId == _workContext.CurrentCustomer.Id
-                        ? replyToPM.ToCustomer
-                        : replyToPM.FromCustomer;
+                    toCustomer = await _customerService.GetCustomerByIdAsync(replyToPM.FromCustomerId == (await _workContext.GetCurrentCustomerAsync()).Id
+                        ? replyToPM.ToCustomerId
+                        : replyToPM.FromCustomerId);
                 }
                 else
                 {
@@ -233,10 +220,10 @@ namespace Nop.Web.Controllers
             else
             {
                 //first PM
-                toCustomer = _customerService.GetCustomerById(model.ToCustomerId);
+                toCustomer = await _customerService.GetCustomerByIdAsync(model.ToCustomerId);
             }
 
-            if (toCustomer == null || toCustomer.IsGuest())
+            if (toCustomer == null || await _customerService.IsGuestAsync(toCustomer))
             {
                 return RedirectToRoute("PrivateMessages");
             }
@@ -245,25 +232,25 @@ namespace Nop.Web.Controllers
             {
                 try
                 {
-                    string subject = model.Subject;
+                    var subject = model.Subject;
                     if (_forumSettings.PMSubjectMaxLength > 0 && subject.Length > _forumSettings.PMSubjectMaxLength)
                     {
-                        subject = subject.Substring(0, _forumSettings.PMSubjectMaxLength);
+                        subject = subject[0.._forumSettings.PMSubjectMaxLength];
                     }
 
                     var text = model.Message;
                     if (_forumSettings.PMTextMaxLength > 0 && text.Length > _forumSettings.PMTextMaxLength)
                     {
-                        text = text.Substring(0, _forumSettings.PMTextMaxLength);
+                        text = text[0.._forumSettings.PMTextMaxLength];
                     }
 
                     var nowUtc = DateTime.UtcNow;
 
                     var privateMessage = new PrivateMessage
                     {
-                        StoreId = _storeContext.CurrentStore.Id,
+                        StoreId = (await _storeContext.GetCurrentStoreAsync()).Id,
                         ToCustomerId = toCustomer.Id,
-                        FromCustomerId = _workContext.CurrentCustomer.Id,
+                        FromCustomerId = (await _workContext.GetCurrentCustomerAsync()).Id,
                         Subject = subject,
                         Text = text,
                         IsDeletedByAuthor = false,
@@ -272,10 +259,11 @@ namespace Nop.Web.Controllers
                         CreatedOnUtc = nowUtc
                     };
 
-                    _forumService.InsertPrivateMessage(privateMessage);
+                    await _forumService.InsertPrivateMessageAsync(privateMessage);
 
                     //activity log
-                    _customerActivityService.InsertActivity("PublicStore.SendPM", _localizationService.GetResource("ActivityLog.PublicStore.SendPM"), toCustomer.Email);
+                    await _customerActivityService.InsertActivityAsync("PublicStore.SendPM",
+                        string.Format(await _localizationService.GetResourceAsync("ActivityLog.PublicStore.SendPM"), toCustomer.Email), toCustomer);
 
                     return RedirectToRoute("PrivateMessages", new { tab = "sent" });
                 }
@@ -285,34 +273,35 @@ namespace Nop.Web.Controllers
                 }
             }
 
-            model = _privateMessagesModelFactory.PrepareSendPrivateMessageModel(toCustomer, replyToPM);
+            model = await _privateMessagesModelFactory.PrepareSendPrivateMessageModelAsync(toCustomer, replyToPM);
             return View(model);
         }
 
-        public virtual ActionResult ViewPM(int privateMessageId)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> ViewPM(int privateMessageId)
         {
             if (!_forumSettings.AllowPrivateMessages)
             {
-                return RedirectToRoute("HomePage");
+                return RedirectToRoute("Homepage");
             }
 
-            if (_workContext.CurrentCustomer.IsGuest())
+            if (await _customerService.IsGuestAsync(await _workContext.GetCurrentCustomerAsync()))
             {
-                return new HttpUnauthorizedResult();
+                return Challenge();
             }
 
-            var pm = _forumService.GetPrivateMessageById(privateMessageId);
+            var pm = await _forumService.GetPrivateMessageByIdAsync(privateMessageId);
             if (pm != null)
             {
-                if (pm.ToCustomerId != _workContext.CurrentCustomer.Id && pm.FromCustomerId != _workContext.CurrentCustomer.Id)
+                if (pm.ToCustomerId != (await _workContext.GetCurrentCustomerAsync()).Id && pm.FromCustomerId != (await _workContext.GetCurrentCustomerAsync()).Id)
                 {
                     return RedirectToRoute("PrivateMessages");
                 }
 
-                if (!pm.IsRead && pm.ToCustomerId == _workContext.CurrentCustomer.Id)
+                if (!pm.IsRead && pm.ToCustomerId == (await _workContext.GetCurrentCustomerAsync()).Id)
                 {
                     pm.IsRead = true;
-                    _forumService.UpdatePrivateMessage(pm);
+                    await _forumService.UpdatePrivateMessageAsync(pm);
                 }
             }
             else
@@ -320,35 +309,36 @@ namespace Nop.Web.Controllers
                 return RedirectToRoute("PrivateMessages");
             }
 
-            var model = _privateMessagesModelFactory.PreparePrivateMessageModel(pm);
+            var model = await _privateMessagesModelFactory.PreparePrivateMessageModelAsync(pm);
             return View(model);
         }
 
-        public virtual ActionResult DeletePM(int privateMessageId)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> DeletePM(int privateMessageId)
         {
             if (!_forumSettings.AllowPrivateMessages)
             {
-                return RedirectToRoute("HomePage");
+                return RedirectToRoute("Homepage");
             }
 
-            if (_workContext.CurrentCustomer.IsGuest())
+            if (await _customerService.IsGuestAsync(await _workContext.GetCurrentCustomerAsync()))
             {
-                return new HttpUnauthorizedResult();
+                return Challenge();
             }
 
-            var pm = _forumService.GetPrivateMessageById(privateMessageId);
+            var pm = await _forumService.GetPrivateMessageByIdAsync(privateMessageId);
             if (pm != null)
             {
-                if (pm.FromCustomerId == _workContext.CurrentCustomer.Id)
+                if (pm.FromCustomerId == (await _workContext.GetCurrentCustomerAsync()).Id)
                 {
                     pm.IsDeletedByAuthor = true;
-                    _forumService.UpdatePrivateMessage(pm);
+                    await _forumService.UpdatePrivateMessageAsync(pm);
                 }
 
-                if (pm.ToCustomerId == _workContext.CurrentCustomer.Id)
+                if (pm.ToCustomerId == (await _workContext.GetCurrentCustomerAsync()).Id)
                 {
                     pm.IsDeletedByRecipient = true;
-                    _forumService.UpdatePrivateMessage(pm);
+                    await _forumService.UpdatePrivateMessageAsync(pm);
                 }
             }
             return RedirectToRoute("PrivateMessages");

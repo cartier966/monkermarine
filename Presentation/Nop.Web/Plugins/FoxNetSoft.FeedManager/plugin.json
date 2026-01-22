@@ -1,0 +1,11 @@
+﻿{
+  "Group": "Promotion feeds",
+  "FriendlyName": "Feed Manager",
+  "SystemName": "FoxNetSoft.Plugin.Feed.Manager",
+  "Version": "2.08",
+  "SupportedVersions": [ "4.40" ],
+  "Author": "FoxNetSoft",
+  "DisplayOrder": 1,
+  "FileName": "FoxNetSoft.Plugin.Feed.Manager.dll",
+  "Description": "Create feeds for Google, Amazon. etc.."
+}

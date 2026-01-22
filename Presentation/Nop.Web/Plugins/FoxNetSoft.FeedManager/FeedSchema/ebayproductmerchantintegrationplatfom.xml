@@ -1,0 +1,486 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ArrayOfFeedAttribute xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <FeedAttribute>
+    <Id>2</Id>
+    <FeedCaption>SKU</FeedCaption>
+    <FeedName>SKU</FeedName>
+    <FieldNameCode>id</FieldNameCode>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>3</Id>
+    <FeedCaption>Localized For</FeedCaption>
+    <FeedName>Localized For</FeedName>
+    <DefaultValue>en_US</DefaultValue>
+    <FieldNameCode></FieldNameCode>
+    <ConvertValues />
+    <CharsLimit></CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>4</Id>
+    <FeedCaption>Variation Group ID</FeedCaption>
+    <FeedName>Variation Group ID</FeedName>
+    <DefaultValue></DefaultValue>
+    <FieldNameCode>parentproductidorproductid</FieldNameCode>
+    <ConvertValues />
+    <CharsLimit></CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+	<FeedAttribute>
+		<Id>10</Id>
+		<FeedCaption>Variation Specific Name 1</FeedCaption>
+		<FeedName>Variation Specific Name 1</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode></FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>11</Id>
+		<FeedCaption>Variation Specific Value 1</FeedCaption>
+		<FeedName>Variation Specific Value 1</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode></FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>12</Id>
+		<FeedCaption>Variation Specific Name 2</FeedCaption>
+		<FeedName>Variation Specific Name 2</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode></FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>13</Id>
+		<FeedCaption>Variation Specific Value 2</FeedCaption>
+		<FeedName>Variation Specific Value 2</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode></FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>14</Id>
+		<FeedCaption>Variation Specific Name 3</FeedCaption>
+		<FeedName>Variation Specific Name 3</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode></FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>15</Id>
+		<FeedCaption>Variation Specific Value 3</FeedCaption>
+		<FeedName>Variation Specific Value 3</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode></FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+    <Id>20</Id>
+    <FeedCaption>Title</FeedCaption>
+    <FeedName>Title</FeedName>
+    <DefaultValue></DefaultValue>
+    <FieldNameCode>name</FieldNameCode>
+    <ConvertValues />
+    <CharsLimit>80</CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>21</Id>
+    <FeedCaption>Subtitle</FeedCaption>
+    <FeedName>Subtitle</FeedName>
+    <DefaultValue></DefaultValue>
+    <FieldNameCode></FieldNameCode>
+    <ConvertValues />
+    <CharsLimit></CharsLimit>
+    <Required>false</Required>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+	<FeedAttribute>
+		<Id>22</Id>
+		<FeedCaption>Product Description</FeedCaption>
+		<FeedName>Product Description</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode>fulldescription</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit>50000</CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>1</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>23</Id>
+		<FeedCaption>UPC</FeedCaption>
+		<FeedName>UPC</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode>gtin</FieldNameCode>
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+		<AdvancedField>true</AdvancedField>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>24</Id>
+		<FeedCaption>EAN</FeedCaption>
+		<FeedName>EAN</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode></FieldNameCode>
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+		<AdvancedField>true</AdvancedField>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>25</Id>
+		<FeedCaption>MPN</FeedCaption>
+		<FeedName>MPN</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode>manufacturerpartnumber</FieldNameCode>
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+		<AdvancedField>true</AdvancedField>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>26</Id>
+		<FeedCaption>Brand</FeedCaption>
+		<FeedName>Brand</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode>manufacturer</FieldNameCode>
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+		<AdvancedField>true</AdvancedField>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>27</Id>
+		<FeedCaption>ePID</FeedCaption>
+		<FeedName>ePID</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode></FieldNameCode>
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+		<AdvancedField>true</AdvancedField>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>28</Id>
+		<FeedCaption>Condition</FeedCaption>
+		<FeedName>Condition</FeedName>
+		<DefaultValue>NEW</DefaultValue>
+		<FieldNameCode></FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>30</Id>
+		<FeedCaption>Measurement System</FeedCaption>
+		<FeedName>Measurement System</FeedName>
+		<DefaultValue>ENGLISH</DefaultValue>
+		<FieldNameCode></FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>31</Id>
+		<FeedCaption>Length</FeedCaption>
+		<FeedName>Length</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode>length</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>32</Id>
+		<FeedCaption>Width</FeedCaption>
+		<FeedName>Width</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode>width</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>33</Id>
+		<FeedCaption>Height</FeedCaption>
+		<FeedName>Height</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode>height</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>34</Id>
+		<FeedCaption>Weight Major</FeedCaption>
+		<FeedName>Weight Major</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode>weight</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>35</Id>
+		<FeedCaption>Weight Minor</FeedCaption>
+		<FeedName>Weight Minor</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode>weight</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>36</Id>
+		<FeedCaption>Package Type</FeedCaption>
+		<FeedName>Package Type</FeedName>
+		<DefaultValue></DefaultValue>
+		<FieldNameCode></FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>40</Id>
+		<FeedCaption>Group Picture URL</FeedCaption>
+		<FeedName>Group Picture URL</FeedName>
+		<FieldNameCode>picture</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>41</Id>
+		<FeedCaption>Picture URL 1</FeedCaption>
+		<FeedName>Picture URL 1</FeedName>
+		<FieldNameCode>picture</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>42</Id>
+		<FeedCaption>Picture URL 2</FeedCaption>
+		<FeedName>Picture URL 2</FeedName>
+		<FieldNameCode>picture2</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>43</Id>
+		<FeedCaption>Picture URL 3</FeedCaption>
+		<FeedName>Picture URL 3</FeedName>
+		<FieldNameCode>picture3</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>44</Id>
+		<FeedCaption>Picture URL 4</FeedCaption>
+		<FeedName>Picture URL 4</FeedName>
+		<FieldNameCode>picture4</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>45</Id>
+		<FeedCaption>Picture URL 5</FeedCaption>
+		<FeedName>Picture URL 5</FeedName>
+		<FieldNameCode>picture5</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>46</Id>
+		<FeedCaption>Picture URL 6</FeedCaption>
+		<FeedName>Picture URL 6</FeedName>
+		<FieldNameCode>picture6</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>47</Id>
+		<FeedCaption>Picture URL 7</FeedCaption>
+		<FeedName>Picture URL 7</FeedName>
+		<FieldNameCode>picture7</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>48</Id>
+		<FeedCaption>Picture URL 8</FeedCaption>
+		<FeedName>Picture URL 8</FeedName>
+		<FieldNameCode>picture8</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>49</Id>
+		<FeedCaption>Picture URL 9</FeedCaption>
+		<FeedName>Picture URL 9</FeedName>
+		<FieldNameCode>picture9</FieldNameCode>
+		<ConvertValues />
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>100</Id>
+		<FeedCaption>Total Ship To Home Quantity</FeedCaption>
+		<FeedName>Total Ship To Home Quantity</FeedName>
+		<FieldNameCode>stockquantity</FieldNameCode>
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>101</Id>
+		<FeedCaption>Channel ID</FeedCaption>
+		<FeedName>Channel ID</FeedName>
+		<FieldNameCode></FieldNameCode>
+		<DefaultValue>EBAY_US</DefaultValue>
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>102</Id>
+		<FeedCaption>Category</FeedCaption>
+		<FeedName>Category</FeedName>
+		<FieldNameCode></FieldNameCode>
+		<DefaultValue></DefaultValue>
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>103</Id>
+		<FeedCaption>Shipping Policy</FeedCaption>
+		<FeedName>Shipping Policy</FeedName>
+		<FieldNameCode></FieldNameCode>
+		<DefaultValue>Shipping Policy</DefaultValue>
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>104</Id>
+		<FeedCaption>Payment Policy</FeedCaption>
+		<FeedName>Payment Policy</FeedName>
+		<FieldNameCode></FieldNameCode>
+		<DefaultValue>Payment Policy</DefaultValue>
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>105</Id>
+		<FeedCaption>Return Policy</FeedCaption>
+		<FeedName>Return Policy</FeedName>
+		<FieldNameCode></FieldNameCode>
+		<DefaultValue>Return Policy</DefaultValue>
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>200</Id>
+		<FeedCaption>List Price</FeedCaption>
+		<FeedName>List Price</FeedName>
+		<FieldNameCode>price</FieldNameCode>
+		<DefaultValue></DefaultValue>
+		<CharsLimit></CharsLimit>
+		<Required>false</Required>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+</ArrayOfFeedAttribute>

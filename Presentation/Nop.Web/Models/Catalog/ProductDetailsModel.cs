@@ -1,15 +1,17 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Web.Mvc;
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Nop.Core.Domain.Catalog;
 using Nop.Core.Domain.Orders;
-using Nop.Web.Framework;
-using Nop.Web.Framework.Mvc;
+using Nop.Web.Framework.Models;
+using Nop.Web.Framework.Mvc.ModelBinding;
 using Nop.Web.Models.Media;
+using Nop.Web.Models.ShoppingCart;
 
 namespace Nop.Web.Models.Catalog
 {
-    public partial class ProductDetailsModel : BaseNopEntityModel
+    public partial record ProductDetailsModel : BaseNopEntityModel
     {
         public ProductDetailsModel()
         {
@@ -23,10 +25,11 @@ namespace Nop.Web.Models.Catalog
             VendorModel = new VendorBriefInfoModel();
             Breadcrumb = new ProductBreadcrumbModel();
             ProductTags = new List<ProductTagModel>();
-            ProductSpecifications= new List<ProductSpecificationModel>();
+            ProductSpecificationModel = new ProductSpecificationModel();
             ProductManufacturers = new List<ManufacturerBriefInfoModel>();
             ProductReviewOverview = new ProductReviewOverviewModel();
             TierPrices = new List<TierPriceModel>();
+            ProductEstimateShipping = new ProductEstimateShippingModel();
         }
 
         //picture(s)
@@ -41,22 +44,26 @@ namespace Nop.Web.Models.Catalog
         public string MetaDescription { get; set; }
         public string MetaTitle { get; set; }
         public string SeName { get; set; }
+        public bool VisibleIndividually { get; set; }
+        public bool ViewableIndividually { get; set; }
 
         public ProductType ProductType { get; set; }
 
         public bool ShowSku { get; set; }
+        public string DistributorPageUrl { get; set; }
         public string Sku { get; set; }
+        public int PackageQuantity { get; set; }
+
 
         public bool ShowManufacturerPartNumber { get; set; }
         public string ManufacturerPartNumber { get; set; }
+
         public string DistributorPartNumber { get; set; }
-        public string DistributorPageUrl { get; set; }
         public string UPC { get; set; }
+        
         public bool ShowGtin { get; set; }
         public string Gtin { get; set; }
-        public decimal width { get; set; }
-        public decimal height { get; set; }
-        public decimal length { get; set; }
+
         public bool ShowVendor { get; set; }
         public VendorBriefInfoModel VendorModel { get; set; }
 
@@ -69,10 +76,11 @@ namespace Nop.Web.Models.Catalog
         public bool FreeShippingNotificationEnabled { get; set; }
         public string DeliveryDate { get; set; }
 
-
         public bool IsRental { get; set; }
         public DateTime? RentalStartDate { get; set; }
         public DateTime? RentalEndDate { get; set; }
+
+        public DateTime? AvailableEndDate { get; set; }
 
         public ManageInventoryMethod ManageInventoryMethod { get; set; }
 
@@ -95,11 +103,13 @@ namespace Nop.Web.Models.Catalog
 
         public IList<ProductAttributeModel> ProductAttributes { get; set; }
 
-        public IList<ProductSpecificationModel> ProductSpecifications { get; set; }
+        public ProductSpecificationModel ProductSpecificationModel { get; set; }
 
         public IList<ManufacturerBriefInfoModel> ProductManufacturers { get; set; }
 
         public ProductReviewOverviewModel ProductReviewOverview { get; set; }
+
+        public ProductEstimateShippingModel ProductEstimateShipping { get; set; }
 
         public IList<TierPriceModel> TierPrices { get; set; }
 
@@ -110,9 +120,13 @@ namespace Nop.Web.Models.Catalog
 
         public string CurrentStoreName { get; set; }
 
+        public bool InStock { get; set; }
+
+        public bool AllowAddingOnlyExistingAttributeCombinations { get; set; }
+
         #region Nested Classes
 
-        public partial class ProductBreadcrumbModel : BaseNopModel
+        public partial record ProductBreadcrumbModel : BaseNopModel
         {
             public ProductBreadcrumbModel()
             {
@@ -126,11 +140,11 @@ namespace Nop.Web.Models.Catalog
             public IList<CategorySimpleModel> CategoryBreadcrumb { get; set; }
         }
 
-        public partial class AddToCartModel : BaseNopModel
+        public partial record AddToCartModel : BaseNopModel
         {
             public AddToCartModel()
             {
-                this.AllowedQuantities = new List<SelectListItem>();
+                AllowedQuantities = new List<SelectListItem>();
             }
             public int ProductId { get; set; }
 
@@ -145,7 +159,7 @@ namespace Nop.Web.Models.Catalog
             public bool CustomerEntersPrice { get; set; }
             [NopResourceDisplayName("Products.EnterProductPrice")]
             public decimal CustomerEnteredPrice { get; set; }
-            public String CustomerEnteredPriceRange { get; set; }
+            public string CustomerEnteredPriceRange { get; set; }
 
             public bool DisableBuyButton { get; set; }
             public bool DisableWishlistButton { get; set; }
@@ -156,13 +170,14 @@ namespace Nop.Web.Models.Catalog
             //pre-order
             public bool AvailableForPreOrder { get; set; }
             public DateTime? PreOrderAvailabilityStartDateTimeUtc { get; set; }
+            public string PreOrderAvailabilityStartDateTimeUserTime { get; set; }
 
             //updating existing shopping cart or wishlist item?
             public int UpdatedShoppingCartItemId { get; set; }
             public ShoppingCartType? UpdateShoppingCartItemType { get; set; }
         }
 
-        public partial class ProductPriceModel : BaseNopModel
+        public partial record ProductPriceModel : BaseNopModel
         {
             /// <summary>
             /// The currency (in 3-letter ISO 4217 format) of the offer price 
@@ -170,7 +185,6 @@ namespace Nop.Web.Models.Catalog
             public string CurrencyCode { get; set; }
 
             public string OldPrice { get; set; }
-            public int PackageQuantity { get; set; }
 
             public string PriceUnitLabel { get; set; }
             public string Price { get; set; }
@@ -199,37 +213,38 @@ namespace Nop.Web.Models.Catalog
             public string BasePricePAngV { get; set; }
         }
 
-        public partial class GiftCardModel : BaseNopModel
+        public partial record GiftCardModel : BaseNopModel
         {
             public bool IsGiftCard { get; set; }
 
             [NopResourceDisplayName("Products.GiftCard.RecipientName")]
-            [AllowHtml]
             public string RecipientName { get; set; }
+
             [NopResourceDisplayName("Products.GiftCard.RecipientEmail")]
-            [AllowHtml]
+            [DataType(DataType.EmailAddress)]
             public string RecipientEmail { get; set; }
+
             [NopResourceDisplayName("Products.GiftCard.SenderName")]
-            [AllowHtml]
             public string SenderName { get; set; }
+
             [NopResourceDisplayName("Products.GiftCard.SenderEmail")]
-            [AllowHtml]
+            [DataType(DataType.EmailAddress)]
             public string SenderEmail { get; set; }
+
             [NopResourceDisplayName("Products.GiftCard.Message")]
-            [AllowHtml]
             public string Message { get; set; }
 
             public GiftCardType GiftCardType { get; set; }
         }
 
-        public partial class TierPriceModel : BaseNopModel
+        public partial record TierPriceModel : BaseNopModel
         {
             public string Price { get; set; }
 
             public int Quantity { get; set; }
         }
 
-        public partial class ProductAttributeModel : BaseNopEntityModel
+        public partial record ProductAttributeModel : BaseNopEntityModel
         {
             public ProductAttributeModel()
             {
@@ -279,10 +294,9 @@ namespace Nop.Web.Models.Catalog
             public AttributeControlType AttributeControlType { get; set; }
 
             public IList<ProductAttributeValueModel> Values { get; set; }
-
         }
 
-        public partial class ProductAttributeValueModel : BaseNopEntityModel
+        public partial record ProductAttributeValueModel : BaseNopEntityModel
         {
             public ProductAttributeValueModel()
             {
@@ -297,6 +311,8 @@ namespace Nop.Web.Models.Catalog
             public PictureModel ImageSquaresPictureModel { get; set; }
 
             public string PriceAdjustment { get; set; }
+            
+            public bool PriceAdjustmentUsePercentage { get; set; }
 
             public decimal PriceAdjustmentValue { get; set; }
 
@@ -310,6 +326,11 @@ namespace Nop.Web.Models.Catalog
             public int Quantity { get; set; }
         }
 
-		#endregion
+        public partial record ProductEstimateShippingModel : EstimateShippingModel
+        {
+            public int ProductId { get; set; }
+        }
+
+        #endregion
     }
 }

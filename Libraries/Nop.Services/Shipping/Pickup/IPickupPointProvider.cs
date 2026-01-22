@@ -1,6 +1,6 @@
-﻿using System.Web.Routing;
+﻿using System.Threading.Tasks;
 using Nop.Core.Domain.Common;
-using Nop.Core.Plugins;
+using Nop.Services.Plugins;
 using Nop.Services.Shipping.Tracking;
 
 namespace Nop.Services.Shipping.Pickup
@@ -25,17 +25,12 @@ namespace Nop.Services.Shipping.Pickup
         /// Get pickup points for the address
         /// </summary>
         /// <param name="address">Address</param>
-        /// <returns>Represents a response of getting pickup points</returns>
-        GetPickupPointsResponse GetPickupPoints(Address address);
-
-        /// <summary>
-        /// Gets a route for provider configuration
-        /// </summary>
-        /// <param name="actionName">Action name</param>
-        /// <param name="controllerName">Controller name</param>
-        /// <param name="routeValues">Route values</param>
-        void GetConfigurationRoute(out string actionName, out string controllerName, out RouteValueDictionary routeValues);
-
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the represents a response of getting pickup points
+        /// </returns>
+        Task<GetPickupPointsResponse> GetPickupPointsAsync(Address address);
+        
         #endregion
     }
 }

@@ -1,4 +1,0 @@
-Shipping.CanadaPost
-Payments.Stripe
-Payments.PayPalDirect
-Shipping.UPS

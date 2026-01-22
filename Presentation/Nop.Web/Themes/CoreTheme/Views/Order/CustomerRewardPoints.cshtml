@@ -1,8 +1,6 @@
 ﻿@model CustomerRewardPointsModel
-@using Nop.Web.Models.Customer
-@using Nop.Web.Models.Order
 @{
-    Layout = "~/Views/Shared/_ColumnsTwo.cshtml";
+    Layout = "_ColumnsTwo";
 
     //title
     Html.AddTitleParts(T("PageTitle.Account").Text);
@@ -12,7 +10,7 @@
 }
 @section left
 {
-    @Html.Action("CustomerNavigation", "Customer", new { selectedTabId = CustomerNavigationEnum.RewardPoints })
+    @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = CustomerNavigationEnum.RewardPoints })
 }
 <div class="page account-page reward-points-page from-panel">
     <div class="page-title panel-heading">
@@ -20,7 +18,7 @@
     </div>
     <div class="page-body panel-body">
         <div class="reward-points-overview">
-            <div class="current-balance">@T("RewardPoints.CurrentBalance", Model.RewardPointsBalance, Model.RewardPointsAmount)</div>
+            <div class="current-balance alert alert-info">@T("RewardPoints.CurrentBalance", Model.RewardPointsBalance, Model.RewardPointsAmount)</div>
             @if (Model.MinimumRewardPointsBalance > 0)
             {
                 <div class="min-balance">@T("RewardPoints.MinimumBalance", Model.MinimumRewardPointsBalance, Model.MinimumRewardPointsAmount)</div>
@@ -35,15 +33,16 @@
                 <div class="panel panel-default">
                     <table class="data-table table table-bordered table-condensed">
                         <colgroup>
-                            <col width="25%" />
+                            <col width="20%" />
                             <col width="10%" />
-                            <col width="25%" />
+                            <col width="10%" />
                             <col />
+                            <col width="20%" />
                         </colgroup>
                         <thead>
                             <tr>
                                 <th class="a-center date">
-                                    @T("RewardPoints.Fields.Date")
+                                    @T("RewardPoints.Fields.CreatedDate")
                                 </th>
                                 <th class="a-center points">
                                     @T("RewardPoints.Fields.Points")
@@ -54,10 +53,13 @@
                                 <th class="a-center message">
                                     @T("RewardPoints.Fields.Message")
                                 </th>
+                                <th class="endDate">
+                                    @T("RewardPoints.Fields.EndDate")
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
-                            @for (int i = 0; i < Model.RewardPoints.Count; i++)
+                            @for (var i = 0; i < Model.RewardPoints.Count; i++)
                             {
                                 var item = Model.RewardPoints[i];
                                 <tr @(i%2 == 0 ? Html.Raw(" class=\"odd\"") : Html.Raw(" class=\"even\""))>
@@ -73,13 +75,16 @@
                                     <td class="a-left message">
                                         @item.Message
                                     </td>
+                                    <td class="endDate">
+                                        @item.EndDate
+                                    </td>
                                 </tr>
                             }
                         </tbody>
                     </table>
                 </div>
-                var pager = Html.Pager(Model.PagerModel);
-                if (!MvcHtmlString.IsNullOrEmpty(pager))
+                var pager = await Html.PagerAsync(Model.PagerModel);
+                if (!string.IsNullOrEmpty(await pager.RenderHtmlContentAsync()))
                 {
                     <div class="pager">
                         @pager

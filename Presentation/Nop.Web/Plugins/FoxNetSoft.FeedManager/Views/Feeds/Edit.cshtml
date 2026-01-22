@@ -1,0 +1,129 @@
+@model FoxNetSoft.Plugin.Feed.Manager.Models.FeedRecModel
+@using FoxNetSoft.Plugin.Feed.Manager.Models
+@{
+    Layout = "_AdminLayout";
+    //page title
+    ViewBag.PageTitle = @T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Edit").Text;
+
+    Html.SetActiveMenuItemSystemName("FoxNetSoft.FeedManager.List");
+}
+<form asp-controller="Feeds" asp-action="Edit" method="post" id="feed-form">
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Edit") - @Model.Name
+            <small>
+                <i class="fa fa-arrow-circle-left"></i>
+                <a asp-action="List">@T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.BackToList")</a>
+            </small>
+        </h1>
+        <div class="float-right">
+            @if (!Model.IsRunning)
+            {
+                <a href="@Url.Action("Generate", new { Id = Model.Id})" class="btn bg-purple">@T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Generate")</a>
+            }
+            <button type="submit" name="save" class="btn bg-blue">
+                <i class="fa fa-floppy-o"></i>
+                @T("Admin.Common.Save")
+            </button>
+            <button type="submit" name="save-continue" class="btn bg-blue">
+                <i class="fa fa-floppy-o"></i>
+                @T("Admin.Common.SaveContinue")
+            </button>
+            <button type="button" name="copyfeedtemplate" class="btn bg-olive" data-toggle="modal" data-target="#copyfeedtemplate-window">
+                <i class="fa fa-clone"></i>
+                @T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Copy")
+            </button>
+            <span id="feed-delete" class="btn bg-red">
+                <i class="fa fa-trash-o"></i>
+                @T("Admin.Common.Delete")
+            </span>
+            @await Component.InvokeAsync("AdminWidget", new { widgetZone = "admin_feedmanager_details_buttons", additionalData = Model.Id })
+        </div>
+    </div>
+    @await Html.PartialAsync("~/Plugins/FoxNetSoft.FeedManager/Views/Feeds/_CreateOrUpdate.cshtml", Model)
+</form>
+<nop-delete-confirmation asp-model-id="@Model.Id" asp-button-id="feed-delete" />
+
+@*copy feed template form*@
+<div id="copyfeedtemplate-window" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="copyfeedtemplate-window-title">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="copyfeedtemplate-window-title">@T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Copy")</h4>
+            </div>
+            <form asp-controller="Feeds" asp-action="CopyFeed" method="post">
+                <div class="form-horizontal">
+                    <div class="modal-body">
+                        <input asp-for="CopyFeedRecModel.Id" type="hidden" />
+                        <div class="form-group row">
+                            <div class="col-md-4">
+                                <nop-label asp-for="CopyFeedRecModel.Name" />
+                            </div>
+                            <div class="col-md-8">
+                                <nop-editor asp-for="CopyFeedRecModel.Name" />
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-4">
+                                <nop-label asp-for="CopyFeedRecModel.EnableScheduler" />
+                            </div>
+                            <div class="col-md-8">
+                                <nop-editor asp-for="CopyFeedRecModel.EnableScheduler" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary">
+                            @T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Copy")
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@*import feed scheme file*@
+<div id="uploadfeedschema-window" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="uploadfeedschema-window-title">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="importcsv-window-title">@T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.UploadSchema.Title")</h4>
+            </div>
+            <form asp-controller="Feeds" asp-action="UploadSchema" asp-route-feedId="@Model.Id" method="post" enctype="multipart/form-data">
+                <div class="form-horizontal">
+                    <div class="modal-body">
+                        @Html.AntiForgeryToken()
+                        <ul class="common-list">
+                            <li>
+                                <em>@T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.UploadSchema.Tip")</em>
+                            </li>
+                            <li>
+                                <em>@T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.UploadSchema.Warning")</em>
+                            </li>
+                        </ul>
+                        <div class="form-group row">
+                            <div class="col-md-2">
+                                <div class="label-wrapper">
+                                    <label class="control-label">
+                                        @T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.UploadSchema.File")
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-10">
+                                <input type="file" id="feedschemafile" name="feedschemafile" class="form-control" accept=".xml"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary">
+                            @T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttribute.UploadSchema")
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

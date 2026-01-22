@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ArrayOfFeedAttribute xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <FeedAttribute>
+    <Id>1</Id>
+    <FeedCaption>Interne referentie</FeedCaption>
+    <FeedName>Interne referentie</FeedName>
+    <FieldNameCode>sku</FieldNameCode>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>2</Id>
+    <FeedCaption>EAN</FeedCaption>
+    <FeedName>EAN</FeedName>
+    <FieldNameCode>gtin</FieldNameCode>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>3</Id>
+    <FeedCaption>Conditie</FeedCaption>
+    <FeedName>Conditie</FeedName>
+	  <DefaultValue>NIEUW</DefaultValue>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>4</Id>
+    <FeedCaption>Conditie commentaar</FeedCaption>
+    <FeedName>Conditie commentaar</FeedName>
+    <FieldNameCode></FieldNameCode>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>5</Id>
+    <FeedCaption>Voorraad</FeedCaption>
+    <FeedName>Voorraad</FeedName>
+    <FieldNameCode>quantity</FieldNameCode>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+  <FeedAttribute>
+    <Id>6</Id>
+    <FeedCaption>Prijs</FeedCaption>
+    <FeedName>Prijs</FeedName>
+    <FieldNameCode>price</FieldNameCode>
+  </FeedAttribute>
+	<FeedAttribute>
+		<Id>7</Id>
+		<FeedCaption>Levertijd</FeedCaption>
+		<FeedName>Levertijd</FeedName>
+		<FieldNameCode></FieldNameCode>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>8</Id>
+		<FeedCaption>Afleverwijze</FeedCaption>
+		<FeedName>Afleverwijze</FeedName>
+		<FieldNameCode></FieldNameCode>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+		<Id>9</Id>
+		<FeedCaption>Produktnaam</FeedCaption>
+		<FeedName>Produktnaam</FeedName>
+		<FieldNameCode>name</FieldNameCode>
+		<IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+		<ActionId>0</ActionId>
+	</FeedAttribute>
+	<FeedAttribute>
+    <Id>10</Id>
+    <FeedCaption>Beschrijving </FeedCaption>
+    <FeedName>Beschrijving </FeedName>
+    <FieldNameCode>shortdescription</FieldNameCode>
+    <IgnoreNullOrEmpty>false</IgnoreNullOrEmpty>
+    <ActionId>0</ActionId>
+  </FeedAttribute>
+</ArrayOfFeedAttribute>

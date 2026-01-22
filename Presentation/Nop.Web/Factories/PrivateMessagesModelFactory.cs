@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Nop.Core;
 using Nop.Core.Domain.Customers;
 using Nop.Core.Domain.Forums;
@@ -18,30 +19,33 @@ namespace Nop.Web.Factories
     {
         #region Fields
 
-        private readonly IForumService _forumService;
-        private readonly IWorkContext _workContext;
-        private readonly IStoreContext _storeContext;
-        private readonly IDateTimeHelper _dateTimeHelper;
-        private readonly ForumSettings _forumSettings;
         private readonly CustomerSettings _customerSettings;
+        private readonly ForumSettings _forumSettings;
+        private readonly ICustomerService _customerService;
+        private readonly IDateTimeHelper _dateTimeHelper;
+        private readonly IForumService _forumService;
+        private readonly IStoreContext _storeContext;
+        private readonly IWorkContext _workContext;
 
         #endregion
 
-        #region Constructors
+        #region Ctor
 
-        public PrivateMessagesModelFactory(IForumService forumService,
-            IWorkContext workContext, 
-            IStoreContext storeContext,
-            IDateTimeHelper dateTimeHelper,
+        public PrivateMessagesModelFactory(CustomerSettings customerSettings,
             ForumSettings forumSettings,
-            CustomerSettings customerSettings)
+            ICustomerService customerService,
+            IDateTimeHelper dateTimeHelper,
+            IForumService forumService,
+            IStoreContext storeContext,
+            IWorkContext workContext)
         {
-            this._forumService = forumService;
-            this._workContext = workContext;
-            this._storeContext = storeContext;
-            this._dateTimeHelper = dateTimeHelper;
-            this._forumSettings = forumSettings;
-            this._customerSettings = customerSettings;
+            _customerSettings = customerSettings;
+            _forumSettings = forumSettings;
+            _customerService = customerService;
+            _dateTimeHelper = dateTimeHelper;
+            _forumService = forumService;
+            _storeContext = storeContext;
+            _workContext = workContext;
         }
 
         #endregion
@@ -53,12 +57,15 @@ namespace Nop.Web.Factories
         /// </summary>
         /// <param name="page">Number of items page; pass null to disable paging</param>
         /// <param name="tab">Tab name</param>
-        /// <returns>Private message index model</returns>
-        public virtual PrivateMessageIndexModel PreparePrivateMessageIndexModel(int? page, string tab)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the private message index model
+        /// </returns>
+        public virtual Task<PrivateMessageIndexModel> PreparePrivateMessageIndexModelAsync(int? page, string tab)
         {
-            int inboxPage = 0;
-            int sentItemsPage = 0;
-            bool sentItemsTabSelected = false;
+            var inboxPage = 0;
+            var sentItemsPage = 0;
+            var sentItemsTabSelected = false;
 
             switch (tab)
             {
@@ -67,13 +74,16 @@ namespace Nop.Web.Factories
                     {
                         inboxPage = page.Value;
                     }
+
                     break;
                 case "sent":
                     if (page.HasValue)
                     {
                         sentItemsPage = page.Value;
                     }
+
                     sentItemsTabSelected = true;
+
                     break;
                 default:
                     break;
@@ -86,7 +96,7 @@ namespace Nop.Web.Factories
                 SentItemsTabSelected = sentItemsTabSelected
             };
 
-            return model;
+            return Task.FromResult(model);
         }
 
         /// <summary>
@@ -94,8 +104,11 @@ namespace Nop.Web.Factories
         /// </summary>
         /// <param name="page">Number of items page</param>
         /// <param name="tab">Tab name</param>
-        /// <returns>Private message list model</returns>
-        public virtual PrivateMessageListModel PrepareInboxModel(int page, string tab)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the private message list model
+        /// </returns>
+        public virtual async Task<PrivateMessageListModel> PrepareInboxModelAsync(int page, string tab)
         {
             if (page > 0)
             {
@@ -106,10 +119,10 @@ namespace Nop.Web.Factories
 
             var messages = new List<PrivateMessageModel>();
 
-            var list = _forumService.GetAllPrivateMessages(_storeContext.CurrentStore.Id,
-                0, _workContext.CurrentCustomer.Id, null, null, false, string.Empty, page, pageSize);
+            var list = await _forumService.GetAllPrivateMessagesAsync((await _storeContext.GetCurrentStoreAsync()).Id,
+                0, (await _workContext.GetCurrentCustomerAsync()).Id, null, null, false, string.Empty, page, pageSize);
             foreach (var pm in list)
-                messages.Add(PreparePrivateMessageModel(pm));
+                messages.Add(await PreparePrivateMessageModelAsync(pm));
 
             var pagerModel = new PagerModel
             {
@@ -119,7 +132,7 @@ namespace Nop.Web.Factories
                 ShowTotalSummary = false,
                 RouteActionName = "PrivateMessagesPaged",
                 UseRouteLinks = true,
-                RouteValues = new PrivateMessageRouteValues { page = page, tab = tab }
+                RouteValues = new PrivateMessageRouteValues { pageNumber = page, tab = tab }
             };
 
             var model = new PrivateMessageListModel
@@ -136,8 +149,11 @@ namespace Nop.Web.Factories
         /// </summary>
         /// <param name="page">Number of items page</param>
         /// <param name="tab">Tab name</param>
-        /// <returns>Private message list model</returns>
-        public virtual PrivateMessageListModel PrepareSentModel(int page, string tab)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the private message list model
+        /// </returns>
+        public virtual async Task<PrivateMessageListModel> PrepareSentModelAsync(int page, string tab)
         {
             if (page > 0)
             {
@@ -148,10 +164,10 @@ namespace Nop.Web.Factories
 
             var messages = new List<PrivateMessageModel>();
 
-            var list = _forumService.GetAllPrivateMessages(_storeContext.CurrentStore.Id,
-                _workContext.CurrentCustomer.Id, 0, null, false, null, string.Empty, page, pageSize);
+            var list = await _forumService.GetAllPrivateMessagesAsync((await _storeContext.GetCurrentStoreAsync()).Id,
+                (await _workContext.GetCurrentCustomerAsync()).Id, 0, null, false, null, string.Empty, page, pageSize);
             foreach (var pm in list)
-                messages.Add(PreparePrivateMessageModel(pm));
+                messages.Add(await PreparePrivateMessageModelAsync(pm));
 
             var pagerModel = new PagerModel
             {
@@ -161,7 +177,7 @@ namespace Nop.Web.Factories
                 ShowTotalSummary = false,
                 RouteActionName = "PrivateMessagesPaged",
                 UseRouteLinks = true,
-                RouteValues = new PrivateMessageRouteValues { page = page, tab = tab }
+                RouteValues = new PrivateMessageRouteValues { pageNumber = page, tab = tab }
             };
 
             var model = new PrivateMessageListModel
@@ -178,25 +194,30 @@ namespace Nop.Web.Factories
         /// </summary>
         /// <param name="customerTo">Customer, recipient of the message</param>
         /// <param name="replyToPM">Private message, pass if reply to a previous message is need</param>
-        /// <returns>Send private message model</returns>
-        public virtual SendPrivateMessageModel PrepareSendPrivateMessageModel(Customer customerTo, PrivateMessage replyToPM)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the send private message model
+        /// </returns>
+        public virtual async Task<SendPrivateMessageModel> PrepareSendPrivateMessageModelAsync(Customer customerTo, PrivateMessage replyToPM)
         {
             if (customerTo == null)
-                throw new ArgumentNullException("customerTo");
+                throw new ArgumentNullException(nameof(customerTo));
 
-            var model = new SendPrivateMessageModel();
-            model.ToCustomerId = customerTo.Id;
-            model.CustomerToName = customerTo.FormatUserName();
-            model.AllowViewingToProfile = _customerSettings.AllowViewingProfiles && !customerTo.IsGuest();
+            var model = new SendPrivateMessageModel
+            {
+                ToCustomerId = customerTo.Id,
+                CustomerToName = await _customerService.FormatUsernameAsync(customerTo),
+                AllowViewingToProfile = _customerSettings.AllowViewingProfiles && !await _customerService.IsGuestAsync(customerTo)
+            };
 
             if (replyToPM == null)
                 return model;
 
-            if (replyToPM.ToCustomerId == _workContext.CurrentCustomer.Id ||
-                replyToPM.FromCustomerId == _workContext.CurrentCustomer.Id)
+            if (replyToPM.ToCustomerId == (await _workContext.GetCurrentCustomerAsync()).Id ||
+                replyToPM.FromCustomerId == (await _workContext.GetCurrentCustomerAsync()).Id)
             {
                 model.ReplyToMessageId = replyToPM.Id;
-                model.Subject = string.Format("Re: {0}", replyToPM.Subject);
+                model.Subject = $"Re: {replyToPM.Subject}";
             }
 
             return model;
@@ -206,24 +227,30 @@ namespace Nop.Web.Factories
         /// Prepare the private message model
         /// </summary>
         /// <param name="pm">Private message</param>
-        /// <returns>Private message model</returns>
-        public virtual PrivateMessageModel PreparePrivateMessageModel(PrivateMessage pm)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the private message model
+        /// </returns>
+        public virtual async Task<PrivateMessageModel> PreparePrivateMessageModelAsync(PrivateMessage pm)
         {
             if (pm == null)
-                throw new ArgumentNullException("pm");
+                throw new ArgumentNullException(nameof(pm));
+
+            var fromCustomer = await _customerService.GetCustomerByIdAsync(pm.FromCustomerId);
+            var toCustomer = await _customerService.GetCustomerByIdAsync(pm.ToCustomerId);
 
             var model = new PrivateMessageModel
             {
                 Id = pm.Id,
-                FromCustomerId = pm.FromCustomer.Id,
-                CustomerFromName = pm.FromCustomer.FormatUserName(),
-                AllowViewingFromProfile = _customerSettings.AllowViewingProfiles && pm.FromCustomer != null && !pm.FromCustomer.IsGuest(),
-                ToCustomerId = pm.ToCustomer.Id,
-                CustomerToName = pm.ToCustomer.FormatUserName(),
-                AllowViewingToProfile = _customerSettings.AllowViewingProfiles && pm.ToCustomer != null && !pm.ToCustomer.IsGuest(),
+                FromCustomerId = pm.FromCustomerId,
+                CustomerFromName = await _customerService.FormatUsernameAsync(fromCustomer),
+                AllowViewingFromProfile = _customerSettings.AllowViewingProfiles && !await _customerService.IsGuestAsync(fromCustomer),
+                ToCustomerId = pm.ToCustomerId,
+                CustomerToName = await _customerService.FormatUsernameAsync(toCustomer),
+                AllowViewingToProfile = _customerSettings.AllowViewingProfiles && !await _customerService.IsGuestAsync(toCustomer),
                 Subject = pm.Subject,
-                Message = pm.FormatPrivateMessageText(),
-                CreatedOn = _dateTimeHelper.ConvertToUserTime(pm.CreatedOnUtc, DateTimeKind.Utc),
+                Message = _forumService.FormatPrivateMessageText(pm),
+                CreatedOn = await _dateTimeHelper.ConvertToUserTimeAsync(pm.CreatedOnUtc, DateTimeKind.Utc),
                 IsRead = pm.IsRead,
             };
 

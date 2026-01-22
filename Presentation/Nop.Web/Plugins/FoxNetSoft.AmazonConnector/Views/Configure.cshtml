@@ -1,0 +1,347 @@
+﻿@model FoxNetSoft.Plugin.Misc.AmazonConnector.Models.AmazonSettingsModel
+@{
+    Layout = "_ConfigurePlugin";
+}
+@await Component.InvokeAsync("StoreScopeConfiguration")
+<form asp-controller="AmazonSettings" asp-action="Configure" method="post">
+    <script>
+        $(document).ready(function () {
+            $("#showDebugInfo").click(toggleshowDebugInfo);
+            $("#UploadPrice").click(toggleUploadPrice);
+            $("#NotImportProducts").click(toggleNotImportProducts);
+
+            toggleNotImportProducts();
+            toggleshowDebugInfo();
+            toggleUploadPrice();
+        });
+
+        function toggleNotImportProducts() {
+            if ($('#NotImportProducts').is(':checked')) {
+                $('#lbNewProduct').hide();
+            }
+            else {
+                $('#lbNewProduct').show();
+            }
+        }
+
+        function toggleshowDebugInfo() {
+            if ($('#showDebugInfo').is(':checked')) {
+                $('#pnlclearlogfile, #pnlgetlogfile').show();
+            }
+            else {
+                $('#pnlclearlogfile, #pnlgetlogfile').hide();
+            }
+        }
+
+        function toggleUploadPrice() {
+            if ($('#UploadPrice').is(':checked')) {
+                $('#pnlPriceMarkup').show();
+            }
+            else {
+                $('#pnlPriceMarkup').hide();
+            }
+        }
+        function fnsmanualruntask(taskid) {
+            if (!confirm('@T("Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ManualRunTask.Question")'))
+                return false;
+            var postData = {
+                taskid: taskid
+            };
+            addAntiForgeryToken(postData);
+            $.ajax({
+                cache: false,
+                type: 'POST',
+                url: '@Url.Action("ManualRunTask", "AmazonSettings")',
+                data: postData,
+                dataType: 'json',
+                success: function (data) {
+                    if (data.message.length > 0) {
+                        alert(data.message);
+                    }
+                    //location.reload(true);
+                },
+                error: function (xhr, ajaxOptions, thrownError) {
+                    alert('Failed to manual run task.');
+                }
+            });
+        }
+    </script>
+
+    <div class="panel-group">
+        <div class="panel panel-default">
+            <div class="panel-body">
+                <p>
+                    @if (Model.IsRegisted == true)
+                    {
+                    @T("Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.IsRegisted")
+                    }
+                    else
+                    {
+                    @T("Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.Settings.IsNoRegisted")
+                    <br />
+                    <a href="https://www.foxnetsoft.com/amazonconnector" target="blank">Buy It Now</a>
+                    }
+                </p>
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-override-store-checkbox asp-for="Enabled_OverrideForStore" asp-input="Enabled" asp-store-scope="@Model.ActiveStoreScopeConfiguration" />
+                        <nop-label asp-for="Enabled" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="Enabled" />
+                        <span asp-validation-for="Enabled"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-label asp-for="LastUpdated" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="LastUpdated" />
+                        <span asp-validation-for="LastUpdated"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="panel panel-default">
+            <div class="panel-body">
+                <p>
+                    North America (NA)  https://mws.amazonservices.com<br />
+                    Canada          https://mws.amazonservices.ca<br />
+                    Mexico          https://mws.amazonservices.com.mx<br />
+                    Europe (EU) https://mws-eu.amazonservices.com<br />
+                    United Arab Emirates (U.A.E.)   https://mws.amazonservices.ae<br />
+                    India (IN)      https://mws.amazonservices.in<br />
+                    China (CN)      https://mws.amazonservices.com.cn<br />
+                    Japan (JP)      https://mws.amazonservices.jp<br />
+                    Singapore       https://mws-fe.amazonservices.com<br />
+                    Australia       https://mws.amazonservices.com.au<br />
+                </p>
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-override-store-checkbox asp-for="AmazonMWSEndpoint_OverrideForStore" asp-input="AmazonMWSEndpoint" asp-store-scope="@Model.ActiveStoreScopeConfiguration" />
+                        <nop-label asp-for="AmazonMWSEndpoint" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-select asp-for="AmazonMWSEndpoint" asp-items="Model.AmazonMWSEndpointValues" />
+                        <span asp-validation-for="AmazonMWSEndpoint"></span>
+                    </div>
+                </div>
+                <p>
+                    Open this page and chose your MarketplaceID(s)<br />
+                    <a href="http://docs.developer.amazonservices.com/en_US/dev_guide/DG_Endpoints.html" target="blank">http://docs.developer.amazonservices.com/en_US/dev_guide/DG_Endpoints.html</a>
+                </p>
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-override-store-checkbox asp-for="MarketplaceID_OverrideForStore" asp-input="MarketplaceID" asp-store-scope="@Model.ActiveStoreScopeConfiguration" />
+                        <nop-label asp-for="MarketplaceID" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="MarketplaceID" />
+                        <span asp-validation-for="MarketplaceID"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-override-store-checkbox asp-for="SellerID_OverrideForStore" asp-input="SellerID" asp-store-scope="@Model.ActiveStoreScopeConfiguration" />
+                        <nop-label asp-for="SellerID" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="SellerID" />
+                        <span asp-validation-for="SellerID"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-override-store-checkbox asp-for="AccessKeyID_OverrideForStore" asp-input="AccessKeyID" asp-store-scope="@Model.ActiveStoreScopeConfiguration" />
+                        <nop-label asp-for="AccessKeyID" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="AccessKeyID" />
+                        <span asp-validation-for="AccessKeyID"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-override-store-checkbox asp-for="SecretKey_OverrideForStore" asp-input="SecretKey" asp-store-scope="@Model.ActiveStoreScopeConfiguration" />
+                        <nop-label asp-for="SecretKey" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="SecretKey" />
+                        <span asp-validation-for="SecretKey"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-override-store-checkbox asp-for="MWSAuthToken_OverrideForStore" asp-input="MWSAuthToken" asp-store-scope="@Model.ActiveStoreScopeConfiguration" />
+                        <nop-label asp-for="MWSAuthToken" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="MWSAuthToken" />
+                        <span asp-validation-for="MWSAuthToken"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="panel panel-default">
+            <div class="panel-body">
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-label asp-for="VirtualEmailAddress" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="VirtualEmailAddress" />
+                        <span asp-validation-for="VirtualEmailAddress"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-label asp-for="UseOneCustomerForAllOrders" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="UseOneCustomerForAllOrders" />
+                        <span asp-validation-for="UseOneCustomerForAllOrders"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-label asp-for="NotImportProducts" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="NotImportProducts" />
+                        <span asp-validation-for="NotImportProducts"></span>
+                    </div>
+                </div>
+                <div class="form-group" id="lbNewProduct">
+                    <div class="col-md-3">
+                        <nop-label asp-for="NewProduct" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-select asp-for="NewProduct" asp-items="Model.AvailableNewProducts" />
+                        <span asp-validation-for="NewProduct"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-label asp-for="SendTrackNumber" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="SendTrackNumber" />
+                        <span asp-validation-for="SendTrackNumber"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="panel panel-default">
+            <div class="panel-body">
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-label asp-for="ProductKey" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-select asp-for="ProductKey" asp-items="Model.AvailableProductKeys" />
+                        <span asp-validation-for="ProductKey"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="panel panel-default">
+            <div class="panel-body">
+                <p>We need testers!!!</p>
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-label asp-for="UploadPrice" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="UploadPrice" />
+                        <span asp-validation-for="UploadPrice"></span>
+                    </div>
+                </div>
+                <div class="form-group" id="pnlPriceMarkup">
+                    <div class="col-md-3">
+                        <nop-label asp-for="PriceMarkup" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="PriceMarkup" />
+                        <span asp-validation-for="PriceMarkup"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-label asp-for="UploadStockQuantity" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="UploadStockQuantity" />
+                        <span asp-validation-for="UploadStockQuantity"></span>
+                    </div>
+                </div>
+                <p>
+                    <div><b>@T("Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ManualRunPriceQuantityTask.Message")</b></div>
+                    <button type="submit" name="pnbmanualruntask" value="pnbmanualruntask" class="k-button" onclick='fnsmanualruntask(1);return false;'>
+                        @T("Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ManualRunTask.Button")
+                    </button>
+                </p>
+            </div>
+        </div>
+        <div class="panel panel-default">
+            <div class="panel-body">
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-label asp-for="showDebugInfo" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="showDebugInfo" />
+                        <span asp-validation-for="showDebugInfo"></span>
+                        <div id="pnlclearlogfile">
+                            <a href="@Url.Action("ClearLogFile")" class="k-button">@T("Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ClearLogFile")</a>
+                        </div>
+                        <div id="pnlgetlogfile">
+                            <a href="@Url.Action("GetLogFile")" class="k-button">@T("Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.GetLogFile")</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-label asp-for="StoreUrl" />
+                    </div>
+                    <div class="col-md-9">
+                        <input class="form-control text-box single-line" id="StoreUrl" name="StoreUrl" value="@Model.StoreUrl" type="text" readonly="readonly">
+                        <span asp-validation-for="StoreUrl"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="col-md-3">
+                        <nop-label asp-for="SerialNumber" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="SerialNumber" />
+                        <span asp-validation-for="SerialNumber"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="col-md-9 col-md-offset-3">
+                        <input type="submit" name="save" class="btn bg-primary" value="@T("Admin.Common.Save")" />
+                    </div>
+                </div>
+                <p>
+                    You can see how this plugin works at Youtube <a href="http://www.youtube.com/foxnetsoft" target="blank">www.youtube.com/foxnetsoft</a>
+                    <br />
+                    Installation and configuring plug-in at our site <a href="https://www.foxnetsoft.com/documentation-amazonconnector" target="blank">https://www.foxnetsoft.com/documentation-amazonconnector</a>
+                    <br />
+                    <a href="https://www.foxnetsoft.com" target="blank">www.foxnetsoft.com</a>
+                </p>
+            </div>
+        </div>
+        <div class="panel panel-default">
+            <div class="panel-body">
+                <p>
+                    <div><b>@T("Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ManualRunTask.Message")</b></div>
+                    <button type="submit" name="pnbmanualruntask" value="pnbmanualruntask" class="k-button" onclick='fnsmanualruntask(0);return false;'>
+                        @T("Admin.FoxNetSoft.Plugin.Misc.AmazonConnector.ManualRunTask.Button")
+                    </button>
+                </p>
+            </div>
+        </div>
+    </div>
+</form>
+

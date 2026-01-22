@@ -1,8 +1,8 @@
-﻿using Nop.Web.Framework.Mvc;
+﻿using Nop.Web.Framework.Models;
 
 namespace Nop.Web.Models.Common
 {
-    public partial class LogoModel : BaseNopModel
+    public partial record LogoModel : BaseNopModel
     {
         public string StoreName { get; set; }
 

@@ -1,12 +1,10 @@
 ﻿@model ForumPostModel
 @using Nop.Core
-@using Nop.Core.Infrastructure
-@using Nop.Web.Models.Boards;
+@inject IWebHelper webHelper;
 @{
-    var webHelper = EngineContext.Current.Resolve<IWebHelper>();
     var thisPageUrl = webHelper.GetThisPageUrl(true);
 }
-<div class="forum-post" id="@Html.Encode(String.Format("post{0}", Model.Id))">
+<div class="forum-post" id="@Html.Encode($"post{Model.Id}")">
     <div class="post-info">
         <div class="manage">
             @if (Model.IsCurrentCustomerAllowedToEditPost)
@@ -27,7 +25,7 @@
             {
                 <span class="username">@Model.CustomerName</span>
             }
-            @if (!String.IsNullOrEmpty(Model.CustomerAvatarUrl))
+            @if (!string.IsNullOrEmpty(Model.CustomerAvatarUrl))
             {
             <div class="avatar">
 		        @if (Model.AllowViewingProfiles)
@@ -64,7 +62,7 @@
                         <span>@Model.CustomerJoinDate.ToString("d")</span>
                     </li>
                 }
-                @if (Model.ShowCustomersLocation && !String.IsNullOrEmpty(Model.CustomerLocation))
+                @if (Model.ShowCustomersLocation && !string.IsNullOrEmpty(Model.CustomerLocation))
                 {
                     <li class="location">
                         <label>@T("Forum.Location"):</label>
@@ -90,10 +88,10 @@
                 @Html.RouteLink(T("Forum.QuotePost").Text, "PostCreateQuote", new { id = Model.ForumTopicId, quote = Model.Id }, new { @class = "quote-post-link-button" })
                 @if (Model.AllowPostVoting)
                 {
-                    <script type="text/javascript">
+                    <script asp-location="Footer">
                         $(document).ready(function () {
                             var post = '#post-vote-' + @Model.Id;
-                            $(post + ' span.vote').click(function () {
+                            $(post + ' span.vote').on('click', function () {
                                 var postData = {
                                     postId: @Model.Id,
                                     IsUp: $(this).hasClass('up')
@@ -102,9 +100,9 @@
                                 $.ajax({
                                     cache: false,
                                     type: "POST",
-                                    url: '@Url.Action("PostVote", "Boards")',
+                                    url: "@Url.Action("PostVote", "Boards")",
                                     data: postData,
-                                    success: function (data) {
+                                    success: function (data, textStatus, jqXHR) {
                                         if (data.Error) {
                                             alert(data.Error);
                                         }
@@ -120,19 +118,19 @@
                                             }
                                         }
                                     },
-                                    error: function (xhr, ajaxOptions, thrownError) {
+                                    error: function (jqXHR, textStatus, errorThrown) {
                                         alert('Failed to vote');
                                     }
                                 });
                             });
                         });
                     </script>
-                    <div class="post-vote" id="@String.Format("post-vote-{0}", Model.Id)">
+                    <div class="post-vote" id="@($"post-vote-{Model.Id}")">
                         <span class="vote up @if (Model.VoteIsUp.HasValue && (bool) Model.VoteIsUp){<text>selected</text>}"
-                              title="This post/answer is useful"></span>
+                              title="@T("Forum.Post.IsUseful")"></span>
                         <div class="vote-count-post"> @Model.VoteCount </div>
                         <span class="vote down @if (Model.VoteIsUp.HasValue && (bool)!Model.VoteIsUp) { <text>selected</text> }"
-                              title="This post/answer is not useful"></span>
+                              title="@T("Forum.Post.IsNotUseful")"></span>
                     </div>
                 }
             </div>         
@@ -142,7 +140,7 @@
                 @Html.Raw(Model.FormattedText)
             </div>
         </div>
-        @if (Model.SignaturesEnabled & !String.IsNullOrEmpty(Model.FormattedSignature))
+        @if (Model.SignaturesEnabled & !string.IsNullOrEmpty(Model.FormattedSignature))
         {            
             <div class="signature">
                 @Html.Raw(Model.FormattedSignature)

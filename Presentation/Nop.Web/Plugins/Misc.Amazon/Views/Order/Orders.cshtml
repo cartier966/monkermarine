@@ -1,0 +1,130 @@
+﻿@model List<Nop4you.Plugin.Misc.Amazon.Models.OrderModel>
+
+@using Nop.Core.Infrastructure
+
+@using Nop.Web.Framework
+@using Nop.Web.Framework.UI
+@using Nop.Web.Framework.Controllers
+@using Nop.Web.Framework.Mvc
+
+@{
+    Layout = "~/Plugins/Misc.Amazon/Views/_ConfigurePluginWorkaround.cshtml";
+
+    Html.AppendScriptParts($"~/Plugins/Misc.Amazon/Content/kendo.grid.js");
+    Html.AddCssFileParts($"~/Plugins/Misc.Amazon/Content/kendo.custom.css");
+    var gridPageSize = Nop.Core.Infrastructure.EngineContext.Current.Resolve<Nop.Core.Domain.Common.AdminAreaSettings>().DefaultGridPageSize;
+    Html.SetActiveMenuItemSystemName("Amazon");
+}
+
+<div class="content-header clearfix">
+    <h1 class="pull-left">
+        @T("Admin.Amazon.Orders")
+    </h1>
+</div>
+
+@using (Html.BeginForm())
+{
+    @Html.AntiForgeryToken()
+
+
+    <div class="content">
+        <div class="form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default">
+                    <div class="card-body">
+                        <div id="orders-grid"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        $(document).ready(function () {
+                            $("#orders-grid").kendoGrid({
+                                dataSource: {
+                                    type: "json",
+                                    transport: {
+                                        read: {
+                                            url: "@Html.Raw(Url.Action("OrderList", "AmazonOrder"))",
+                                            type: "POST",
+                                            dataType: "json",
+
+                                            data: addAntiForgeryToken
+                                        },
+                                        destroy: {
+                                            url: "@Html.Raw(Url.Action("DeleteOrder", "AmazonOrder")) ",
+                                            type: "POST",
+                                            dataType: "json",
+
+                                            data: addAntiForgeryToken
+                                        }
+                                    },
+                                    schema: {
+                                        data: "Data",
+                                        total: "Total",
+                                        errors: "Errors",
+                                        model: {
+                                            id: "Id",
+                                            fields: {
+                                                Id: { type: "number" },
+                                                AmazonPurchaseDate: { type: "date" }
+                                            }
+                                        }
+                                    },
+                                    error: function (e) {
+                                        display_kendoui_grid_error(e);
+                                        // Cancel the changes
+                                        this.cancelChanges();
+                                    },
+                                    pageSize:  @(gridPageSize),
+                                    serverPaging: true,
+                                    serverFiltering: true,
+                                    serverSorting: true
+                                },
+                                pageable: {
+                                    refresh: true,
+                                },
+                                //filterable: {
+                                //    mode: "row"
+                                //},
+                                editable: {
+                                    confirmation: false,
+                                    mode: "inline"
+                                },
+                                scrollable: false,
+                                columns: [{
+                                    field: "AmazonOrderId",
+                                    title: "@T("Admin.Amazon.Order.Fields.AmazonOrderId")",
+                                    //filterable: true,
+                                    width: 100
+                                }, {
+                                    field: "AmazonItems",
+                                    //filterable: true,
+                                    title: "@T("Admin.Amazon.Order.Fields.AmazonItems")",
+                                    width: 300
+                                }, {
+                                    field: "AmazonPurchaseDate",
+                                    title: "@T("Admin.Amazon.Order.Fields.AmazonPurchaseDate")",
+                                    //filterable: true,
+                                    width: 300,
+                                    type: "date",
+                                    format: "{0:G}"
+                                }, {
+                                    field: "Comments",
+                                    title: "@T("Admin.Amazon.Order.Fields.Comments")",
+                                    width: 300
+                                }, {
+                                    field: "nopOrderId",
+                                    headerAttributes: { style: "text-align:center" },
+                                    attributes: { style: "text-align:center" },
+                                    template: "<a href=\"@Url.Action("Edit","Order",new{area="admin"})/#= nopOrderId #\">@T("Admin.Common.View")</a>",
+                                }, {
+                                    command: { name: "destroy", text: "@T("Admin.Common.Delete")" },
+                                    title: "@T("Admin.Common.Delete")",
+                                    width: 180
+                                }]
+                            });
+                        });
+    </script>
+
+}

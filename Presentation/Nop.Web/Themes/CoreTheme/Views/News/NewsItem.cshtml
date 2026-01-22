@@ -1,9 +1,8 @@
 ﻿@model NewsItemModel
-@using Nop.Web.Models.News;
 @{
-    Layout = "~/Views/Shared/_ColumnsTwo.cshtml";
+    Layout = "_ColumnsTwo";
     //title
-    Html.AddTitleParts(!String.IsNullOrEmpty(Model.MetaTitle) ? Model.MetaTitle : Model.Title);
+    Html.AddTitleParts(!string.IsNullOrEmpty(Model.MetaTitle) ? Model.MetaTitle : Model.Title);
     //meta
     Html.AddMetaDescriptionParts(Model.MetaDescription);
     Html.AddMetaKeywordParts(Model.MetaKeywords);
@@ -18,11 +17,11 @@
         <div class="news-date">
             @Model.CreatedOn.ToString("D")
         </div>
-        @Html.Widget("newsitem_page_before_body", Model.Id)
+        @await Component.InvokeAsync("Widget", new { widgetZone = PublicWidgetZones.NewsItemPageBeforeBody, additionalData = Model })
         <div class="news-body">
             @Html.Raw(Model.Full)
         </div>
-        @Html.Widget("newsitem_page_before_comments", Model.Id)
+        @await Component.InvokeAsync("Widget", new { widgetZone = PublicWidgetZones.NewsItemPageBeforeComments, additionalData = Model })
         @if (Model.AllowComments)
         {
             <div class="fieldset new-comment" id="comments">
@@ -30,58 +29,51 @@
                     <strong>@T("News.Comments.LeaveYourComment")</strong>
                 </div>
                 <div class="notifications">
-		        @{
-                  	var validationSummary = Html.ValidationSummary(true);
-                 }   
-		         @if (!MvcHtmlString.IsNullOrEmpty(validationSummary))
-                 {
-                     <div class="message-error error">@Html.ValidationSummary(true)</div>
-		         }
+                <div asp-validation-summary="ModelOnly" class="message-error"></div>
                  @{
 	                var result = TempData["nop.news.addcomment.result"] as string;
                   }
-                  @if (!String.IsNullOrEmpty(result))
+                  @if (!string.IsNullOrEmpty(result))
                   {
                        <div class="alert alert-success result">@result</div>
                   }
                 </div>
-                @using (Html.BeginForm())
-                {
+                <form asp-route="NewsItem" asp-route-sename="@Model.SeName" method="post">
                     @Html.AntiForgeryToken()
                     <div class="form-horizontal">
                         <div class="form-group">
-                            @Html.LabelFor(model => model.AddNewComment.CommentTitle, new {@class="col-sm-4 col-md-4"}, ":")
+                            <label class = "col-sm-4 col-md-4" asp-for="AddNewComment.CommentTitle" asp-postfix=":"></label>
                             <div class="col-sm-5 col-md-5">
-                                @Html.TextBoxFor(model => model.AddNewComment.CommentTitle, new { @class = "comment-title form-control" })
+                                <input asp-for="AddNewComment.CommentTitle" class="enter-comment-title comment-title form-control" />
                             </div>
                             <div class="col-sm-3 col-md-3">
-                                @Html.ValidationMessageFor(model => model.AddNewComment.CommentTitle)
+                                <span asp-validation-for="AddNewComment.CommentTitle"></span>
                             </div>
                         </div>
                         <div class="form-group">
-                            @Html.LabelFor(model => model.AddNewComment.CommentText, new {@class="col-sm-4 col-md-4"}, ":")
+                            <label class="col-sm-4 col-md-4" asp-for="AddNewComment.CommentText" asp-postfix=":"></label>
                             <div class="col-sm-5 col-md-5">
-                                @Html.TextAreaFor(model => model.AddNewComment.CommentText, new { @class = "comment-text form-control" })
+                                <textarea asp-for="AddNewComment.CommentText" class="enter-comment-text comment-text form-control"></textarea>
                             </div>
                             <div class="col-sm-3 col-md-3">
-                                @Html.ValidationMessageFor(model => model.AddNewComment.CommentText)
+                                <span asp-validation-for="AddNewComment.CommentText"></span>
                             </div>
                         </div>
                         @if (Model.AddNewComment.DisplayCaptcha)
                         {
                             <div class="form-group">
                                 <div class="captcha-box col-sm-offset-4 col-md-offset-4 col-md-8">
-                                    @Html.Raw(Html.GenerateCaptcha())
+                                    <nop-captcha class="g-recaptcha" />
                                 </div>
                             </div>
                         }
                     </div>
                     <div class="form-group">
                         <div class="buttons col-sm-offset-4 col-md-offset-4 col-md-8">
-                            <input type="submit" name="add-comment" class="btn btn-primary news-item-add-comment-button" value="@T("News.Comments.SubmitButton")" />
+                            <button type="submit" name="add-comment" class="btn btn-primary news-item-add-comment-button">@T("News.Comments.SubmitButton")</button>
                         </div>
                     </div>
-                }
+                </form>
             </div>
             if (Model.Comments.Count > 0)
             {
@@ -103,7 +95,7 @@
                                         <span class="username">@(comment.CustomerName)</span>
                                     }
 
-                                    @if (!String.IsNullOrEmpty(comment.CustomerAvatarUrl))
+                                    @if (!string.IsNullOrEmpty(comment.CustomerAvatarUrl))
                                     {
                                         <div class="avatar">
                                             @if (comment.AllowViewingProfiles)
@@ -133,12 +125,12 @@
                                     <p class="comment-text">@Html.Raw(Nop.Core.Html.HtmlHelper.FormatText(comment.CommentText, false, true, false, false, false, false))</p>
                                 </div>
                             </div>
-                            @Html.Widget("newsitem_page_inside_comment", comment.Id)
+                            @await Component.InvokeAsync("Widget", new { widgetZone = PublicWidgetZones.NewsItemPageInsideComment, additionalData = comment })
                         </div>
                     }
                 </div>
             }
         }
-        @Html.Widget("newsitem_page_after_comments", Model.Id)
+        @await Component.InvokeAsync("Widget", new { widgetZone = PublicWidgetZones.NewsItemPageAfterComments, additionalData = Model })
     </div>
 </div>

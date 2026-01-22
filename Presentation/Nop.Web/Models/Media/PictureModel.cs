@@ -1,8 +1,8 @@
-﻿using Nop.Web.Framework.Mvc;
+﻿using Nop.Web.Framework.Models;
 
 namespace Nop.Web.Models.Media
 {
-    public partial class PictureModel : BaseNopModel
+    public partial record PictureModel : BaseNopModel
     {
         public string ImageUrl { get; set; }
 

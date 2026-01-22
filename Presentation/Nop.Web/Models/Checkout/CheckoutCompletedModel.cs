@@ -1,8 +1,8 @@
-﻿using Nop.Web.Framework.Mvc;
+﻿using Nop.Web.Framework.Models;
 
 namespace Nop.Web.Models.Checkout
 {
-    public partial class CheckoutCompletedModel : BaseNopModel
+    public partial record CheckoutCompletedModel : BaseNopModel
     {
         public int OrderId { get; set; }
         public string CustomOrderNumber { get; set; }

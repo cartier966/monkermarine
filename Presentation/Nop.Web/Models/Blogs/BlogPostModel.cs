@@ -1,13 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
-using FluentValidation.Attributes;
-using Nop.Web.Framework.Mvc;
-using Nop.Web.Validators.Blogs;
+using Nop.Web.Framework.Models;
 
 namespace Nop.Web.Models.Blogs
 {
-    [Validator(typeof(BlogPostValidator))]
-    public partial class BlogPostModel : BaseNopEntityModel
+    public partial record BlogPostModel : BaseNopEntityModel
     {
         public BlogPostModel()
         {

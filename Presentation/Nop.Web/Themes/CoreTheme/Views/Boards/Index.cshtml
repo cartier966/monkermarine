@@ -1,7 +1,6 @@
 ﻿@model BoardsIndexModel
-@using Nop.Web.Models.Boards;
 @{
-    Layout = "~/Views/Shared/_ColumnsOne.cshtml";
+    Layout = "_ColumnsOne";
 
     //title
     Html.AddTitleParts(T("Forum.PageTitle.Default").Text);
@@ -9,18 +8,18 @@
     Html.AppendPageCssClassParts("html-forums-main-page");
 }
 <div class="page forums-main-page">
-    @Html.Action("TopicBlock", "Topic", new { systemName = "ForumWelcomeMessage" })
+    @await Component.InvokeAsync("TopicBlock", new { systemName = "ForumWelcomeMessage" })
     <div class="forums-main-header row">
-        @Html.Partial("_ForumHeader")
+        @await Html.PartialAsync("_ForumHeader")
     </div>
-    @Html.Widget("boards_main_after_header")
+    @await Component.InvokeAsync("Widget", new { widgetZone = PublicWidgetZones.BoardsMainAfterHeader })
     @foreach (var forumGroup in Model.ForumGroups)
     {
-        Html.RenderPartial("_ForumGroup", forumGroup);
+        await Html.RenderPartialAsync("_ForumGroup", forumGroup);
     }
-    @Html.Widget("boards_main_before_activediscussions")
-    @Html.Action("ActiveDiscussionsSmall")
-    @Html.Widget("boards_main_after_activediscussions")
+    @await Component.InvokeAsync("Widget", new { widgetZone = PublicWidgetZones.BoardsMainBeforeActivediscussions })
+    @await Component.InvokeAsync("ForumActiveDiscussionsSmall")
+    @await Component.InvokeAsync("Widget", new { widgetZone = PublicWidgetZones.BoardsMainAfterActivediscussions })
 </div>
 
 

@@ -1,17 +1,16 @@
 ﻿@model ForumGroupModel
-@using Nop.Web.Models.Boards;
 @{
-    Layout = "~/Views/Shared/_ColumnsOne.cshtml";
+    Layout = "_ColumnsOne";
 
     //title
     Html.AddTitleParts(Model.Name);
     //page class
     Html.AppendPageCssClassParts("html-forum-group-page");
 }
-@Html.Action("ForumBreadcrumb", new { forumGroupId = Model.Id })
-@Html.Partial("_ForumHeader")
-@Html.Widget("boards_forumgroup_after_header")
+@await Component.InvokeAsync("ForumBreadcrumb", new { forumGroupId = Model.Id })
+@await Html.PartialAsync("_ForumHeader")
+@await Component.InvokeAsync("Widget", new { widgetZone = PublicWidgetZones.BoardsForumGroupAfterHeader })
 <div class="page forum-group-page">
-    @Html.Partial("_ForumGroup", Model)
+    @await Html.PartialAsync("_ForumGroup", Model)
 </div>
-@Html.Widget("boards_forumgroup_bottom")
+@await Component.InvokeAsync("Widget", new { widgetZone = PublicWidgetZones.BoardsForumGroupBottom })

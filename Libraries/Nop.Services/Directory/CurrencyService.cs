@@ -1,13 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Nop.Core;
-using Nop.Core.Caching;
-using Nop.Core.Data;
-using Nop.Core.Domain.Customers;
 using Nop.Core.Domain.Directory;
-using Nop.Core.Plugins;
-using Nop.Services.Events;
+using Nop.Data;
 using Nop.Services.Stores;
 
 namespace Nop.Services.Directory
@@ -17,128 +14,72 @@ namespace Nop.Services.Directory
     /// </summary>
     public partial class CurrencyService : ICurrencyService
     {
-        #region Constants
-
-        /// <summary>
-        /// Key for caching
-        /// </summary>
-        /// <remarks>
-        /// {0} : currency ID
-        /// </remarks>
-        private const string CURRENCIES_BY_ID_KEY = "Nop.currency.id-{0}";
-        /// <summary>
-        /// Key for caching
-        /// </summary>
-        /// <remarks>
-        /// {0} : show hidden records?
-        /// </remarks>
-        private const string CURRENCIES_ALL_KEY = "Nop.currency.all-{0}";
-        /// <summary>
-        /// Key pattern to clear cache
-        /// </summary>
-        private const string CURRENCIES_PATTERN_KEY = "Nop.currency.";
-
-        #endregion
-
         #region Fields
 
+        private readonly CurrencySettings _currencySettings;
+        private readonly IExchangeRatePluginManager _exchangeRatePluginManager;
         private readonly IRepository<Currency> _currencyRepository;
         private readonly IStoreMappingService _storeMappingService;
-        private readonly ICacheManager _cacheManager;
-        private readonly CurrencySettings _currencySettings;
-        private readonly IPluginFinder _pluginFinder;
-        private readonly IEventPublisher _eventPublisher;
 
         #endregion
 
         #region Ctor
 
-        /// <summary>
-        /// Ctor
-        /// </summary>
-        /// <param name="cacheManager">Cache manager</param>
-        /// <param name="currencyRepository">Currency repository</param>
-        /// <param name="storeMappingService">Store mapping service</param>
-        /// <param name="currencySettings">Currency settings</param>
-        /// <param name="pluginFinder">Plugin finder</param>
-        /// <param name="eventPublisher">Event published</param>
-        public CurrencyService(ICacheManager cacheManager,
+        public CurrencyService(CurrencySettings currencySettings,
+            IExchangeRatePluginManager exchangeRatePluginManager,
             IRepository<Currency> currencyRepository,
-            IStoreMappingService storeMappingService,
-            CurrencySettings currencySettings,
-            IPluginFinder pluginFinder,
-            IEventPublisher eventPublisher)
+            IStoreMappingService storeMappingService)
         {
-            this._cacheManager = cacheManager;
-            this._currencyRepository = currencyRepository;
-            this._storeMappingService = storeMappingService;
-            this._currencySettings = currencySettings;
-            this._pluginFinder = pluginFinder;
-            this._eventPublisher = eventPublisher;
+            _currencySettings = currencySettings;
+            _exchangeRatePluginManager = exchangeRatePluginManager;
+            _currencyRepository = currencyRepository;
+            _storeMappingService = storeMappingService;
         }
 
         #endregion
-
+        
         #region Methods
 
         #region Currency
 
         /// <summary>
-        /// Gets currency live rates
-        /// </summary>
-        /// <param name="exchangeRateCurrencyCode">Exchange rate currency code</param>
-        /// <param name="customer">Load records allowed only to a specified customer; pass null to ignore ACL permissions</param>
-        /// <returns>Exchange rates</returns>
-        public virtual IList<ExchangeRate> GetCurrencyLiveRates(string exchangeRateCurrencyCode, Customer customer = null)
-        {
-            var exchangeRateProvider = LoadActiveExchangeRateProvider(customer);
-            if (exchangeRateProvider == null)
-                throw new Exception("Active exchange rate provider cannot be loaded");
-
-            return exchangeRateProvider.GetCurrencyLiveRates(exchangeRateCurrencyCode);
-        }
-
-        /// <summary>
         /// Deletes currency
         /// </summary>
         /// <param name="currency">Currency</param>
-        public virtual void DeleteCurrency(Currency currency)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task DeleteCurrencyAsync(Currency currency)
         {
-            if (currency == null)
-                throw new ArgumentNullException("currency");
-            
-            _currencyRepository.Delete(currency);
-
-            _cacheManager.RemoveByPattern(CURRENCIES_PATTERN_KEY);
-
-            //event notification
-            _eventPublisher.EntityDeleted(currency);
+            await _currencyRepository.DeleteAsync(currency);
         }
 
         /// <summary>
         /// Gets a currency
         /// </summary>
         /// <param name="currencyId">Currency identifier</param>
-        /// <returns>Currency</returns>
-        public virtual Currency GetCurrencyById(int currencyId)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the currency
+        /// </returns>
+        public virtual async Task<Currency> GetCurrencyByIdAsync(int currencyId)
         {
-            if (currencyId == 0)
-                return null;
-            
-            string key = string.Format(CURRENCIES_BY_ID_KEY, currencyId);
-            return _cacheManager.Get(key, () => _currencyRepository.GetById(currencyId));
+            return await _currencyRepository.GetByIdAsync(currencyId, cache => default);
         }
 
         /// <summary>
         /// Gets a currency by code
         /// </summary>
         /// <param name="currencyCode">Currency code</param>
-        /// <returns>Currency</returns>
-        public virtual Currency GetCurrencyByCode(string currencyCode)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the currency
+        /// </returns>
+        public virtual async Task<Currency> GetCurrencyByCodeAsync(string currencyCode)
         {
-            if (String.IsNullOrEmpty(currencyCode))
+            if (string.IsNullOrEmpty(currencyCode))
                 return null;
-            return GetAllCurrencies(true).FirstOrDefault(c => c.CurrencyCode.ToLower() == currencyCode.ToLower());
+
+            return (await GetAllCurrenciesAsync(true))
+                .FirstOrDefault(c => c.CurrencyCode.ToLower() == currencyCode.ToLower());
         }
 
         /// <summary>
@@ -146,26 +87,28 @@ namespace Nop.Services.Directory
         /// </summary>
         /// <param name="showHidden">A value indicating whether to show hidden records</param>
         /// <param name="storeId">Load records allowed only in a specified store; pass 0 to load all records</param>
-        /// <returns>Currencies</returns>
-        public virtual IList<Currency> GetAllCurrencies(bool showHidden = false, int storeId = 0)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the currencies
+        /// </returns>
+        public virtual async Task<IList<Currency>> GetAllCurrenciesAsync(bool showHidden = false, int storeId = 0)
         {
-            string key = string.Format(CURRENCIES_ALL_KEY, showHidden);
-            var currencies = _cacheManager.Get(key, () =>
+            var currencies = await _currencyRepository.GetAllAsync(query =>
             {
-                var query = _currencyRepository.Table;
                 if (!showHidden)
                     query = query.Where(c => c.Published);
+
                 query = query.OrderBy(c => c.DisplayOrder).ThenBy(c => c.Id);
-                return query.ToList();
-            });
+
+                return query;
+            }, cache => cache.PrepareKeyForDefaultCache(NopDirectoryDefaults.CurrenciesAllCacheKey, showHidden));
 
             //store mapping
             if (storeId > 0)
-            {
-                currencies = currencies
-                    .Where(c => _storeMappingService.Authorize(c, storeId))
-                    .ToList();
-            }
+                currencies = await currencies
+                    .WhereAwait(async c => await _storeMappingService.AuthorizeAsync(c, storeId))
+                    .ToListAsync();
+
             return currencies;
         }
 
@@ -173,39 +116,44 @@ namespace Nop.Services.Directory
         /// Inserts a currency
         /// </summary>
         /// <param name="currency">Currency</param>
-        public virtual void InsertCurrency(Currency currency)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task InsertCurrencyAsync(Currency currency)
         {
-            if (currency == null)
-                throw new ArgumentNullException("currency");
-
-            _currencyRepository.Insert(currency);
-
-            _cacheManager.RemoveByPattern(CURRENCIES_PATTERN_KEY);
-
-            //event notification
-            _eventPublisher.EntityInserted(currency);
+            await _currencyRepository.InsertAsync(currency);
         }
 
         /// <summary>
         /// Updates the currency
         /// </summary>
         /// <param name="currency">Currency</param>
-        public virtual void UpdateCurrency(Currency currency)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task UpdateCurrencyAsync(Currency currency)
         {
-            if (currency == null)
-                throw new ArgumentNullException("currency");
-
-            _currencyRepository.Update(currency);
-
-            _cacheManager.RemoveByPattern(CURRENCIES_PATTERN_KEY);
-
-            //event notification
-            _eventPublisher.EntityUpdated(currency);
+            await _currencyRepository.UpdateAsync(currency);
         }
 
         #endregion
 
         #region Conversions
+
+        /// <summary>
+        /// Gets live rates regarding the passed currency
+        /// </summary>
+        /// <param name="currencyCode">Currency code; pass null to use primary exchange rate currency</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the exchange rates
+        /// </returns>
+        public virtual async Task<IList<ExchangeRate>> GetCurrencyLiveRatesAsync(string currencyCode = null)
+        {
+            var exchangeRateProvider = await _exchangeRatePluginManager.LoadPrimaryPluginAsync()
+                ?? throw new Exception("Active exchange rate provider cannot be loaded");
+
+            currencyCode ??= (await GetCurrencyByIdAsync(_currencySettings.PrimaryExchangeRateCurrencyId))?.CurrencyCode
+                ?? throw new NopException("Primary exchange rate currency is not set");
+
+            return await exchangeRateProvider.GetCurrencyLiveRatesAsync(currencyCode);
+        }
 
         /// <summary>
         /// Converts currency
@@ -217,85 +165,8 @@ namespace Nop.Services.Directory
         {
             if (amount != decimal.Zero && exchangeRate != decimal.Zero)
                 return amount * exchangeRate;
+
             return decimal.Zero;
-        }
-
-        /// <summary>
-        /// Converts currency
-        /// </summary>
-        /// <param name="amount">Amount</param>
-        /// <param name="sourceCurrencyCode">Source currency code</param>
-        /// <param name="targetCurrencyCode">Target currency code</param>
-        /// <returns>Converted value</returns>
-        public virtual decimal ConvertCurrency(decimal amount, Currency sourceCurrencyCode, Currency targetCurrencyCode)
-        {
-            if (sourceCurrencyCode == null)
-                throw new ArgumentNullException("sourceCurrencyCode");
-
-            if (targetCurrencyCode == null)
-                throw new ArgumentNullException("targetCurrencyCode");
-
-            decimal result = amount;
-            if (sourceCurrencyCode.Id == targetCurrencyCode.Id)
-                return result;
-            if (result != decimal.Zero && sourceCurrencyCode.Id != targetCurrencyCode.Id)
-            {
-                result = ConvertToPrimaryExchangeRateCurrency(result, sourceCurrencyCode);
-                result = ConvertFromPrimaryExchangeRateCurrency(result, targetCurrencyCode);
-            }
-            return result;
-        }
-
-        /// <summary>
-        /// Converts to primary exchange rate currency 
-        /// </summary>
-        /// <param name="amount">Amount</param>
-        /// <param name="sourceCurrencyCode">Source currency code</param>
-        /// <returns>Converted value</returns>
-        public virtual decimal ConvertToPrimaryExchangeRateCurrency(decimal amount, Currency sourceCurrencyCode)
-        {
-            if (sourceCurrencyCode == null)
-                throw new ArgumentNullException("sourceCurrencyCode");
-
-            var primaryExchangeRateCurrency = GetCurrencyById(_currencySettings.PrimaryExchangeRateCurrencyId);
-            if (primaryExchangeRateCurrency == null)
-                throw new Exception("Primary exchange rate currency cannot be loaded");
-
-            decimal result = amount; 
-            if (result != decimal.Zero && sourceCurrencyCode.Id != primaryExchangeRateCurrency.Id)
-            {
-                decimal exchangeRate = sourceCurrencyCode.Rate;
-                if (exchangeRate == decimal.Zero)
-                    throw new NopException(string.Format("Exchange rate not found for currency [{0}]", sourceCurrencyCode.Name));
-                result = result / exchangeRate;
-            }
-            return result;
-        }
-
-        /// <summary>
-        /// Converts from primary exchange rate currency
-        /// </summary>
-        /// <param name="amount">Amount</param>
-        /// <param name="targetCurrencyCode">Target currency code</param>
-        /// <returns>Converted value</returns>
-        public virtual decimal ConvertFromPrimaryExchangeRateCurrency(decimal amount, Currency targetCurrencyCode)
-        {
-            if (targetCurrencyCode == null)
-                throw new ArgumentNullException("targetCurrencyCode");
-
-            var primaryExchangeRateCurrency = GetCurrencyById(_currencySettings.PrimaryExchangeRateCurrencyId);
-            if (primaryExchangeRateCurrency == null)
-                throw new Exception("Primary exchange rate currency cannot be loaded");
-
-            decimal result = amount;
-            if (result != decimal.Zero && targetCurrencyCode.Id != primaryExchangeRateCurrency.Id)
-            {
-                decimal exchangeRate = targetCurrencyCode.Rate;
-                if (exchangeRate == decimal.Zero)
-                    throw new NopException(string.Format("Exchange rate not found for currency [{0}]", targetCurrencyCode.Name));
-                result = result * exchangeRate;
-            }
-            return result;
         }
 
         /// <summary>
@@ -303,14 +174,18 @@ namespace Nop.Services.Directory
         /// </summary>
         /// <param name="amount">Amount</param>
         /// <param name="sourceCurrencyCode">Source currency code</param>
-        /// <returns>Converted value</returns>
-        public virtual decimal ConvertToPrimaryStoreCurrency(decimal amount, Currency sourceCurrencyCode)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the converted value
+        /// </returns>
+        public virtual async Task<decimal> ConvertToPrimaryStoreCurrencyAsync(decimal amount, Currency sourceCurrencyCode)
         {
             if (sourceCurrencyCode == null)
-                throw new ArgumentNullException("sourceCurrencyCode");
+                throw new ArgumentNullException(nameof(sourceCurrencyCode));
 
-            var primaryStoreCurrency = GetCurrencyById(_currencySettings.PrimaryStoreCurrencyId);
-            var result = ConvertCurrency(amount, sourceCurrencyCode, primaryStoreCurrency);
+            var primaryStoreCurrency = await GetCurrencyByIdAsync(_currencySettings.PrimaryStoreCurrencyId);
+            var result = await ConvertCurrencyAsync(amount, sourceCurrencyCode, primaryStoreCurrency);
+            
             return result;
         }
 
@@ -319,58 +194,106 @@ namespace Nop.Services.Directory
         /// </summary>
         /// <param name="amount">Amount</param>
         /// <param name="targetCurrencyCode">Target currency code</param>
-        /// <returns>Converted value</returns>
-        public virtual decimal ConvertFromPrimaryStoreCurrency(decimal amount, Currency targetCurrencyCode)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the converted value
+        /// </returns>
+        public virtual async Task<decimal> ConvertFromPrimaryStoreCurrencyAsync(decimal amount, Currency targetCurrencyCode)
         {
-            var primaryStoreCurrency = GetCurrencyById(_currencySettings.PrimaryStoreCurrencyId);
-            var result = ConvertCurrency(amount, primaryStoreCurrency, targetCurrencyCode);
+            var primaryStoreCurrency = await GetCurrencyByIdAsync(_currencySettings.PrimaryStoreCurrencyId);
+            var result = await ConvertCurrencyAsync(amount, primaryStoreCurrency, targetCurrencyCode);
+            
             return result;
         }
 
-        #endregion
-        
-        #region Exchange rate providers
-
         /// <summary>
-        /// Load active exchange rate provider
+        /// Converts currency
         /// </summary>
-        /// <param name="customer">Load records allowed only to a specified customer; pass null to ignore ACL permissions</param>
-        /// <returns>Active exchange rate provider</returns>
-        public virtual IExchangeRateProvider LoadActiveExchangeRateProvider(Customer customer = null)
+        /// <param name="amount">Amount</param>
+        /// <param name="sourceCurrencyCode">Source currency code</param>
+        /// <param name="targetCurrencyCode">Target currency code</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the converted value
+        /// </returns>
+        public virtual async Task<decimal> ConvertCurrencyAsync(decimal amount, Currency sourceCurrencyCode, Currency targetCurrencyCode)
         {
-            var exchangeRateProvider = LoadExchangeRateProviderBySystemName(_currencySettings.ActiveExchangeRateProviderSystemName);
-            if (exchangeRateProvider == null || !_pluginFinder.AuthorizedForUser(exchangeRateProvider.PluginDescriptor, customer))
-                exchangeRateProvider = LoadAllExchangeRateProviders(customer).FirstOrDefault();
+            if (sourceCurrencyCode == null)
+                throw new ArgumentNullException(nameof(sourceCurrencyCode));
 
-            return exchangeRateProvider;
+            if (targetCurrencyCode == null)
+                throw new ArgumentNullException(nameof(targetCurrencyCode));
+
+            var result = amount;
+
+            if (result == decimal.Zero || sourceCurrencyCode.Id == targetCurrencyCode.Id)
+                return result;
+
+            result = await ConvertToPrimaryExchangeRateCurrencyAsync(result, sourceCurrencyCode);
+            result = await ConvertFromPrimaryExchangeRateCurrencyAsync(result, targetCurrencyCode);
+            return result;
         }
 
         /// <summary>
-        /// Load exchange rate provider by system name
+        /// Converts to primary exchange rate currency 
         /// </summary>
-        /// <param name="systemName">System name</param>
-        /// <returns>Found exchange rate provider</returns>
-        public virtual IExchangeRateProvider LoadExchangeRateProviderBySystemName(string systemName)
+        /// <param name="amount">Amount</param>
+        /// <param name="sourceCurrencyCode">Source currency code</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the converted value
+        /// </returns>
+        public virtual async Task<decimal> ConvertToPrimaryExchangeRateCurrencyAsync(decimal amount, Currency sourceCurrencyCode)
         {
-            var descriptor = _pluginFinder.GetPluginDescriptorBySystemName<IExchangeRateProvider>(systemName);
-            if (descriptor != null)
-                return descriptor.Instance<IExchangeRateProvider>();
+            if (sourceCurrencyCode == null)
+                throw new ArgumentNullException(nameof(sourceCurrencyCode));
 
-            return null;
+            var primaryExchangeRateCurrency = await GetCurrencyByIdAsync(_currencySettings.PrimaryExchangeRateCurrencyId);
+            if (primaryExchangeRateCurrency == null)
+                throw new Exception("Primary exchange rate currency cannot be loaded");
+
+            var result = amount;
+            if (result == decimal.Zero || sourceCurrencyCode.Id == primaryExchangeRateCurrency.Id)
+                return result;
+
+            var exchangeRate = sourceCurrencyCode.Rate;
+            if (exchangeRate == decimal.Zero)
+                throw new NopException($"Exchange rate not found for currency [{sourceCurrencyCode.Name}]");
+            result = result / exchangeRate;
+
+            return result;
         }
 
         /// <summary>
-        /// Load all exchange rate providers
+        /// Converts from primary exchange rate currency
         /// </summary>
-        /// <param name="customer">Load records allowed only to a specified customer; pass null to ignore ACL permissions</param>
-        /// <returns>Exchange rate providers</returns>
-        public virtual IList<IExchangeRateProvider> LoadAllExchangeRateProviders(Customer customer = null)
+        /// <param name="amount">Amount</param>
+        /// <param name="targetCurrencyCode">Target currency code</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the converted value
+        /// </returns>
+        public virtual async Task<decimal> ConvertFromPrimaryExchangeRateCurrencyAsync(decimal amount, Currency targetCurrencyCode)
         {
-            var exchangeRateProviders = _pluginFinder.GetPlugins<IExchangeRateProvider>(customer: customer);
+            if (targetCurrencyCode == null)
+                throw new ArgumentNullException(nameof(targetCurrencyCode));
 
-            return exchangeRateProviders.OrderBy(tp => tp.PluginDescriptor).ToList();
+            var primaryExchangeRateCurrency = await GetCurrencyByIdAsync(_currencySettings.PrimaryExchangeRateCurrencyId);
+            if (primaryExchangeRateCurrency == null)
+                throw new Exception("Primary exchange rate currency cannot be loaded");
+
+            var result = amount;
+            if (result == decimal.Zero || targetCurrencyCode.Id == primaryExchangeRateCurrency.Id)
+                return result;
+
+            var exchangeRate = targetCurrencyCode.Rate;
+            if (exchangeRate == decimal.Zero)
+                throw new NopException($"Exchange rate not found for currency [{targetCurrencyCode.Name}]");
+            result = result * exchangeRate;
+
+            return result;
         }
-        
+
         #endregion
 
         #endregion

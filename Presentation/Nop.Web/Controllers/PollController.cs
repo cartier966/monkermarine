@@ -1,11 +1,12 @@
 ﻿using System;
-using System.Linq;
-using System.Web.Mvc;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
 using Nop.Core;
-using Nop.Core.Domain.Customers;
 using Nop.Core.Domain.Polls;
+using Nop.Services.Customers;
 using Nop.Services.Localization;
 using Nop.Services.Polls;
+using Nop.Services.Stores;
 using Nop.Web.Factories;
 
 namespace Nop.Web.Controllers
@@ -14,99 +15,76 @@ namespace Nop.Web.Controllers
     {
         #region Fields
 
-        private readonly IPollModelFactory _pollModelFactory;
+        private readonly ICustomerService _customerService;
         private readonly ILocalizationService _localizationService;
-        private readonly IWorkContext _workContext;
+        private readonly IPollModelFactory _pollModelFactory;
         private readonly IPollService _pollService;
+        private readonly IStoreMappingService _storeMappingService;
+        private readonly IWorkContext _workContext;
 
         #endregion
 
-        #region Constructors
+        #region Ctor
 
-        public PollController(IPollModelFactory pollModelFactory,
-            ILocalizationService localizationService,
-            IWorkContext workContext,
-            IPollService pollService)
+        public PollController(ICustomerService customerService, 
+            ILocalizationService localizationService, 
+            IPollModelFactory pollModelFactory,
+            IPollService pollService,
+            IStoreMappingService storeMappingService,
+            IWorkContext workContext)
         {
-            this._pollModelFactory = pollModelFactory;
-            this._localizationService = localizationService;
-            this._workContext = workContext;
-            this._pollService = pollService;
+            _customerService = customerService;
+            _localizationService = localizationService;
+            _pollModelFactory = pollModelFactory;
+            _pollService = pollService;
+            _storeMappingService = storeMappingService;
+            _workContext = workContext;
         }
 
         #endregion
 
         #region Methods
 
-        [ChildActionOnly]
-        public virtual ActionResult PollBlock(string systemKeyword)
-        {
-            if (String.IsNullOrWhiteSpace(systemKeyword))
-                return Content("");
-
-            var model = _pollModelFactory.PreparePollModelBySystemName(systemKeyword);
-            if (model == null)
-                return Content("");
-
-            return PartialView(model);
-        }
-
         [HttpPost]
-        [ValidateInput(false)]
-        public virtual ActionResult Vote(int pollAnswerId)
+        [IgnoreAntiforgeryToken]
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> Vote(int pollAnswerId)
         {
-            var pollAnswer = _pollService.GetPollAnswerById(pollAnswerId);
+            var pollAnswer = await _pollService.GetPollAnswerByIdAsync(pollAnswerId);
             if (pollAnswer == null)
-                return Json(new
-                {
-                    error = "No poll answer found with the specified id",
-                });
+                return Json(new { error = "No poll answer found with the specified id" });
 
-            var poll = pollAnswer.Poll;
-            if (!poll.Published)
-                return Json(new
-                {
-                    error = "Poll is not available",
-                });
+            var poll = await _pollService.GetPollByIdAsync(pollAnswer.PollId);
 
-            if (_workContext.CurrentCustomer.IsGuest() && !poll.AllowGuestsToVote)
-                return Json(new
-                {
-                    error = _localizationService.GetResource("Polls.OnlyRegisteredUsersVote"),
-                });
+            if (!poll.Published || !await _storeMappingService.AuthorizeAsync(poll))
+                return Json(new { error = "Poll is not available" });
 
-            bool alreadyVoted = _pollService.AlreadyVoted(poll.Id, _workContext.CurrentCustomer.Id);
+            if (await _customerService.IsGuestAsync(await _workContext.GetCurrentCustomerAsync()) && !poll.AllowGuestsToVote)
+                return Json(new { error = await _localizationService.GetResourceAsync("Polls.OnlyRegisteredUsersVote") });
+
+            var alreadyVoted = await _pollService.AlreadyVotedAsync(poll.Id, (await _workContext.GetCurrentCustomerAsync()).Id);
             if (!alreadyVoted)
             {
                 //vote
-                pollAnswer.PollVotingRecords.Add(new PollVotingRecord
+                await _pollService.InsertPollVotingRecordAsync(new PollVotingRecord
                 {
                     PollAnswerId = pollAnswer.Id,
-                    CustomerId = _workContext.CurrentCustomer.Id,
+                    CustomerId = (await _workContext.GetCurrentCustomerAsync()).Id,
                     CreatedOnUtc = DateTime.UtcNow
                 });
+
                 //update totals
-                pollAnswer.NumberOfVotes = pollAnswer.PollVotingRecords.Count;
-                _pollService.UpdatePoll(poll);
+                pollAnswer.NumberOfVotes = (await _pollService.GetPollVotingRecordsByPollAnswerAsync(pollAnswer.Id)).Count;
+                await _pollService.UpdatePollAnswerAsync(pollAnswer);
+                await _pollService.UpdatePollAsync(poll);
             }
 
             return Json(new
             {
-                html = this.RenderPartialViewToString("_Poll", _pollModelFactory.PreparePollModel(poll, true)),
+                html = await RenderPartialViewToStringAsync("_Poll", await _pollModelFactory.PreparePollModelAsync(poll, true)),
             });
-        }
-        
-        [ChildActionOnly]
-        public virtual ActionResult HomePagePolls()
-        {
-            var model = _pollModelFactory.PrepareHomePagePollModels();
-            if (!model.Any())
-                Content("");
-
-            return PartialView(model);
         }
 
         #endregion
-
     }
 }

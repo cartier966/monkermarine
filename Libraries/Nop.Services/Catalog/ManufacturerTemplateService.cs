@@ -1,9 +1,8 @@
-using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
-using Nop.Core.Data;
+using System.Threading.Tasks;
 using Nop.Core.Domain.Catalog;
-using Nop.Services.Events;
+using Nop.Data;
 
 namespace Nop.Services.Catalog
 {
@@ -15,22 +14,14 @@ namespace Nop.Services.Catalog
         #region Fields
 
         private readonly IRepository<ManufacturerTemplate> _manufacturerTemplateRepository;
-        private readonly IEventPublisher _eventPublisher;
 
         #endregion
-        
+
         #region Ctor
 
-        /// <summary>
-        /// Ctor
-        /// </summary>
-        /// <param name="manufacturerTemplateRepository">Manufacturer template repository</param>
-        /// <param name="eventPublisher">Event published</param>
-        public ManufacturerTemplateService(IRepository<ManufacturerTemplate> manufacturerTemplateRepository,
-            IEventPublisher eventPublisher)
+        public ManufacturerTemplateService(IRepository<ManufacturerTemplate> manufacturerTemplateRepository)
         {
-            this._manufacturerTemplateRepository = manufacturerTemplateRepository;
-            this._eventPublisher = eventPublisher;
+            _manufacturerTemplateRepository = manufacturerTemplateRepository;
         }
 
         #endregion
@@ -41,28 +32,28 @@ namespace Nop.Services.Catalog
         /// Delete manufacturer template
         /// </summary>
         /// <param name="manufacturerTemplate">Manufacturer template</param>
-        public virtual void DeleteManufacturerTemplate(ManufacturerTemplate manufacturerTemplate)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task DeleteManufacturerTemplateAsync(ManufacturerTemplate manufacturerTemplate)
         {
-            if (manufacturerTemplate == null)
-                throw new ArgumentNullException("manufacturerTemplate");
-
-            _manufacturerTemplateRepository.Delete(manufacturerTemplate);
-
-            //event notification
-            _eventPublisher.EntityDeleted(manufacturerTemplate);
+            await _manufacturerTemplateRepository.DeleteAsync(manufacturerTemplate);
         }
 
         /// <summary>
         /// Gets all manufacturer templates
         /// </summary>
-        /// <returns>Manufacturer templates</returns>
-        public virtual IList<ManufacturerTemplate> GetAllManufacturerTemplates()
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the manufacturer templates
+        /// </returns>
+        public virtual async Task<IList<ManufacturerTemplate>> GetAllManufacturerTemplatesAsync()
         {
-            var query = from pt in _manufacturerTemplateRepository.Table
-                        orderby pt.DisplayOrder, pt.Id
-                        select pt;
+            var templates = await _manufacturerTemplateRepository.GetAllAsync(query =>
+            {
+                return from pt in query
+                    orderby pt.DisplayOrder, pt.Id
+                    select pt;
+            }, cache => default);
 
-            var templates = query.ToList();
             return templates;
         }
 
@@ -70,45 +61,35 @@ namespace Nop.Services.Catalog
         /// Gets a manufacturer template
         /// </summary>
         /// <param name="manufacturerTemplateId">Manufacturer template identifier</param>
-        /// <returns>Manufacturer template</returns>
-        public virtual ManufacturerTemplate GetManufacturerTemplateById(int manufacturerTemplateId)
+        /// <returns>
+        /// A task that represents the asynchronous operation
+        /// The task result contains the manufacturer template
+        /// </returns>
+        public virtual async Task<ManufacturerTemplate> GetManufacturerTemplateByIdAsync(int manufacturerTemplateId)
         {
-            if (manufacturerTemplateId == 0)
-                return null;
-
-            return _manufacturerTemplateRepository.GetById(manufacturerTemplateId);
+            return await _manufacturerTemplateRepository.GetByIdAsync(manufacturerTemplateId, cache => default);
         }
 
         /// <summary>
         /// Inserts manufacturer template
         /// </summary>
         /// <param name="manufacturerTemplate">Manufacturer template</param>
-        public virtual void InsertManufacturerTemplate(ManufacturerTemplate manufacturerTemplate)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task InsertManufacturerTemplateAsync(ManufacturerTemplate manufacturerTemplate)
         {
-            if (manufacturerTemplate == null)
-                throw new ArgumentNullException("manufacturerTemplate");
-
-            _manufacturerTemplateRepository.Insert(manufacturerTemplate);
-
-            //event notification
-            _eventPublisher.EntityInserted(manufacturerTemplate);
+            await _manufacturerTemplateRepository.InsertAsync(manufacturerTemplate);
         }
 
         /// <summary>
         /// Updates the manufacturer template
         /// </summary>
         /// <param name="manufacturerTemplate">Manufacturer template</param>
-        public virtual void UpdateManufacturerTemplate(ManufacturerTemplate manufacturerTemplate)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task UpdateManufacturerTemplateAsync(ManufacturerTemplate manufacturerTemplate)
         {
-            if (manufacturerTemplate == null)
-                throw new ArgumentNullException("manufacturerTemplate");
-
-            _manufacturerTemplateRepository.Update(manufacturerTemplate);
-
-            //event notification
-            _eventPublisher.EntityUpdated(manufacturerTemplate);
+            await _manufacturerTemplateRepository.UpdateAsync(manufacturerTemplate);
         }
-        
+
         #endregion
     }
 }

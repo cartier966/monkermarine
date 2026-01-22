@@ -1,11 +1,11 @@
 ﻿using System.Collections.Generic;
-using System.Web.Mvc;
-using Nop.Web.Framework;
-using Nop.Web.Framework.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Nop.Web.Framework.Mvc.ModelBinding;
+using Nop.Web.Framework.Models;
 
 namespace Nop.Plugin.Tax.FixedOrByCountryStateZip.Models
 {
-    public class ConfigurationModel : BaseNopModel
+    public record ConfigurationModel : BaseSearchModel
     {
         public ConfigurationModel()
         {
@@ -29,6 +29,8 @@ namespace Nop.Plugin.Tax.FixedOrByCountryStateZip.Models
         public decimal AddPercentage { get; set; }
 
         public bool CountryStateZipEnabled { get; set; }
+
+        public string TaxCategoriesCanNotLoadedError { get; set; }
 
         public IList<SelectListItem> AvailableStores { get; set; }
         public IList<SelectListItem> AvailableCountries { get; set; }

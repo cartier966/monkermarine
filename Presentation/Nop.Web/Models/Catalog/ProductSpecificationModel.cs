@@ -1,51 +1,29 @@
-﻿using Nop.Web.Framework.Mvc;
+﻿using System.Collections.Generic;
+using Nop.Web.Framework.Models;
 
 namespace Nop.Web.Models.Catalog
 {
     /// <summary>
-    /// Specification attribute model
+    /// Represents a product specification model
     /// </summary>
-    public partial class ProductSpecificationModel : BaseNopModel
+    public partial record ProductSpecificationModel : BaseNopModel
     {
-        /// <summary>
-        /// Specificartion attribute ID
-        /// </summary>
-        public int ProductId { get; set; }
+        #region Properties
 
         /// <summary>
-        /// Specificartion attribute ID
+        /// Gets or sets the grouped specification attribute models
         /// </summary>
-        public int AttributeId { get; set; }
+        public IList<ProductSpecificationAttributeGroupModel> Groups { get; set; }
 
-        /// <summary>
-        /// Specificartion attribute ID
-        /// </summary>
-        public int SpecificationAttributeOptionId { get; set; }
+        #endregion
 
-        /// <summary>
-        /// Specificartion attribute ID
-        /// </summary>
-        public int AttributeTypeId { get; set; }
+        #region Ctor
 
-        /// <summary>
-        /// Specificartion attribute ID
-        /// </summary>
-        public int SpecificationAttributeId { get; set; }
+        public ProductSpecificationModel()
+        {
+            Groups = new List<ProductSpecificationAttributeGroupModel>();
+        }
 
-        /// <summary>
-        /// Specificartion attribute name
-        /// </summary>
-        public string SpecificationAttributeName { get; set; }
-
-        /// <summary>
-        /// Option value
-        /// this value is already HTML encoded
-        /// </summary>
-        public string ValueRaw { get; set; }
-
-        /// <summary>
-        /// Option color (if specified). Used to display color squares
-        /// </summary>
-        public string ColorSquaresRgb { get; set; }
+        #endregion
     }
 }

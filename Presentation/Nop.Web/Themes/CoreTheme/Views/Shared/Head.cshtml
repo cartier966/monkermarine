@@ -1,42 +1,30 @@
-﻿@using Nop.Core;
-@using Nop.Core.Domain
-@using Nop.Core.Infrastructure;
-@using Nop.Web.Framework.Themes
+﻿@using Nop.Core
+@using Nop.Services.Helpers
 @using Nop.Web.Framework.UI
+@inject IWorkContext workContext
+@inject IThemeContext themeContext
+@inject IUserAgentHelper userAgentHelper
 @{
-    var supportRtl = EngineContext.Current.Resolve<IWorkContext>().WorkingLanguage.Rtl;
-    var themeName = EngineContext.Current.Resolve<IThemeContext>().WorkingThemeName;
-    
-    //we do not support responsive for RTL yet
-    //if (supportRtl)
-    //{
-    //    supportResponsive = false;
-    //}
-    //add browser specific CSS files
-    var browser = Request.Browser;
-    var isIeEightOrLess = false;
-    if (browser.Browser == "IE" && browser.MajorVersion <= 8)
-    {
-        isIeEightOrLess = true;
-    }
-    
+    var supportRtl = (await workContext.GetWorkingLanguageAsync()).Rtl;
+    var themeName = await themeContext.GetWorkingThemeNameAsync();
+
     //add main CSS file
     if (supportRtl)
     {
-        //RTL is not supported by Core Theme
-        //Html.AppendCssFileParts("~/Themes/CoreTheme/Content/styles.rtl.css");
+        Html.AppendCssFileParts($"~/Themes/{themeName}/Content/css/theme.styles.responsive.rtl.css");
+        Html.AppendCssFileParts($"~/Themes/{themeName}/Content/css/theme.styles.rtl.css");
+        Html.AppendCssFileParts($"~/Themes/{themeName}/Content/css/bootstrap.min.rtl.css");
     }
     else
     {
-        <meta name="viewport" content="width=device-width, initial-scale=1" />   
-        Html.AppendCssFileParts(string.Format("~/Themes/CoreTheme/Content/css/theme-styles-responsive.css",themeName));
-        Html.AppendCssFileParts(string.Format("~/Themes/CoreTheme/Content/css/theme-styles.css",themeName));
-        Html.AppendCssFileParts(string.Format("~/Themes/CoreTheme/Content/css/font-awesome.min.css",themeName));
-        Html.AppendCssFileParts(string.Format("~/Themes/CoreTheme/Content/css/bootstrap.min.css",themeName));   
+        //Html.AppendCssFileParts($"~/Themes/{themeName}/Content/css/_theme.styles.responsive.css");
+        Html.AppendCssFileParts($"~/Themes/{themeName}/Content/css/theme.styles.responsive.css");
+       // Html.AppendCssFileParts($"~/Themes/{themeName}/Content/css/_theme.styles.css");
+        Html.AppendCssFileParts($"~/Themes/{themeName}/Content/css/theme.styles.css");
+        Html.AppendCssFileParts($"~/Themes/{themeName}/Content/css/bootstrap.min.css");
     }
-    if (isIeEightOrLess)
-    {
-        Html.AddScriptParts("~/Themes/CoreTheme/Content/js/selectivizr.min.js");
-        Html.AddScriptParts("~/Themes/CoreTheme/Content/js/respond.min.js");
-    }
+    Html.AppendCssFileParts($"~/Themes/{themeName}/Content/css/font-awesome.min.css");
+
+    //add jQuery UI css file
+    Html.AppendCssFileParts("~/lib_npm/jquery-ui-dist/jquery-ui.min.css");
 }

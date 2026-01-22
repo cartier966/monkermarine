@@ -1,0 +1,274 @@
+﻿@model FoxNetSoft.Plugin.Feed.Manager.Models.FeedRecModel
+@using Microsoft.AspNetCore.Routing
+@using FoxNetSoft.Plugin.Feed.Manager.Models
+<div class="cards-group">
+    @if (Model.Id > 0)
+    {
+        <script>
+            $(document).ready(function () {
+                $("#ExportGrouped").click(toggleSkipMainProduct);
+                $("#ExportProductCombinations").click(toggleSkipMainProduct);
+                toggleSkipMainProduct();
+            });
+
+            function toggleSkipMainProduct() {
+                if ($('#ExportGrouped').is(':checked') || $('#ExportProductCombinations').is(':checked')) {
+                    $('#pnlSkipMainProduct').showElement();
+                }
+                else {
+                    $('#pnlSkipMainProduct').hideElement();
+                }
+            }
+        </script>
+        <div class="card card-default">
+            <div class="card-body">
+                <div class="form-group row">
+                    <div class="col-md-3">
+                        <nop-label asp-for="ExportGrouped" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="ExportGrouped" />
+                        <span asp-validation-for="ExportGrouped"></span>
+                    </div>
+                </div>
+                <div class="form-group row">
+                    <div class="col-md-3">
+                        <nop-label asp-for="ExportProductCombinations" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="ExportProductCombinations" />
+                        <span asp-validation-for="ExportProductCombinations"></span>
+                    </div>
+                </div>
+                <div class="form-group row" id="pnlSkipMainProduct">
+                    <div class="col-md-3">
+                        <nop-label asp-for="SkipMainProduct" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="SkipMainProduct" />
+                        <span asp-validation-for="SkipMainProduct"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card card-default">
+            <div class="card-body">
+                <div id="pnlProductFilter">
+                    <div style="width:73%;float:right">
+                        <p>
+                            <b>@T("Admin.FoxNetSoft.Plugin.Feed.Manager.Categories.Manage")</b>
+                        </p>
+                        @await Html.PartialAsync("Table", new DataTablesModel
+                   {
+                       Name = "categoryfilter-grid",
+                       UrlRead = new DataUrl("CategoryFilterList", "Feeds", new RouteValueDictionary { ["feedId"] = Model.Id }),
+                       UrlDelete = new DataUrl("CategoryFilterDelete", "Feeds", new RouteValueDictionary { ["feedId"] = Model.Id }),
+                       Paging = false,
+                       ColumnCollection = new List<ColumnProperty>
+{
+             new ColumnProperty(nameof(FeedProductCategoryFilterModel.Published))
+         {
+             Title = T("Admin.Catalog.Categories.Fields.Published").Text,
+                                             Width = "70",
+                                ClassName = NopColumnClassDefaults.CenterAll,
+                                Render = new RenderBoolean()
+         },
+         new ColumnProperty(nameof(FeedProductCategoryFilterModel.CategoryName))
+         {
+             Title = T("Admin.Catalog.Categories.Fields.Name").Text,
+              Width = "500"
+         },
+         new ColumnProperty(nameof(FeedProductCategoryFilterModel.CategoryId))
+         {
+             Title = T("Admin.Common.View").Text,
+             Width = "150",
+             ClassName = NopColumnClassDefaults.Button,
+             Render = new RenderButtonView(new DataUrl("~/Admin/Category/Edit/", nameof(FeedProductCategoryFilterModel.CategoryId)))
+         },
+        new ColumnProperty(nameof(FeedProductCategoryFilterModel.CategoryMap))
+        {
+            Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.CategoryMap").Text,
+            Width = "500",
+            ClassName = NopColumnClassDefaults.CenterAll,
+            Visible = Model.AvailableDefaultMapCategories.Count>1
+        },
+        new ColumnProperty(nameof(FeedProductCategoryFilterModel.TypeActiveValue))
+        {
+            Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.TypeActive").Text,
+            Width = "80",
+            ClassName = NopColumnClassDefaults.CenterAll
+        },
+        new ColumnProperty(nameof(FeedProductCategoryFilterModel.DefaultValuesHTML))
+        {
+            Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.DefaulValues").Text,
+            Width = "500",
+            Encode=false
+        },
+                        new ColumnProperty(nameof(FeedProductCategoryFilterModel.Id))
+                {
+                    Title = T("Admin.Common.Edit").Text,
+                    ClassName = NopColumnClassDefaults.Button,
+                    Width = "100",
+                    Render = new RenderCustom("renderColumnCategoryFilterEdit")
+                },
+                           new ColumnProperty(nameof(FeedProductCategoryFilterModel.Id))
+                           {
+                               Title = T("Admin.Common.Delete").Text,
+                               Width = "100",
+                               Render = new RenderButtonRemove(T("Admin.Common.Delete").Text),
+                               ClassName = NopColumnClassDefaults.Button
+                           }
+                       }
+                   })
+
+                        <p>
+                            <b>@T("Admin.Catalog.Products")</b>
+                        </p>
+
+                        @await Html.PartialAsync("Table", new DataTablesModel
+                   {
+                       Name = "productfilter-grid",
+                       UrlRead = new DataUrl("ProductFilterList", "Feeds", new RouteValueDictionary { ["feedId"] = Model.Id }),
+                       UrlDelete = new DataUrl("ProductFilterDelete", "Feeds", new RouteValueDictionary { ["feedId"] = Model.Id }),
+                       Paging = false,
+                       ColumnCollection = new List<ColumnProperty>
+{
+             new ColumnProperty(nameof(FeedProductCategoryFilterModel.Published))
+         {
+             Title = T("Admin.Catalog.Products.Fields.Published").Text,
+                                             Width = "70",
+                                ClassName = NopColumnClassDefaults.CenterAll,
+                                Render = new RenderBoolean()
+         },
+         new ColumnProperty(nameof(FeedProductCategoryFilterModel.ProductName))
+         {
+             Title = T("Admin.Catalog.Products.Fields.Name").Text,
+              Width = "500"
+         },
+         new ColumnProperty(nameof(FeedProductCategoryFilterModel.ProductId))
+         {
+             Title = T("Admin.Common.View").Text,
+             Width = "150",
+             ClassName = NopColumnClassDefaults.Button,
+             Render = new RenderButtonView(new DataUrl("~/Admin/Product/Edit/", nameof(FeedProductCategoryFilterModel.ProductId)))
+         },
+        new ColumnProperty(nameof(FeedProductCategoryFilterModel.CategoryMap))
+        {
+            Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.CategoryMap").Text,
+            Width = "500",
+            ClassName = NopColumnClassDefaults.CenterAll,
+            Visible = Model.AvailableDefaultMapCategories.Count>1
+        },
+        new ColumnProperty(nameof(FeedProductCategoryFilterModel.TypeActiveValue))
+        {
+            Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.TypeActive").Text,
+            Width = "80",
+            ClassName = NopColumnClassDefaults.CenterAll
+        },
+        new ColumnProperty(nameof(FeedProductCategoryFilterModel.DefaultValuesHTML))
+        {
+            Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.Fields.DefaulValues").Text,
+            Width = "500",
+            Encode=false
+        },
+                        new ColumnProperty(nameof(FeedProductCategoryFilterModel.Id))
+                {
+                    Title = T("Admin.Common.Edit").Text,
+                    ClassName = NopColumnClassDefaults.Button,
+                    Width = "100",
+                    Render = new RenderCustom("renderColumnProductFilterEdit")
+                },
+                           new ColumnProperty(nameof(FeedProductCategoryFilterModel.Id))
+                           {
+                               Title = T("Admin.Common.Delete").Text,
+                               Width = "100",
+                               Render = new RenderButtonRemove(T("Admin.Common.Delete").Text),
+                               ClassName = NopColumnClassDefaults.Button
+                           }
+                       }
+                   })
+                    </div>
+                    <div style="width:25%;float:left;">
+                        <p>
+                            <span class="k-in" style="cursor: pointer;" onclick="fnsFeedTreeRefresh(0); return false;">
+                                Root
+                            </span>
+                        </p>
+                        <div id="category-treeview"></div>
+
+                        <script>
+                $(document).ready(function () {
+                    $('#category-treeview').jstree({
+                        'core': {
+                            "animation": 0,
+                            "check_callback": true,
+                            "themes": { "stripes": true },
+                            'data': {
+                                'url': function (node) {
+                                    return node.id === '#' ?
+                                        '@Html.Raw(Url.Action("JSTreeTreeLoadChildren", "Feeds", new RouteValueDictionary { {"feedId" , Model.Id} }))' :
+                                        '@Html.Raw(Url.Action("JSTreeTreeLoadChildren", "Feeds", new RouteValueDictionary { {"feedId" , Model.Id} }))';
+                                },
+                                'data': function (node) {
+                                    return { 'id': node.id };
+                                }
+                            },
+                            worker: false
+                        }
+                    });
+                    $('#category-treeview').on("select_node.jstree", function (e, data) {
+                        fnsFeedTreeRefresh(data.node.id);
+                    });
+                });
+
+                function fnsFeedTreeRefresh(categoryId) {
+                    var urlCategory = "@Html.Raw(Url.Action("CategoryFilterList", "Feeds", new RouteValueDictionary { {"feedId" , Model.Id} }))";
+                    var urlProduct = "@Html.Raw(Url.Action("ProductFilterList", "Feeds", new RouteValueDictionary { {"feedId" , Model.Id} }))";
+
+                    $("#categoryfilter-grid").DataTable().ajax.url(urlCategory + "&categoryId=" + categoryId);
+                    updateTable('#categoryfilter-grid');
+
+                    $("#productfilter-grid").DataTable().ajax.url(urlProduct + "&categoryId=" + categoryId);
+                    updateTable('#productfilter-grid');
+                }
+                        </script>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-footer">
+                <input type="submit" id="btnRefreshCategory" name="btnRefreshCategory" style="display: none" />
+                <input type="submit" id="btnRefreshProduct" name="btnRefreshProduct" style="display: none" />
+                <script>
+                    function renderColumnCategoryFilterEdit(data, type, row, meta) {
+                        return '<button onclick=\"javascript:OpenWindow(\'@Url.Content("~/Admin/Feeds/ProductFilterValuesEditPopup?feedId=")' + row.FeedId + '&productId=' + row.ProductId + '&categoryId=' + row.CategoryId + '&feedProductId=' + row.FeedProductId + '&feedCategoryId=' + row.FeedCategoryId +'&btnId=btnRefreshCategory&formId=feed-form\', 800, 800, true); return false;\" class="btn btn-default"><i class="fa fa-pencil"></i>@T("Admin.Common.Edit")</button>';
+                    }
+                    function renderColumnProductFilterEdit(data, type, row, meta) {
+                        return '<button onclick=\"javascript:OpenWindow(\'@Url.Content("~/Admin/Feeds/ProductFilterValuesEditPopup?feedId=")' + row.FeedId + '&productId=' + row.ProductId + '&categoryId=' + row.CategoryId + '&feedProductId=' + row.FeedProductId + '&feedCategoryId=' + row.FeedCategoryId +'&btnId=btnRefreshProduct&formId=feed-form\', 800, 800, true); return false;\" class="btn btn-default"><i class="fa fa-pencil"></i>@T("Admin.Common.Edit")</button>';
+                    }
+
+                    $(document).ready(function () {
+                        $('#btnRefreshCategory').click(function () {
+                            //refresh grid
+                            updateTable('#categoryfilter-grid');
+                            return false;
+                        });
+                        $('#btnRefreshProduct').click(function () {
+                            //refresh grid
+                            updateTable('#productfilter-grid');
+                            return false;
+                        });
+                    });
+                </script>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card card-default">
+            <div class="card-body">
+                @T("Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.SaveBeforeEdit")
+            </div>
+        </div>
+    }
+</div>

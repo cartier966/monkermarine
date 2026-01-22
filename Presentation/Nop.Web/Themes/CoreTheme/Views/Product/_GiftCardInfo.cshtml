@@ -1,14 +1,16 @@
 ﻿@model ProductDetailsModel.GiftCardModel
-@using Nop.Web.Models.Catalog;
 @if (Model.IsGiftCard)
 {
     <div class="giftcard">
             <div class="form-group row">
                 <div class="col-sm-4 col-md-4">
-                    @Html.LabelFor(model => model.RecipientName, new { @class= "control-label" }, ":")
+                    <label class= "control-label" asp-for="RecipientName" asp-postfix=":"></label>
                 </div>
-                <div class="col-sm-8 col-md-8">
-                    @Html.TextBoxFor(model => model.RecipientName, new { @class = "recipient-name form-control" })
+                <div class="col-xs-11 col-sm-7 col-md-7">
+                    <input asp-for="RecipientName" class="recipient-name form-control" />
+                </div>
+                <div class="col-sm-1 col-md-1">
+                    <nop-required />
                 </div>
             </div>
 
@@ -16,38 +18,47 @@
             {
                 <div class="form-group row">
                     <div class="col-sm-4 col-md-4">
-                        @Html.LabelFor(model => model.RecipientEmail, new {@class="control-label" }, ":")
+                        <label class="control-label" asp-for="RecipientEmail" asp-postfix=":"></label>
                     </div>
-                    <div class="col-sm-8 col-md-8">
-                        @Html.TextBoxFor(model => model.RecipientEmail, new { @class = "recipient-email form-control" })
+                    <div class="col-xs-11 col-sm-7 col-md-7">
+                        <input asp-for="RecipientEmail" class="recipient-email form-control" />
+                    </div>
+                    <div class="col-sm-1 col-md-1">
+                        <nop-required />
                     </div>
                 </div>
             }
             <div class="form-group row">
                 <div class="col-sm-4 col-md-4">
-                    @Html.LabelFor(model => model.SenderName, new { @class="control-label"}, ":")
+                    <label class="control-label" asp-for="SenderName" asp-postfix=":"></label>
                 </div>
-                <div class="col-sm-8 col-md-8">
-                    @Html.TextBoxFor(model => model.SenderName, new { @class = "sender-name form-control" })
+                <div class="col-xs-11 col-sm-7 col-md-7">
+                    <input asp-for="SenderName" class="sender-name form-control" />
                 </div> 
+                <div class="col-sm-1 col-md-1">
+                    <nop-required />
+                </div>
             </div>
             @if (Model.GiftCardType == Nop.Core.Domain.Catalog.GiftCardType.Virtual)
             {
                 <div class="form-group row">
                     <div class="col-sm-4 col-md-4">
-                        @Html.LabelFor(model => model.SenderEmail, new {@class="control-label" }, ":")
+                        <label class="control-label" asp-for="SenderEmail" asp-postfix=":"></label>
                     </div>
-                    <div class="col-sm-8 col-md-8">
-                        @Html.TextBoxFor(model => model.SenderEmail, new { @class = "sender-email form-control" })
-                    </div>           
+                    <div class="col-xs-11 col-sm-7 col-md-7">
+                        <input asp-for="SenderEmail" class="sender-email form-control" />
+                    </div>
+                    <div class="col-sm-1 col-md-1">
+                        <nop-required />
+                    </div>
                 </div>
             }
             <div class="form-group row">
                 <div class="col-sm-4 col-md-4">
-                    @Html.LabelFor(model => model.Message, new {@class="control-label" }, ":")
+                    <label class="control-label" asp-for="Message" asp-postfix=":"></label>
                 </div>
                 <div class="col-sm-8 col-md-8">
-                    @Html.TextAreaFor(model => model.Message, new { @class = "message form-control" })
+                    <textarea asp-for="Message" class="message form-control"></textarea>
                 </div>
             </div>
     </div>

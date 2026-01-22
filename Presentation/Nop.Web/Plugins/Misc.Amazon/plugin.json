@@ -1,0 +1,16 @@
+﻿{
+  "Group": "nop4you",
+  "FriendlyName": "Amazon MWS Integration",
+  "SupportedVersions": [
+    "4.40"
+  ],
+  "Author": "nop4you.com",
+  "DisplayOrder": 1,
+  "FileName": "Nop.Plugin.Misc.Amazon.dll",
+  "Description": "Amazon MWS Integration",
+  "LimitedToStores": [],
+  "LimitedToCustomerRoles": [],
+  "DependsOnSystemNames": [],
+  "SystemName": "Misc.Amazon",
+  "Version": "4.40.002"
+}

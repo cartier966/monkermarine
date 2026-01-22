@@ -1,0 +1,517 @@
+﻿<Language Name="English">
+  <LocaleResource Name="Admin.Configuration.Languages.Resources.Install">
+    <Value>Reinstall string resources</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.ApplicationName">
+    <Value>Application Name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.AmazonMessage.Fields.MessageId">
+    <Value>ID</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.AmazonMessage.Fields.ProductSKU">
+    <Value>SKU</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.AmazonMessage.Fields.MessageType">
+    <Value>Type</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.AmazonMessage.Fields.Code">
+    <Value>Code</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.AmazonMessage.Fields.MessageText">
+    <Value>Content</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Category.CategoryName">
+    <Value>Category name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Category.Select">
+    <Value>Selected category</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Category.Fields.AmazonCategoryName">
+    <Value>Amazon categoryName name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Category.Fields.AmazonProductType">
+    <Value>Product Type</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Category.Fields.AmazonTaxCode">
+    <Value>Amazon Tax Code</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Category.Fields.ItemType">
+    <Value>ItemType</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Category.Fields.ItemType.hint">
+    <Value>Pre-defined value that specifies where the product should appear within the Amazon browse structure</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Category.Keywords">
+    <Value>Keywords</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Category.SaveCategory">
+    <Value>Save Category</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Category.CategoryName.Hint">
+    <Value>The name of the category</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Category.Fields.AmazonCategoryName.Hint">
+    <Value>The name of the category in Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Category.Fields.AmazonProductType.Hint">
+    <Value>The type of the product</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Category.Fields.AmazonTaxCode.Hint">
+    <Value>The tax code taken from Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Category.Fields.ItemType.Hint">
+    <Value>Pre-defined value that specifies where the product should appear within the Amazon browse structure</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Category.Keywords.Hint">
+    <Value>The item-type specific keywords</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.AmazonMessageEachMinutes">
+    <Value>Check status in Amazon - Message Each Minutes</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.AmazonMessageEachMinutes.Hint">
+    <Value>Time interval for statuses updates (in minutes)</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.Country">
+    <Value>Country</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.Country.Hint">
+    <Value>Country for Amazon marketplace e.g. for UK http://www.amazon.co.uk/</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.ImportOrderEachMinutes">
+    <Value>Order import minutes interval</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.ImportOrderEachMinutes.Hint">
+    <Value>Specify the number of minutes to pass every orders import from Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.ImportedOrderPaymentStatus">
+    <Value>Imported Order Payment Status</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.ImportedOrderPaymentStatus.Hint">
+    <Value>Payment status of imported orders</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.ImportedOrdersStoreId">
+    <Value>Imported Orders Store</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.ImportedOrdersStoreId.Hint">
+    <Value>Store orders are imported to from Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.LastImportOrderDate">
+    <Value>Last order import time</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.LastImportOrderDate.Hint">
+    <Value>The last time the orders were imported from Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.PricePercentSentToAmazon">
+    <Value>Price Percent Sent To Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.PricePercentSentToAmazon.Hint">
+    <Value>The percent factor product price is sent to Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.DefaultShippingMethod">
+    <Value>Default shipping method</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.DefaultShippingMethod.Hint">
+    <Value>The default shipping method that is assigned to the order while it is imported from Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.DefaultCourierName">
+    <Value>Default courier name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.DefaultCourierName.Hint">
+    <Value>The default courier name set when the order is shipped</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.SendEmail">
+    <Value>Send Email</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.SendEmail.Hint">
+    <Value>Send an email to imported orders’ customers</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.SendProductWithPricePictureStock">
+    <Value>Send product - with price/picture/stock - one click</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.SendProductWithPricePictureStock.Hint">
+    <Value>Check this option if you want to send price, picture and stock quantity during product uploading to Amazon.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.SetOrderCustomersRegistered">
+    <Value>Set Order Customers Registered</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.SetOrderCustomersRegistered.Hint">
+    <Value>Create imported orders customers as registered, not guests</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.TSDLanguage">
+    <Value>TSDLanguage</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.TaskEnabledAmazonMessage">
+    <Value>Task Enabled - Check status in Amazon - Message</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.TaskEnabledAmazonMessage.Hint">
+    <Value>Enables service for statuses updates from Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.TaskEnabledImportOrder">
+    <Value>Task Enabled - import order from Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.TaskEnabledImportOrder.Hint">
+    <Value>Whether to enable orders import from Amazon by a scheduled task</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.TaskEnabledUpdateStock">
+    <Value>Task Enabled - Update Stock in Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.TaskEnabledUpdateStock.Hint">
+    <Value>Enables service for stock updates in Amazon.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.UpdateStockEachMinutes">
+    <Value>Update stock in Amazon - Each Minutes</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.UpdateStockEachMinutes.Hint">
+    <Value>Time interval for stock updates (in minutes)</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.UseManufacturer">
+    <Value>Use Manufacturer</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.UseManufacturer.Hint">
+    <Value>Send Manufacturer during product uploading to Amazon.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.UseShortDescription">
+    <Value>Use Short Description</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.UseShortDescription.Hint">
+    <Value>Use Short Product Description instead of Full Description while sending product to Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.accessKeyId">
+    <Value>AccessKeyId from Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.accessKeyId.Hint">
+    <Value>AWS Access Key ID which you will get from Amazon MWS</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.merchantId">
+    <Value>MerchantId from Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.merchantId.Hint">
+    <Value>Merchand ID which you will get from Amazon MWS</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.secretAccessKey">
+    <Value>SecretAccessKey from Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.secretAccessKey.Hint">
+    <Value>Secret Key which you will get from Amazon MWS</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.ApplicationVersion">
+    <Value>Application Version</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.MarketplaceId">
+    <Value>Maketplace Id</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.ServiceUrl">
+    <Value>Service Url</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.TSDLanguage.Hint">
+    <Value>The language to use with the Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.BackToList">
+    <Value>back to messages list</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Check">
+    <Value>Check Status</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Fields.Feedtype">
+    <Value>Feed Type</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Fields.Lastcheck">
+    <Value>Last check</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Fields.Published">
+    <Value>Published</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Fields.ResultFromAmazon">
+    <Value>Result from amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Fields.SendCount">
+    <Value>Send count</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Fields.SendDate">
+    <Value>Send date</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Fields.Status">
+    <Value>Status</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Fields.Lastcheck.Hint">
+    <Value>Last check date and time</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Fields.Published.Hint">
+    <Value>Whether the product has been successfully published on Amazon website</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Fields.ResultFromAmazon.Hint">
+    <Value>The XML result from amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Fields.SendCount.Hint">
+    <Value>How many the product has been sent</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Fields.SendDate.Hint">
+    <Value>Date the product has been sent</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Fields.Status.Hint">
+    <Value>The status of the submission feed</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Log.Clear">
+    <Value>Clear log message</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Log.Cleared">
+    <Value>Amazon Message log cleared</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Log.ViewDetails">
+    <Value>View log details</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Messages">
+    <Value>Messages</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Order.Fields.AmazonItems">
+    <Value>Amazon items</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Order.Fields.AmazonOrderId">
+    <Value>Amazon order Id</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Order.Fields.AmazonPurchaseDate">
+    <Value>Amazon purchase date</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Order.Fields.Comments">
+    <Value>Comments</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Order.Fields.nopId">
+    <Value>nopCommerce OrderId</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Order.ConfirmDelete">
+    <Value>Are you sure you want to delete Order Amazon mapping?</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Order.Errors.NotMapped">
+    <Value>Order is not mapped to an Amazon order</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Order.Fulfill">
+    <Value>Fulfill Order</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Order.Details">
+    <Value>Amazon Order Details</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Orders">
+    <Value>Amazon orders</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.AjaxFailure">
+    <Value>Failed to perform request. Please refresh the page and try again.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.CheckStatus">
+    <Value>Check product status</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Errors.NoCategoryMapping">
+    <Value>Please set category mapping on the product category</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Errors.EmptyAssoctiatedGTIN">
+    <Value>Associated product's GTIN field is empty!</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Errors.EmptyAssoctiatedSKU">
+    <Value>Associated product's SKU field is empty!</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Errors.EmptyCombinationGTIN">
+    <Value>Attribute combination's GTIN field is empty!</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Errors.EmptyCombinationSKU">
+    <Value>Attribute combination's SKU field is empty!</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Errors.EmptyGTIN">
+    <Value>GTIN field is empty!</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Errors.EmptySKU">
+    <Value>SKU field is empty!</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Errors.EmptyXML">
+    <Value>The XML is empty!</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Errors.Fields.InvalidType">
+    <Value>{0}: the field type is invalid!</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Errors.Fields.Required">
+    <Value>{0}: field is required!</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Errors.Fields.TooLong">
+    <Value>{0}: the field content is too long!</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Errors.NoValidAttributeCombinations">
+    <Value>There are no attribute combinations matching the variation theme: {0}</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Errors.ProductIDDontExit">
+    <Value>Product ID does not exist: {0}</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.ASIN">
+    <Value>ASIN</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.Price">
+    <Value>Price</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.ASIN.Hint">
+    <Value>Amazon’s product id. If you want to connect your product with existing product on Amazon fill this field.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.Brand">
+    <Value>Brand</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.Brand.Hint">
+    <Value>Use this field if you want to send Brand to Amazon (nopCommerce does not support brands)</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.FeedSubmissionId">
+    <Value>Feed Submission Id</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.FeedSubmissionId.Hint">
+    <Value>The unique id of the submission which is returned from Amazon.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.ItemPackageQuantity">
+    <Value>Item Package Quantity</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.ItemPackageQuantity.Hint">
+    <Value>Use this field to indicate the number of units included in the item you are offering for sale, such that each unit is packaged for individual sale</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.NumberOfItems">
+    <Value>Number Of Items</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.NumberOfItems.Hint">
+    <Value>Use this field to indicate the number of discrete items included in the item you are offering for sale, such that each item is not packaged for individual sale. For example, if you are selling a case of 10 packages of socks, and each package contains 3 pairs of socks, the case would have ItemPackageQuantity = 10 and NumberOfItems = 30.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.ProductName">
+    <Value>Product name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.Name">
+    <Value>Product name</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.Description">
+    <Value>Description</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.BulletPoint">
+    <Value>Bullet Point</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.XMLData">
+    <Value>XMLData</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.productId">
+    <Value>Product</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.XMLData.Hint">
+    <Value>The XML data sent to Amazon</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.productId.Hint">
+    <Value>The link to the product edit view</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Response.FeedNotExits">
+    <Value>The provided feed doesn't exist!</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Response.NotSent">
+    <Value>Please send the product to Amazon first.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Response.PictureUpdated">
+    <Value>Product picture updated</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Response.PriceUpdated">
+    <Value>Product price updated</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Response.ProductSaved">
+    <Value>Product saved</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Response.Sent">
+    <Value>Product sent</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Response.StatusOK">
+    <Value>Status Ok, no error messages. Please check the product on Amazon.</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Response.StockUpdated">
+    <Value>Product stock updated</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Saveproduct">
+    <Value>Save product</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.SendAgainConfirm">
+    <Value>Item will be sent once again to Amazon, are you sure?</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.SendProduct">
+    <Value>Send product</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.UpdatePictureProduct">
+    <Value>Update picture</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.UpdatePriceProduct">
+    <Value>Update price</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.UpdateStockProduct">
+    <Value>Update stock</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Products">
+    <Value>Amazon Products</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Save.Error">
+    <Value>Please select categoryName and tax!</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Save.Success">
+    <Value>Save successful</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Settings.GlobalSettings">
+    <Value>Global settings</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Viewresult">
+    <Value>View result</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Message.Viewlogdetails">
+    <Value>Amazon log details</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.DefaultPrice">
+    <Value>Amazon price - (as percentage)</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.DefaultPrice.hint">
+    <Value>If you set 105, then product price will be higher by 5%</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.General">
+    <Value>Amazon account settings</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.ImportExport">
+    <Value>Settings Import/Export</Value>
+  </LocaleResource>
+  <LocaleResource Name="admin.amazon.category.fields.amazonitemtype">
+    <Value>Amazon item-type</Value>
+  </LocaleResource>
+  <LocaleResource Name="admin.amazon.category.fields.nopcategoryid">
+    <Value>nop Category Id</Value>
+  </LocaleResource>
+  <LocaleResource Name="admin.amazon.product.fields.price.hint">
+    <Value>Price</Value>
+  </LocaleResource>
+  <LocaleResource Name="admin.amazon.product.fields.condition">
+    <Value>Condition</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.SendAllPictures">
+    <Value>Send all pictures from the product</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Configuration.Fields.SendAllPictures.hint">
+    <Value>Send all pictures from the product</Value>
+  </LocaleResource>
+  <LocaleResource Name="Admin.Amazon.Product.Fields.BulletPoint.hint">
+    <Value>If you want to use more bullet point, use a semicolon to separate (field Bullet point)</Value>
+  </LocaleResource>
+
+  <LocaleResource Name="Nop4you.Plugin.Misc.Amazon.Help">
+    <Value>Help</Value>
+  </LocaleResource>
+  <LocaleResource Name="Nop4you.Plugin.Misc.Amazon.BuyFullVersion">
+    <Value>Buy full version</Value>
+  </LocaleResource>
+	<LocaleResource Name="Plugins.Widgets.nop4youplug.ReportBug">
+		<Value>Report bug</Value>
+	</LocaleResource>
+	<LocaleResource Name="Plugins.Widgets.nop4youplug.MorePlugins">
+		<Value>More plugins</Value>
+	</LocaleResource>
+	<LocaleResource Name="Plugins.Widgets.nop4youplug.TipJar">
+		<Value>Tip Jar</Value>
+	</LocaleResource>
+	<LocaleResource Name="Plugins.Widgets.nop4youplug.Help">
+		<Value>Support</Value>
+	</LocaleResource>
+	<LocaleResource Name="Plugins.Widgets.QuickMenu.Information">
+		<Value>Information</Value>
+	</LocaleResource>
+	<LocaleResource Name="Plugins.Widgets.QuickMenu.Configuration">
+		<Value>Configuration</Value>
+	</LocaleResource>
+</Language>
+

@@ -1,0 +1,232 @@
+@model FoxNetSoft.Plugin.Feed.Manager.Models.FeedAttributeModel
+@{
+    Layout = "_AdminPopupLayout";
+    //page title
+    ViewBag.PageTitle = string.Format(T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttributes.EditAttributeDetails").Text, Model.FeedCaption, Model.ParentFeedName);
+}
+@if (ViewBag.RefreshPage == true)
+{
+    <script>
+        try {window.opener.document.forms['@(ViewBag.formId)'].@(ViewBag.btnId).click();}
+        catch (e){}
+        window.close();
+    </script>
+}
+<form asp-controller="Feeds" asp-action="FeedAttributeValuesEditPopup"
+      asp-route-feedAttributeId="@Context.Request.Query["feedAttributeId"]"
+      asp-route-feedId="@Context.Request.Query["feedId"]"
+      asp-route-btnId="@Context.Request.Query["btnId"]"
+      asp-route-formId="@Context.Request.Query["formId"]">
+
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @string.Format(T("Admin.FoxNetSoft.Plugin.Feed.Manager.FeedAttributes.EditAttributeDetails").Text, Model.FeedCaption, Model.ParentFeedName)
+        </h1>
+        <div class="float-right">
+            <button type="submit" name="save" class="btn bg-blue">
+                <i class="fa fa-floppy-o"></i>
+                @T("Admin.Common.Save")
+            </button>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            $("#RowSourceType").change(function () {
+                var selectedItem = $(this).val();
+                if (selectedItem == "1") {
+                    $('#pnlRowSource').showElement();
+                }
+                else {
+                    $('#pnlRowSource').hideElement();
+                }
+            }).change();
+        })
+    </script>
+
+    <div asp-validation-summary="All"></div>
+    <input asp-for="Id" type="hidden" />
+    <input asp-for="FeedId" type="hidden" />
+
+    <div class="content">
+        <div class="form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default panel-popup">
+                    <div class="card-body">
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="Id" />
+                            </div>
+                            <div class="col-sm-9">
+                                <input class="form-control text-box single-line" id="Id" name="Id" value="@Model.Id" type="text" readonly="readonly">
+                                <span asp-validation-for="Id"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="FeedCaption" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="FeedCaption" />
+                                <span asp-validation-for="FeedCaption"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="FeedName" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="FeedName" />
+                                <span asp-validation-for="FeedName"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="FieldNameCode" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-select asp-for="FieldNameCode" asp-items="Model.AvailableFieldNames" />
+                                <span asp-validation-for="FieldNameCode"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="RowSourceType" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-select asp-for="RowSourceType" asp-items="Model.AvailableRowSourceTypes" />
+                                <span asp-validation-for="RowSourceType"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row" id="pnlRowSource">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="RowSource" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="RowSource" />
+                                <span asp-validation-for="RowSource"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="Prefix" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="Prefix" />
+                                <span asp-validation-for="Prefix"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="Suffix" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="Suffix" />
+                                <span asp-validation-for="Suffix"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="DefaultValue" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="DefaultValue" />
+                                <span asp-validation-for="DefaultValue"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="XPath" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="XPath" />
+                                <span asp-validation-for="XPath"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="XAttributeName" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="XAttributeName" />
+                                <span asp-validation-for="XAttributeName"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="XAttributeValue" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="XAttributeValue" />
+                                <span asp-validation-for="XAttributeValue"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="CharsLimit" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="CharsLimit" />
+                                <span asp-validation-for="CharsLimit"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="Required" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="Required" />
+                                <span asp-validation-for="Required"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="IgnoreNullOrEmpty" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="IgnoreNullOrEmpty" />
+                                <span asp-validation-for="IgnoreNullOrEmpty"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="UseCDATA" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="UseCDATA" />
+                                <span asp-validation-for="UseCDATA"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="ActionId" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-select asp-for="ActionId" asp-items="Model.AvailableActionNames" />
+                                <span asp-validation-for="ActionId"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="AttributeControlType" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-select asp-for="AttributeControlType" asp-items="Model.AvailableAttributeControlTypes" />
+                                <span asp-validation-for="AttributeControlType"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="AdvancedField" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="AdvancedField" />
+                                <span asp-validation-for="AdvancedField"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>

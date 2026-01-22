@@ -1,8 +1,8 @@
-﻿using Nop.Web.Framework.Mvc;
+﻿using Nop.Web.Framework.Models;
 
 namespace Nop.Web.Models.Common
 {
-    public partial class AdminHeaderLinksModel : BaseNopModel
+    public partial record AdminHeaderLinksModel : BaseNopModel
     {
         public string ImpersonatedCustomerName { get; set; }
         public bool IsCustomerImpersonated { get; set; }

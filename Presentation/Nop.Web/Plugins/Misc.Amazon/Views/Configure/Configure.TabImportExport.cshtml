@@ -1,0 +1,180 @@
+﻿@{
+    Layout = "";
+}
+
+@model ConfigurationModel
+@using Nop4you.Plugin.Misc.Amazon.Models;
+@using Nop.Web.Framework;
+@using Nop.Web.Framework.UI;
+
+
+
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="SendProductWithPricePictureStock" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="SendProductWithPricePictureStock" />
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="SendAllPictures" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="SendAllPictures" />
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="UseManufacturer" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="UseManufacturer" />
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="merchantId" />
+    </div>
+    <div class="col-md-9">
+        <nop-select asp-for="TSDLanguage" asp-items="Model.TSDLanguages" />
+    </div>
+</div>
+
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="UseShortDescription" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="UseShortDescription" />
+    </div>
+</div>
+
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="ImportedOrdersStoreId" />
+    </div>
+    <div class="col-md-9">
+        <nop-select asp-for="ImportedOrdersStoreId" asp-items="Model.AvailableStores" />
+    </div>
+</div>
+
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="ImportedOrderPaymentStatus" />
+    </div>
+    <div class="col-md-9">
+        <nop-select asp-for="ImportedOrderPaymentStatus" asp-items="Model.PaymentStatuses" />
+    </div>
+</div>
+
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="DefaultPrice" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="DefaultPrice" />
+    </div>
+</div>
+
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="SetOrderCustomersRegistered" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="SetOrderCustomersRegistered" />
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="SendEmail" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="SendEmail" />
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="TaskEnabledUpdateStock" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="TaskEnabledUpdateStock" />
+        <span asp-validation-for="TaskEnabledUpdateStock"></span>
+    </div>
+</div>
+<div class="form-group row" id="pnlUpdateStockEachMinutes">
+    <div class="col-md-3">
+        <nop-label asp-for="UpdateStockEachMinutes" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="UpdateStockEachMinutes" />
+        <span asp-validation-for="UpdateStockEachMinutes"></span>
+    </div>
+</div>
+
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="TaskEnabledAmazonMessage" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="TaskEnabledAmazonMessage" />
+        <span asp-validation-for="TaskEnabledAmazonMessage"></span>
+    </div>
+</div>
+<div class="form-group row" id="pnlAmazonMessageEachMinutes">
+    <div class="col-md-3">
+        <nop-label asp-for="AmazonMessageEachMinutes" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="AmazonMessageEachMinutes" />
+        <span asp-validation-for="AmazonMessageEachMinutes"></span>
+    </div>
+</div>
+
+
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="TaskEnabledImportOrder" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="TaskEnabledImportOrder" />
+        <span asp-validation-for="TaskEnabledImportOrder"></span>
+    </div>
+</div>
+<div class="form-group row" id="pnlImportOrderEachMinutes">
+    <div class="col-md-3">
+        <nop-label asp-for="ImportOrderEachMinutes" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="ImportOrderEachMinutes" />
+        <span asp-validation-for="ImportOrderEachMinutes"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="DefaultShippingMethod" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="DefaultShippingMethod" />
+        <span asp-validation-for="DefaultShippingMethod"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="DefaultCourierName" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="DefaultCourierName" />
+        <span asp-validation-for="DefaultCourierName"></span>
+    </div>
+</div>
+
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="LastImportOrderDate" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="LastImportOrderDate" />
+    </div>
+</div>

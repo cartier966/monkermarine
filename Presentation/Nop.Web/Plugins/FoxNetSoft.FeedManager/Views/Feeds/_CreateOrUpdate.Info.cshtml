@@ -1,0 +1,216 @@
+﻿@model FoxNetSoft.Plugin.Feed.Manager.Models.FeedRecModel
+@using FoxNetSoft.Plugin.Feed.Manager.Models
+<div class="cards-group">
+    <div class="card card-default">
+        <div class="card-body">
+            @if (Model.Id > 0)
+            {
+                <div class="form-group row">
+                    <div class="col-md-3">
+                        <nop-label asp-for="Id" />
+                    </div>
+                    <div class="col-md-9">
+                        <input class="form-control text-box single-line" value="@Model.Id" type="text" readonly="readonly">
+                    </div>
+                </div>
+                <div class="form-group row">
+                    <div class="col-md-3">
+                        <nop-label asp-for="TypeFeedName" />
+                    </div>
+                    <div class="col-md-9">
+                        <input asp-for="TypeFeedId" type="hidden" />
+                        <input class="form-control text-box single-line" value="@Model.TypeFeedName" type="text" readonly="readonly">
+                        <span asp-validation-for="TypeFeedId"></span>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="form-group row">
+                    <div class="col-md-3">
+                        <nop-label asp-for="TypeFeedName" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-select asp-for="TypeFeedId" asp-items="Model.AvailableTypeFeeds" />
+                        <span asp-validation-for="TypeFeedId"></span>
+                    </div>
+                </div>
+            }
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="Name" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="Name" />
+                    <span asp-validation-for="Name"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="AdminComment" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="AdminComment" />
+                    <span asp-validation-for="AdminComment"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="ExportFileName" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="ExportFileName" />
+                    <span asp-validation-for="ExportFileName"></span>
+                    <br />
+                    @T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.ExportFileName.Tokens")
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="UseStaticFileName" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="UseStaticFileName" />
+                    <span asp-validation-for="UseStaticFileName"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="Compression" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="Compression" />
+                    <span asp-validation-for="Compression"></span>
+                </div>
+            </div>
+            <div class="form-group row" @(Model.AvailableStores.SelectionIsNotPossible() ? Html.Raw("style=\"display:none\"") : null)>
+                <div class="col-md-3">
+                    <nop-label asp-for="StoreName" />
+                </div>
+                <div class="col-md-9">
+                    <nop-select asp-for="StoreId" asp-items="Model.AvailableStores" />
+                    <span asp-validation-for="StoreId"></span>
+                </div>
+            </div>
+            <div class="form-group row" @(Model.AvailableLanguages.SelectionIsNotPossible() ? Html.Raw("style=\"display:none\"") : null)>
+                <div class="col-md-3">
+                    <nop-label asp-for="LanguageName" />
+                </div>
+                <div class="col-md-9">
+                    <nop-select asp-for="LanguageId" asp-items="Model.AvailableLanguages" />
+                    <span asp-validation-for="LanguageId"></span>
+                </div>
+            </div>
+            <div class="form-group row" @(Model.AvailableCurrencies.SelectionIsNotPossible() ? Html.Raw("style=\"display:none\"") : null)>
+                <div class="col-md-3">
+                    <nop-label asp-for="CurrencyId" />
+                </div>
+                <div class="col-md-9">
+                    <nop-select asp-for="CurrencyId" asp-items="Model.AvailableCurrencies" />
+                    <span asp-validation-for="CurrencyId"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card card-default">
+        <div class="card-body">
+            @if (Model.showMerchantId)
+            {
+                <div class="form-group row">
+                    <div class="col-md-3">
+                        <nop-label asp-for="MerchantId" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="MerchantId" />
+                        <span asp-validation-for="MerchantId"></span>
+                    </div>
+                </div>
+            }
+            @if (Model.showHeader1)
+            {
+                <div class="form-group row">
+                    <div class="col-md-3">
+                        <nop-label asp-for="Header1" />
+                    </div>
+                    <div class="col-md-9">
+                        <nop-editor asp-for="Header1" />
+                        <span asp-validation-for="Header1"></span>
+                    </div>
+                </div>
+            }
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="PriceMarkup" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="PriceMarkup" />
+                    <span asp-validation-for="PriceMarkup"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="ProductPictureSize" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="ProductPictureSize" />
+                    <span asp-validation-for="ProductPictureSize"></span>
+                </div>
+            </div>
+            <div class="form-group row" @(Model.AvailableDefaultMapCategories.SelectionIsNotPossible() ? Html.Raw("style=\"display:none\"") : null)>
+                <div class="col-md-3">
+                    <nop-label asp-for="DefaultMapCategory" />
+                </div>
+                <div class="col-md-9">
+                    <nop-select asp-for="DefaultMapCategory" asp-items="Model.AvailableDefaultMapCategories" />
+                    <span asp-validation-for="DefaultMapCategory"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card card-default">
+        <div class="card-body">
+            @if (Model.IsRunning)
+            {
+                <div class="form-group row">
+                    <div class="col-md-3">&nbsp;</div>
+                    <div class="col-md-9">
+                        <div style="color:red">@T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Running")</div>
+                    </div>
+                </div>
+            }
+            @if (Model.FeedFile != null)
+            {
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="FeedFile" />
+                </div>
+                <div class="col-md-9">
+                    (@Model.FeedFile.Type) <a href="@Model.FeedFile.FileUrl" target="_blank">@Model.FeedFile.FileUrl</a>
+                </div>
+            </div>
+            }
+            @if (Model.ZipFile != null)
+            {
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="ZipFile" />
+                </div>
+                <div class="col-md-9">
+                    (@Model.ZipFile.Type) <a href="@Model.ZipFile.FileUrl" target="_blank">@Model.ZipFile.FileUrl</a>
+                </div>
+            </div>
+            }
+            @if (Model.ReportFile != null)
+            {
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="ReportFile" />
+                </div>
+                <div class="col-md-9">
+                    (@Model.ReportFile.Type) <a href="@Model.ReportFile.FileUrl" target="_blank">@Model.ReportFile.FileUrl</a>
+                </div>
+            </div>
+            }
+        </div>
+    </div>
+</div>

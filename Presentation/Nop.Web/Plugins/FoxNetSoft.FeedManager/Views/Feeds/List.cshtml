@@ -1,0 +1,140 @@
+@model FoxNetSoft.Plugin.Feed.Manager.Models.FeedSearchModel
+@using FoxNetSoft.Plugin.Feed.Manager.Models
+@{
+    Layout = "_AdminLayout";
+
+    //page title
+    ViewBag.PageTitle = @T("Admin.FoxNetSoft.Plugin.Feed.Manager.List.Manage").Text;
+
+    Html.SetActiveMenuItemSystemName("FoxNetSoft.FeedManager.List");
+}
+<nop-antiforgery-token />
+<div class="content-header clearfix">
+    <h1 class="float-left">
+        @T("Admin.FoxNetSoft.Plugin.Feed.Manager.List.Manage")
+    </h1>
+    <div class="float-right">
+        <a asp-action="Create" class="btn bg-blue">
+            <i class="fa fa-plus-square"></i>
+            @T("Admin.Common.AddNew")
+        </a>
+        @await Component.InvokeAsync("AdminWidget", new { widgetZone = "admin_feedmanager_list_buttons" })
+    </div>
+</div>
+
+<div class="content">
+    <div class="form-horizontal">
+        <div class="cards-group">
+            <div class="card card-default card-search">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group row">
+                                <div class="col-md-4">
+                                    <nop-label asp-for="SearchTypeFeedId" />
+                                </div>
+                                <div class="col-md-8">
+                                    <nop-select asp-for="SearchTypeFeedId" asp-items="Model.AvailableTypeFeeds" />
+                                </div>
+                            </div>
+                            <div class="form-group row" @(Model.HideStoresList ? Html.Raw("style=\"display:none\"") : null)>
+                                <div class="col-md-4">
+                                    <nop-label asp-for="SearchStoreId" />
+                                </div>
+                                <div class="col-md-8">
+                                    <nop-select asp-for="SearchStoreId" asp-items="Model.AvailableStores" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="text-center col-12">
+                            <button type="button" id="btnSearch" class="btn btn-primary btn-search">
+                                <i class="fas fa-search"></i>
+                                @T("Admin.Common.Search")
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-default">
+                <div class="card-body">
+                    @await Html.PartialAsync("Table", new DataTablesModel
+               {
+                   Name = "feeds-grid",
+                   UrlRead = new DataUrl("List", "Feeds", null),
+                   SearchButtonId = "btnSearch",
+                   Length = Model.PageSize,
+                   LengthMenu = Model.AvailablePageSizes,
+                   Filters = new List<FilterParameter>
+                        {
+                            new FilterParameter(nameof(Model.SearchStoreId)),
+                            new FilterParameter(nameof(Model.SearchTypeFeedId))
+                        },
+                   ColumnCollection = new List<ColumnProperty>
+                        {
+                            new ColumnProperty(nameof(FeedRecModel.Id))
+                            {
+                                Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Id").Text,
+                                Width = "50",
+                                ClassName = NopColumnClassDefaults.CenterAll
+                            },
+                            new ColumnProperty(nameof(FeedRecModel.EnableScheduler))
+                            {
+                                Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.List.EnableScheduler").Text,
+                                Width = "70",
+                                ClassName = NopColumnClassDefaults.CenterAll,
+                                Render = new RenderBoolean()
+                            },
+                            new ColumnProperty(nameof(FeedRecModel.PictureUrl))
+                                {
+                                    Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.PictureUrl").Text,
+                                    Width = "100",
+                                ClassName = NopColumnClassDefaults.CenterAll,
+                                    Render = new RenderPicture()
+                                },
+                           new ColumnProperty(nameof(FeedRecModel.Name))
+                            {
+                                Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Name").Text,
+                                Width = "150"
+                            },
+                            new ColumnProperty(nameof(FeedRecModel.StoreName))
+                            {
+                                Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Store").Text,
+                                Width = "150",
+                                Visible = !Model.HideStoresList,
+                                ClassName = NopColumnClassDefaults.CenterAll
+                            },
+                            new ColumnProperty(nameof(FeedRecModel.LanguageName))
+                            {
+                                Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Language").Text,
+                                Width = "80",
+                                Visible = !Model.HideLanguagesList,
+                                ClassName = NopColumnClassDefaults.CenterAll
+                            },
+                            new ColumnProperty(nameof(FeedRecModel.FeedFilesHTML))
+                            {
+                                Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Fields.Files").Text,
+                                Encode=false
+                            },
+                            new ColumnProperty(nameof(FeedRecModel.GenerateHTML))
+                            {
+                                Title = T("Admin.FoxNetSoft.Plugin.Feed.Manager.Feed.Generate").Text,
+                                Width = "80",
+                                Encode = false
+                            },
+                            new ColumnProperty(nameof(FeedRecModel.Id))
+                            {
+                                Title = T("Admin.Common.Edit").Text,
+                                Width = "80",
+                                ClassName =  NopColumnClassDefaults.Button,
+                                Render = new RenderButtonEdit(new DataUrl("Edit"))
+                            }
+                        }
+               })
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,4 +1,5 @@
-﻿using System.Web.Mvc;
+﻿using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
 using Nop.Services.Blogs;
 using Nop.Services.Catalog;
 using Nop.Services.News;
@@ -8,106 +9,139 @@ using Nop.Services.Vendors;
 
 namespace Nop.Web.Controllers
 {
-    public partial class BackwardCompatibility2XController : BasePublicController
+    //do not inherit it from BasePublicController. otherwise a lot of extra action filters will be called
+    //they can create guest account(s), etc
+    public partial class BackwardCompatibility2XController : Controller
     {
-		#region Fields
+        #region Fields
 
-        private readonly IProductService _productService;
+        private readonly IBlogService _blogService;
         private readonly ICategoryService _categoryService;
         private readonly IManufacturerService _manufacturerService;
         private readonly INewsService _newsService;
-        private readonly IBlogService _blogService;
+        private readonly IProductTagService _productTagService;
+        private readonly IProductService _productService;
         private readonly ITopicService _topicService;
+        private readonly IUrlRecordService _urlRecordService;
         private readonly IVendorService _vendorService;
 
         #endregion
 
-		#region Constructors
+        #region Ctor
 
-        public BackwardCompatibility2XController(IProductService productService,
-            ICategoryService categoryService, 
+        public BackwardCompatibility2XController(IBlogService blogService,
+            ICategoryService categoryService,
             IManufacturerService manufacturerService,
-            INewsService newsService, 
-            IBlogService blogService,
+            INewsService newsService,
+            IProductTagService productTagService,
+            IProductService productService,
             ITopicService topicService,
+            IUrlRecordService urlRecordService,
             IVendorService vendorService)
         {
-            this._productService = productService;
-            this._categoryService = categoryService;
-            this._manufacturerService = manufacturerService;
-            this._newsService = newsService;
-            this._blogService = blogService;
-            this._topicService = topicService;
-            this._vendorService = vendorService;
+            _blogService = blogService;
+            _categoryService = categoryService;
+            _manufacturerService = manufacturerService;
+            _newsService = newsService;
+            _productTagService = productTagService;
+            _productService = productService;
+            _topicService = topicService;
+            _urlRecordService = urlRecordService;
+            _vendorService = vendorService;
         }
 
-		#endregion
-        
+        #endregion
+
         #region Methods
-        
+
         //in versions 2.00-2.65 we had ID in product URLs
-        public virtual ActionResult RedirectProductById(int productId)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> RedirectProductById(int productId)
         {
-            var product = _productService.GetProductById(productId);
+            var product = await _productService.GetProductByIdAsync(productId);
             if (product == null)
-                return RedirectToRoutePermanent("HomePage");
+                return RedirectToRoutePermanent("Homepage");
 
-            return RedirectToRoutePermanent("Product", new { SeName = product.GetSeName() });
+            return RedirectToRoutePermanent("Product", new { SeName = await _urlRecordService.GetSeNameAsync(product) });
         }
+
         //in versions 2.00-2.65 we had ID in category URLs
-        public virtual ActionResult RedirectCategoryById(int categoryId)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> RedirectCategoryById(int categoryId)
         {
-            var category = _categoryService.GetCategoryById(categoryId);
+            var category = await _categoryService.GetCategoryByIdAsync(categoryId);
             if (category == null)
-                return RedirectToRoutePermanent("HomePage");
+                return RedirectToRoutePermanent("Homepage");
 
-            return RedirectToRoutePermanent("Category", new { SeName = category.GetSeName() });
+            return RedirectToRoutePermanent("Category", new { SeName = await _urlRecordService.GetSeNameAsync(category) });
         }
+
         //in versions 2.00-2.65 we had ID in manufacturer URLs
-        public virtual ActionResult RedirectManufacturerById(int manufacturerId)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> RedirectManufacturerById(int manufacturerId)
         {
-            var manufacturer = _manufacturerService.GetManufacturerById(manufacturerId);
+            var manufacturer = await _manufacturerService.GetManufacturerByIdAsync(manufacturerId);
             if (manufacturer == null)
-                return RedirectToRoutePermanent("HomePage");
+                return RedirectToRoutePermanent("Homepage");
 
-            return RedirectToRoutePermanent("Manufacturer", new { SeName = manufacturer.GetSeName() });
+            return RedirectToRoutePermanent("Manufacturer", new { SeName = await _urlRecordService.GetSeNameAsync(manufacturer) });
         }
+
         //in versions 2.00-2.70 we had ID in news URLs
-        public virtual ActionResult RedirectNewsItemById(int newsItemId)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> RedirectNewsItemById(int newsItemId)
         {
-            var newsItem = _newsService.GetNewsById(newsItemId);
+            var newsItem = await _newsService.GetNewsByIdAsync(newsItemId);
             if (newsItem == null)
-                return RedirectToRoutePermanent("HomePage");
+                return RedirectToRoutePermanent("Homepage");
 
-            return RedirectToRoutePermanent("NewsItem", new { SeName = newsItem.GetSeName(newsItem.LanguageId, ensureTwoPublishedLanguages: false) });
+            return RedirectToRoutePermanent("NewsItem", new { SeName = await _urlRecordService.GetSeNameAsync(newsItem, newsItem.LanguageId, ensureTwoPublishedLanguages: false) });
         }
+
         //in versions 2.00-2.70 we had ID in blog URLs
-        public virtual ActionResult RedirectBlogPostById(int blogPostId)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> RedirectBlogPostById(int blogPostId)
         {
-            var blogPost = _blogService.GetBlogPostById(blogPostId);
+            var blogPost = await _blogService.GetBlogPostByIdAsync(blogPostId);
             if (blogPost == null)
-                return RedirectToRoutePermanent("HomePage");
+                return RedirectToRoutePermanent("Homepage");
 
-            return RedirectToRoutePermanent("BlogPost", new { SeName = blogPost.GetSeName(blogPost.LanguageId, ensureTwoPublishedLanguages: false) });
+            return RedirectToRoutePermanent("BlogPost", new { SeName = await _urlRecordService.GetSeNameAsync(blogPost, blogPost.LanguageId, ensureTwoPublishedLanguages: false) });
         }
+
         //in versions 2.00-3.20 we had SystemName in topic URLs
-        public virtual ActionResult RedirectTopicBySystemName(string systemName)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> RedirectTopicBySystemName(string systemName)
         {
-            var topic = _topicService.GetTopicBySystemName(systemName);
+            var topic = await _topicService.GetTopicBySystemNameAsync(systemName);
             if (topic == null)
-                return RedirectToRoutePermanent("HomePage");
+                return RedirectToRoutePermanent("Homepage");
 
-            return RedirectToRoutePermanent("Topic", new { SeName = topic.GetSeName() });
+            return RedirectToRoutePermanent("Topic", new { SeName = await _urlRecordService.GetSeNameAsync(topic) });
         }
+
         //in versions 3.00-3.20 we had ID in vendor URLs
-        public virtual ActionResult RedirectVendorById(int vendorId)
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> RedirectVendorById(int vendorId)
         {
-            var vendor = _vendorService.GetVendorById(vendorId);
+            var vendor = await _vendorService.GetVendorByIdAsync(vendorId);
             if (vendor == null)
-                return RedirectToRoutePermanent("HomePage");
+                return RedirectToRoutePermanent("Homepage");
 
-            return RedirectToRoutePermanent("Vendor", new { SeName = vendor.GetSeName() });
+            return RedirectToRoutePermanent("Vendor", new { SeName = await _urlRecordService.GetSeNameAsync(vendor) });
         }
+
+        //in versions 3.00-4.00 we had ID in product tag URLs
+        /// <returns>A task that represents the asynchronous operation</returns>
+        public virtual async Task<IActionResult> RedirectProductTagById(int productTagId)
+        {
+            var productTag = await _productTagService.GetProductTagByIdAsync(productTagId);
+            if (productTag == null)
+                return RedirectToRoutePermanent("Homepage");
+
+            return RedirectToRoutePermanent("ProductsByTag", new { SeName = await _urlRecordService.GetSeNameAsync(productTag) });
+        }
+
         #endregion
     }
 }

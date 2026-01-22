@@ -1,8 +1,6 @@
 ﻿@model ShoppingCartModel
-@using Nop.Web.Models.Checkout
-@using Nop.Web.Models.ShoppingCart;
 @{
-    Layout = "~/Views/Shared/_ColumnsOne.cshtml";
+    Layout = "_ColumnsOne";
 
     //title
     Html.AddTitleParts(T("PageTitle.ShoppingCart").Text);
@@ -11,14 +9,14 @@
 }
 @if (!Model.OnePageCheckoutEnabled)
 {
-    @Html.Action("CheckoutProgress", "Checkout", new {step = CheckoutProgressStep.Cart})
+    @await Component.InvokeAsync("CheckoutProgress", new { step = CheckoutProgressStep.Cart })
 }
 <div class="page shopping-cart-page from-panel">
     <div class="page-title panel-heading">
         <h1>@T("ShoppingCart")</h1>
     </div>
     <div class="page-body panel-body">
-        @Html.Partial("OrderSummary", Model)
+        @await Component.InvokeAsync("OrderSummary", new { overriddenModel = Model })
     </div>
 </div>
 

@@ -1,2 +1,0 @@
-DataProvider: sqlserver
-DataConnectionString: Data Source=SUPERMOBILESTAT\SQLEXPRESS;Initial Catalog=old_monker;Integrated Security=False;Persist Security Info=False;User ID=sa;Password=Brazil99

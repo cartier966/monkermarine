@@ -1,46 +1,42 @@
-﻿@{
-    Layout = "";
-}
-@model Nop.Plugin.ExternalAuth.Facebook.Models.ConfigurationModel
-@using Nop.Web.Framework;
+﻿@model Nop.Plugin.ExternalAuth.Facebook.Models.ConfigurationModel
 
-@Html.Action("StoreScopeConfiguration", "Setting", new { area = "Admin" })
+@inject Nop.Core.IWebHelper webHelper
 
-@using (Html.BeginForm())
-{
-    @Html.AntiForgeryToken()
-    <div class="panel-group">
-        <div class="panel panel-default">
-            <div class="panel-body">
-                <div class="form-group">
-                    <div class="col-md-3">
-                        @Html.OverrideStoreCheckboxFor(model => model.ClientKeyIdentifier_OverrideForStore, model => model.ClientKeyIdentifier, Model.ActiveStoreScopeConfiguration)
-                        @Html.NopLabelFor(model => model.ClientKeyIdentifier)
-                    </div>
-                    <div class="col-md-9">
-                        @Html.NopEditorFor(model => model.ClientKeyIdentifier)
-                        @Html.ValidationMessageFor(model => model.ClientKeyIdentifier)
-                    </div>
-                </div>
-                <div class="form-group">
-                    <div class="col-md-3">
-                        @Html.OverrideStoreCheckboxFor(model => model.ClientSecret_OverrideForStore, model => model.ClientSecret, Model.ActiveStoreScopeConfiguration)
-                        @Html.NopLabelFor(model => model.ClientSecret)
-                    </div>
-                    <div class="col-md-9">
-                        @Html.NopEditorFor(model => model.ClientSecret)
-                        @Html.ValidationMessageFor(model => model.ClientSecret)
-                    </div>
-                </div>
-                <div class="form-group">
-                    <div class="col-md-3">
-                        &nbsp;
-                    </div>
-                    <div class="col-md-9">
-                        <input type="submit" name="save" class="btn bg-blue" value="@T("Admin.Common.Save")" />
-                    </div>
-                </div> 
-            </div>
-        </div>
-    </div> 
+@{
+    Layout = "_ConfigurePlugin";
 }
+
+<form asp-controller="FacebookAuthentication" asp-action="Configure" method="post">
+	<section class="content">
+		<div class="container-fluid">			
+				<div class="card card-default">
+					<div class="card-body">
+						@Html.Raw(string.Format(T("Plugins.ExternalAuth.Facebook.Instructions").Text, webHelper.GetStoreLocation()))
+						<div class="form-group row">
+							<div class="col-md-3">
+								<nop-label asp-for="ClientId" />
+							</div>
+							<div class="col-md-9">
+								<nop-editor asp-for="ClientId" />
+								<span asp-validation-for="ClientId"></span>
+							</div>
+						</div>
+						<div class="form-group row">
+							<div class="col-md-3">
+								<nop-label asp-for="ClientSecret" />
+							</div>
+							<div class="col-md-9">
+								<nop-editor asp-for="ClientSecret" />
+								<span asp-validation-for="ClientSecret"></span>
+							</div>
+						</div>
+						<div class="form-group row">
+                            <div class="col-md-9 offset-md-3">
+                                <button type="submit" name="save" class="btn btn-primary">@T("Admin.Common.Save")</button>
+                            </div>
+						</div>
+					</div>
+				</div>			
+		</div>
+	</section>
+</form>

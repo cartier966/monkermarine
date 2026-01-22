@@ -1,0 +1,6 @@
+@model FoxNetSoft.Plugin.Feed.Manager.Models.TabContentSearchModel
+@{
+    const string hideFeedManagerBlockName = "ProductPage.FeedManager";
+    var hideFeedManagerBlock = await genericAttributeService.GetAttributeAsync<bool>(await workContext.GetCurrentCustomerAsync(), hideFeedManagerBlockName);
+}
+<nop-panel asp-name="feedmanager" asp-icon="fa fa-download" asp-title="@T("Admin.FoxNetSoft.Plugin.Feed.Manager.Name")" asp-hide-block-attribute-name="@hideFeedManagerBlockName" asp-hide="@hideFeedManagerBlock" asp-advanced="true">@await Html.PartialAsync("~/Plugins/FoxNetSoft.FeedManager/Views/Feeds/AdminTabStripContent.cshtml", Model)</nop-panel>

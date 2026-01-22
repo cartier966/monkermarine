@@ -75,6 +75,42 @@ function displayPopupNotification(message, messagetype, modal) {
     });
     /*Pro nopCommerce*/
 }
+
+function displayJoinedPopupNotifications(notes) {
+    if (Object.keys(notes).length === 0) return;
+
+    var container = $('#dialog-notifications-success');
+    var htmlcode = document.createElement('div');
+
+    for (var note in notes) {
+        if (notes.hasOwnProperty(note)) {
+            var messages = notes[note];
+
+            for (var i = 0; i < messages.length; ++i) {
+                var elem = document.createElement("div");
+                elem.innerHTML = messages[i];
+                elem.classList.add('popup-notification');
+                elem.classList.add(note);
+
+                htmlcode.append(elem);
+            }
+        }
+    }
+
+    container.html(htmlcode);
+/*Pro nopCommerce*/
+    //container.dialog({
+    //    width: 350,
+    //    modal: true
+    //});
+
+    container.bPopup({
+        opacity: '0.3',
+        positionStyle: 'fixed',
+    });
+/*Pro nopCommerce*/
+}
+
 function displayPopupContentFromUrl(url, title, modal, width) {
     var isModal = (modal ? true : false);
     var targetWidth = (width ? width : 550);
@@ -83,7 +119,6 @@ function displayPopupContentFromUrl(url, title, modal, width) {
     $('<div></div>').load(url)
         .dialog({
             modal: isModal,
-            position: ['center', 20],
             width: targetWidth,
             maxHeight: maxHeight,
             title: title,
@@ -93,28 +128,22 @@ function displayPopupContentFromUrl(url, title, modal, width) {
         });
 }
 
-var barNotificationTimeout;
+
 function displayBarNotification(message, messagetype, timeout) {
-    clearTimeout(barNotificationTimeout);
+    var notificationTimeout;
+
+    var messages = typeof message === 'string' ? [message] : message;
+    if (messages.length === 0)
+        return;
 
     //types: success, error, warning
-    var cssclass = 'success';
-    if (messagetype == 'success') {
-        cssclass = 'success';
-    }
-    else if (messagetype == 'error') {
-        cssclass = 'error';
-    }
-    else if (messagetype == 'warning') {
-        cssclass = 'warning';
-    }
-
+    var cssclass = ['success', 'error', 'warning'].indexOf(messagetype) !== -1 ? messagetype : 'success';
     //remove previous CSS classes and notifications
     $('#bar-notification')
         .removeClass('success')
         .removeClass('error')
         .removeClass('warning');
-    $('#bar-notification .content').remove();
+    $('.bar-notification').remove();
 
     //we do not encode displayed message
 

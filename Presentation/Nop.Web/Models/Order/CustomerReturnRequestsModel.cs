@@ -1,10 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
-using Nop.Web.Framework.Mvc;
+using Nop.Web.Framework.Models;
 
 namespace Nop.Web.Models.Order
 {
-    public partial class CustomerReturnRequestsModel : BaseNopModel
+    public partial record CustomerReturnRequestsModel : BaseNopModel
     {
         public CustomerReturnRequestsModel()
         {
@@ -14,7 +14,8 @@ namespace Nop.Web.Models.Order
         public IList<ReturnRequestModel> Items { get; set; }
 
         #region Nested classes
-        public partial class ReturnRequestModel : BaseNopEntityModel
+
+        public partial record ReturnRequestModel : BaseNopEntityModel
         {
             public string CustomNumber { get; set; }
             public string ReturnRequestStatus { get; set; }
@@ -30,6 +31,7 @@ namespace Nop.Web.Models.Order
 
             public DateTime CreatedOn { get; set; }
         }
+
         #endregion
     }
 }

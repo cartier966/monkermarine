@@ -1,0 +1,164 @@
+﻿@model FoxNetSoft.Plugin.Feed.Manager.Models.FeedRecModel.FeedDefaulValuesPopUpModel
+@using FoxNetSoft.Plugin.Feed.Manager.Domain
+
+@{
+    Layout = "_AdminPopupLayout";
+    //page title
+    ViewBag.PageTitle = T("Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.EditValueDetails").Text;
+}
+@if (ViewBag.RefreshPage == true)
+{
+    <script>
+        try {window.opener.document.forms['@(ViewBag.formId)'].@(ViewBag.btnId).click();}
+        catch (e){}
+        window.close();
+    </script>
+}
+<form asp-controller="Feeds" asp-action="ProductFilterValuesEditPopup"
+      asp-route-feedId="@Context.Request.Query["feedId"]"
+      asp-route-productId="@Context.Request.Query["productId"]"
+      asp-route-categoryId="@Context.Request.Query["categoryId"]"
+      asp-route-feedProductId="@Context.Request.Query["feedProductId"]"
+      asp-route-feedCategoryId="@Context.Request.Query["feedCategoryId"]"
+      asp-route-btnId="@Context.Request.Query["btnId"]"
+      asp-route-formId="@Context.Request.Query["formId"]">
+
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("Admin.FoxNetSoft.Plugin.Feed.Manager.ProductFilter.EditValueDetails")
+        </h1>
+        <div class="float-right">
+            <button type="submit" name="save" class="btn bg-blue">
+                <i class="fa fa-floppy-o"></i>
+                @T("Admin.Common.Save")
+            </button>
+        </div>
+    </div>
+    <script>
+        $(document).ready(function () {
+            $("#showAdvancedFileds").click(toggleshowAdvancedFileds);
+            toggleshowAdvancedFileds();
+        });
+
+        function toggleshowAdvancedFileds() {
+            if ($('#showAdvancedFileds').is(':checked')) {
+                $('.advancedfiled').showElement();
+            }
+            else {
+                $('.advancedfiled').hideElement();
+            }
+        }
+    </script>
+    <div asp-validation-summary="All"></div>
+    <input asp-for="FeedId" type="hidden" />
+    <input asp-for="CategoryId" type="hidden" />
+    <input asp-for="FeedCategoryId" type="hidden" />
+    <input asp-for="ProductId" type="hidden" />
+    <input asp-for="FeedProductId" type="hidden" />
+
+    <div class="content">
+        <div class="form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default panel-popup">
+                    <div class="card-body">
+                        <div class="form-group row">
+                            <div class="col-sm-4">
+                                <nop-label asp-for="TypeActiveId" />
+                            </div>
+                            <div class="col-sm-8">
+                                <nop-select asp-for="TypeActiveId" asp-items="Model.AvailableTypeActive" />
+                                <span asp-validation-for="TypeActiveId"></span>
+                            </div>
+                        </div>
+                        @if (Model.EnableASIN)
+                        {
+                            <div class="form-group row">
+                                <div class="col-sm-4">
+                                    <nop-label asp-for="ASIN" />
+                                </div>
+                                <div class="col-sm-8">
+                                    <nop-editor asp-for="ASIN" />
+                                    <span asp-validation-for="ASIN"></span>
+                                </div>
+                            </div>
+                        }
+                        @if (Model.EnableEPID)
+                        {
+                            <div class="form-group row">
+                                <div class="col-sm-4">
+                                    <nop-label asp-for="EPID" />
+                                </div>
+                                <div class="col-sm-8">
+                                    <nop-editor asp-for="EPID" />
+                                    <span asp-validation-for="EPID"></span>
+                                </div>
+                            </div>
+                        }
+                        <div class="form-group row" @(Model.AvailableMapCategories.SelectionIsNotPossible() ? Html.Raw("style=\"display:none\"") : null)>
+                            <div class="col-sm-4">
+                                <nop-label asp-for="CategoryMap" />
+                            </div>
+                            <div class="col-sm-8">
+                                <nop-select asp-for="CategoryMap" asp-items="Model.AvailableMapCategories" />
+                                <span asp-validation-for="CategoryMap"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                @if (Model.HaveAdvancedFileds())
+                {
+                    <div class="card card-default">
+                        <div class="card-body">
+                            <div class="form-group row">
+                                <div class="col-sm-4">
+                                    <nop-label asp-for="showAdvancedFileds" />
+                                </div>
+                                <div class="col-sm-8">
+                                    <nop-editor asp-for="showAdvancedFileds" />
+                                    <span asp-validation-for="showAdvancedFileds"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+                <div class="card card-default">
+                    <div class="card-body">
+                        @foreach (var attributeValue in Model.FeedAttributeValues)
+                        {
+                            string controlId = string.Format("feed_attribute_value_{0}_{1}", attributeValue.FeedId, attributeValue.FeedAttributeId);
+                            string cssclass = attributeValue.AdvancedField ? "class=advancedfiled" : "";
+                            <div class="form-group row" @cssclass>
+                                <div class="col-sm-4">
+                                    <span class="text-prompt">
+                                        <b>@attributeValue.FeedCaption</b>
+                                    </span>
+                                    @if (attributeValue.IsRequired)
+                                    {
+                                        <span class="required">*</span>
+                                    }
+                                </div>
+                                <div class="col-sm-8">
+                                    @*DropdownList*@
+                                    @if (attributeValue.AttributeControlType == FeedAttributeControlType.DropdownList)
+                                    {
+                                        <select class="form-control text-box single-line" name="@(controlId)" id="@(controlId)">
+                                            @foreach (var valueItem in attributeValue.AvailableValues)
+                                            {
+                                                <option selected="@valueItem.Selected" value="@valueItem.Value">@valueItem.Text</option>
+                                            }
+                                        </select>
+                                    }
+                                    @*TexBox*@
+                                    @if (attributeValue.AttributeControlType == FeedAttributeControlType.TextBox)
+                                    {
+                                        <input class="form-control text-box single-line" name="@(controlId)" type="text" id="@(controlId)" value="@attributeValue.Value" />
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
