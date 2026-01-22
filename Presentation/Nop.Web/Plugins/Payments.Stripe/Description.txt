@@ -1,0 +1,8 @@
+﻿Group: Payment methods
+FriendlyName: Stripe
+SystemName: Payments.Stripe
+Version: 1.5.0.0
+SupportedVersions: 3.90
+Author: www.nop-payments.com
+DisplayOrder: 1
+FileName: Nop.Plugin.Payments.Stripe.dll
