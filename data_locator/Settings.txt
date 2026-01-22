@@ -1,2 +1,0 @@
-DataProvider: sqlserver
-DataConnectionString: Data Source=CASTINGWORKBOOK\SQLEXPRESS;Initial Catalog=bunker;Integrated Security=False;Persist Security Info=False;User ID=sa;Password=Brazil99

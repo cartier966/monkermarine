@@ -1,2 +1,0 @@
-DataProvider: sqlserver
-DataConnectionString: Data Source=.\SQLEXPRESS;Initial Catalog=bunker_old;Integrated Security=True

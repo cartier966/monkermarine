@@ -1,0 +1,39 @@
+﻿@model CheckoutPaymentInfoModel
+@{
+    Layout = "_ColumnsOne";
+
+    //title
+    NopHtml.AddTitleParts(T("PageTitle.Checkout").Text);
+    //page class
+    NopHtml.AppendPageCssClassParts("html-checkout-page");
+    NopHtml.AppendPageCssClassParts("html-payment-info-page");
+}
+@await Component.InvokeAsync(typeof(CheckoutProgressViewComponent), new { step = CheckoutProgressStep.Payment })
+<div class="page checkout-page from-panel">
+    <div class="page-title panel-heading">
+        <h1>@T("Checkout.PaymentInfo")</h1>
+    </div>
+    <div class="page-body checkout-data panel-body">
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.CheckoutPaymentInfoTop, additionalData = Model })
+        <div class="section payment-info">
+            <form asp-route="@NopRouteNames.Standard.CHECKOUT_PAYMENT_INFO" method="post">
+                <div class="info">
+                    @await Component.InvokeAsync(Model.PaymentViewComponent)
+                </div>
+                <div asp-validation-summary="ModelOnly" class="message-error"></div>
+                <div class="form-group row">
+                    <div class="col-md-12 next-btn">
+                        <button type="submit" name="nextstep" class="btn btn-primary payment-info-next-step-button">@T("Checkout.NextButton")</button>
+                    </div>
+                </div>
+           </form>
+        </div>
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.CheckoutPaymentInfoBottom, additionalData = Model })
+        <div class="section order-summary-body">
+            <h2 class="title small-heading">
+                @T("Checkout.OrderSummary")
+            </h2>
+            @await Component.InvokeAsync(typeof(OrderSummaryViewComponent), "ShoppingCart")
+        </div>
+    </div>
+</div>
