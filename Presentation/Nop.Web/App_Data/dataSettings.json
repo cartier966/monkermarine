@@ -1,5 +1,5 @@
 ﻿{
-  "DataConnectionString": "Data Source=monker.cfbr4zg7oxj5.ca-central-1.rds.amazonaws.com;Initial Catalog=monker;User Id=admin;Password=Brazil99;",
+  "DataConnectionString": "Data Source=.\\SQLEXPRESS;Initial Catalog=bunker_old;Integrated Security=True;TrustServerCertificate=True",
   "DataProvider": "sqlserver",
   "RawDataSettings": {}
 }

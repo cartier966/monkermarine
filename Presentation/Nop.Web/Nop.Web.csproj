@@ -70,12 +70,6 @@
     <Folder Include="Plugins\" />
   </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Fizzler.Tools" Version="1.1.0" />
-    <PackageReference Include="HtmlAgilityPack" Version="1.11.39" />
-    <PackageReference Include="HtmlAgilityPack.CssSelectors" Version="1.0.2" />
-  </ItemGroup>
-
   <!-- This target execute after "Build" target.
     We use it to clean up folder with plugins from unnecessary and obsolete libraries. -->
   <Target Name="NopTarget" AfterTargets="Build">
