@@ -23,7 +23,14 @@
                             <td class="a-left spec-value">
                                 @if (String.IsNullOrEmpty(item.ColorSquaresRgb))
                                 {
-                                    @Html.Raw(item.ValueRaw)
+                                    @Html.TextBox("spec_edit" + item.SpecificationAttributeId.ToString(), item.ValueRaw, new {
+                                   data_productid = item.ProductId,
+                                   data_attributeid = item.AttributeId,
+                                   data_attributetypeid = item.AttributeTypeId,
+                                   data_specificationattributeoptionid = item.SpecificationAttributeOptionId,
+                                   data_specid = item.SpecificationAttributeId,
+                                   @class = "spec_edit_txt" })
+                                    <button class="spec_edit_but">save</button>
                                 }
                                 else
                                 {

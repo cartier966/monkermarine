@@ -39,7 +39,7 @@ namespace Nop.Web.Factories
     public partial class ProductModelFactory : IProductModelFactory
     {
         #region Fields
-
+        
         private readonly ISpecificationAttributeService _specificationAttributeService;
         private readonly ICategoryService _categoryService;
         private readonly IManufacturerService _manufacturerService;
@@ -209,261 +209,231 @@ namespace Nop.Web.Factories
             switch (product.ProductType)
             {
                 case ProductType.GroupedProduct:
+                {
+                    #region Grouped product
+
+                    var associatedProducts = _productService.GetAssociatedProducts(product.Id,
+                        _storeContext.CurrentStore.Id);
+
+                    //add to cart button (ignore "DisableBuyButton" property for grouped products)
+                    priceModel.DisableBuyButton =
+                        !_permissionService.Authorize(StandardPermissionProvider.EnableShoppingCart) ||
+                        !_permissionService.Authorize(StandardPermissionProvider.DisplayPrices);
+
+                    //add to wishlist button (ignore "DisableWishlistButton" property for grouped products)
+                    priceModel.DisableWishlistButton =
+                        !_permissionService.Authorize(StandardPermissionProvider.EnableWishlist) ||
+                        !_permissionService.Authorize(StandardPermissionProvider.DisplayPrices);
+
+                    //compare products
+                    priceModel.DisableAddToCompareListButton = !_catalogSettings.CompareProductsEnabled;
+                    switch (associatedProducts.Count)
                     {
-                        #region Grouped product
-
-                        var associatedProducts = _productService.GetAssociatedProducts(product.Id,
-                            _storeContext.CurrentStore.Id);
-
-                        //add to cart button (ignore "DisableBuyButton" property for grouped products)
-                        priceModel.DisableBuyButton =
-                            !_permissionService.Authorize(StandardPermissionProvider.EnableShoppingCart) ||
-                            !_permissionService.Authorize(StandardPermissionProvider.DisplayPrices);
-
-                        //add to wishlist button (ignore "DisableWishlistButton" property for grouped products)
-                        priceModel.DisableWishlistButton =
-                            !_permissionService.Authorize(StandardPermissionProvider.EnableWishlist) ||
-                            !_permissionService.Authorize(StandardPermissionProvider.DisplayPrices);
-
-                        //compare products
-                        priceModel.DisableAddToCompareListButton = !_catalogSettings.CompareProductsEnabled;
-                        switch (associatedProducts.Count)
+                        case 0:
                         {
-                            case 0:
-                                {
-                                    //no associated products
-                                }
-                                break;
-                            default:
-                                {
-                                    //we have at least one associated product
-                                    //compare products
-                                    priceModel.DisableAddToCompareListButton = !_catalogSettings.CompareProductsEnabled;
-                                    //priceModel.AvailableForPreOrder = false;
+                            //no associated products
+                        }
+                            break;
+                        default:
+                        {
+                            //we have at least one associated product
+                            //compare products
+                            priceModel.DisableAddToCompareListButton = !_catalogSettings.CompareProductsEnabled;
+                            //priceModel.AvailableForPreOrder = false;
 
-                                    if (_permissionService.Authorize(StandardPermissionProvider.DisplayPrices))
+                            if (_permissionService.Authorize(StandardPermissionProvider.DisplayPrices))
+                            {
+                                //find a minimum possible price
+                                decimal? minPossiblePrice = null;
+                                Product minPriceProduct = null;
+                                foreach (var associatedProduct in associatedProducts)
+                                {
+                                    var tmpMinPossiblePrice = _priceCalculationService.GetFinalPrice(associatedProduct, _workContext.CurrentCustomer);
+
+                                    if (associatedProduct.HasTierPrices)
                                     {
-                                        //find a minimum possible price
-                                        decimal? minPossiblePrice = null;
-                                        Product minPriceProduct = null;
-                                        foreach (var associatedProduct in associatedProducts)
-                                        {
-                                            if (associatedProduct.ProductType == ProductType.SimpleProduct)
-                                            {
-                                                var tmpMinPossiblePrice = _priceCalculationService.GetFinalPrice(associatedProduct, _workContext.CurrentCustomer);
-                                                if (associatedProduct.HasTierPrices)
-                                                {
-                                                    //calculate price for the maximum quantity if we have tier prices, and choose minimal
-                                                    tmpMinPossiblePrice = Math.Min(tmpMinPossiblePrice,
-                                                        _priceCalculationService.GetFinalPrice(associatedProduct, _workContext.CurrentCustomer, quantity: int.MaxValue));
-                                                }
+                                        //calculate price for the maximum quantity if we have tier prices, and choose minimal
+                                        tmpMinPossiblePrice = Math.Min(tmpMinPossiblePrice, 
+                                            _priceCalculationService.GetFinalPrice(associatedProduct, _workContext.CurrentCustomer, quantity: int.MaxValue));
+                                    }
 
-                                                if (tmpMinPossiblePrice != 0 && (!minPossiblePrice.HasValue || tmpMinPossiblePrice < minPossiblePrice.Value))
-                                                {
-                                                    minPriceProduct = associatedProduct;
-                                                    minPossiblePrice = tmpMinPossiblePrice;
-                                                }
-                                            }
-                                            else if (associatedProduct.ProductType == ProductType.GroupedProduct)
-                                            {
-                                                var associatedProductsOfAssociatedProduct = _productService.GetAssociatedProducts(associatedProduct.Id,
-                                            _storeContext.CurrentStore.Id).OrderBy(a => a.PackageQuantity);
-                                                if (associatedProductsOfAssociatedProduct.Count() > 0)
-                                                   { 
+                                    if (!minPossiblePrice.HasValue || tmpMinPossiblePrice < minPossiblePrice.Value)
+                                    {
+                                        minPriceProduct = associatedProduct;
+                                        minPossiblePrice = tmpMinPossiblePrice;
+                                    }
+                                }
+                                if (minPriceProduct != null && !minPriceProduct.CustomerEntersPrice)
+                                {
+                                    if (minPriceProduct.CallForPrice)
+                                    {
+                                        priceModel.OldPrice = null;
+                                        priceModel.Price = _localizationService.GetResource("Products.CallForPrice");
+                                    }
+                                    else if (minPossiblePrice.HasValue)
+                                    {
+                                        //calculate prices
+                                        decimal taxRate;
+                                        decimal finalPriceBase = _taxService.GetProductPrice(minPriceProduct, minPossiblePrice.Value, out taxRate);
+                                        decimal finalPrice = _currencyService.ConvertFromPrimaryStoreCurrency(finalPriceBase, _workContext.WorkingCurrency);
 
+                                        priceModel.OldPrice = null;
+                                        priceModel.Price = String.Format(_localizationService.GetResource("Products.PriceRangeFrom"), _priceFormatter.FormatPrice(finalPrice));
+                                        priceModel.PriceValue = finalPrice;
 
-                                                            foreach (var associatedProductOfAssociatedProduct in associatedProductsOfAssociatedProduct)
-                                                {
-                                                    var tmpMinPossiblePrice = _priceCalculationService.GetFinalPrice(associatedProductOfAssociatedProduct, _workContext.CurrentCustomer);
-                                                    if (associatedProductOfAssociatedProduct.HasTierPrices)
-                                                    {
-                                                        //calculate price for the maximum quantity if we have tier prices, and choose minimal
-                                                        tmpMinPossiblePrice = Math.Min(tmpMinPossiblePrice,
-                                                            _priceCalculationService.GetFinalPrice(associatedProductOfAssociatedProduct, _workContext.CurrentCustomer, quantity: int.MaxValue));
-                                                    }
-
-                                                        if (tmpMinPossiblePrice != 0 && (!minPossiblePrice.HasValue || tmpMinPossiblePrice < minPossiblePrice.Value))
-                                                        {
-                                                            minPriceProduct = associatedProductOfAssociatedProduct;
-                                                        minPossiblePrice = tmpMinPossiblePrice;
-                                                    }
-                                                }
-                                            }
-                                           
-                                            }
-
-                                        }
-                                        if (minPriceProduct != null && !minPriceProduct.CustomerEntersPrice)
-                                        {
-                                            if (minPriceProduct.CallForPrice)
-                                            {
-                                                priceModel.OldPrice = null;
-                                                priceModel.Price = _localizationService.GetResource("Products.CallForPrice");
-                                            }
-                                            else if (minPossiblePrice.HasValue)
-                                            {
-                                                //calculate prices
-                                                decimal taxRate;
-                                                decimal finalPriceBase = _taxService.GetProductPrice(minPriceProduct, minPossiblePrice.Value, out taxRate);
-                                                decimal finalPrice = _currencyService.ConvertFromPrimaryStoreCurrency(finalPriceBase, _workContext.WorkingCurrency);
-
-                                                priceModel.OldPrice = null;
-                                                priceModel.Price = String.Format(_localizationService.GetResource("Products.PriceRangeFrom"), _priceFormatter.FormatPrice(finalPrice));
-                                                priceModel.PriceValue = finalPrice;
-
-                                                //PAngV baseprice (used in Germany)
-                                                priceModel.BasePricePAngV = product.FormatBasePrice(finalPrice,
-                                                    _localizationService, _measureService, _currencyService, _workContext,
-                                                    _priceFormatter);
-                                            }
-                                            else
-                                            {
-                                                //Actually it's not possible (we presume that minimalPrice always has a value)
-                                                //We never should get here
-                                                Debug.WriteLine("Cannot calculate minPrice for product #{0}", product.Id);
-                                            }
-                                        }
+                                        //PAngV baseprice (used in Germany)
+                                        priceModel.BasePricePAngV = product.FormatBasePrice(finalPrice,
+                                            _localizationService, _measureService, _currencyService, _workContext,
+                                            _priceFormatter);
                                     }
                                     else
                                     {
-                                        //hide prices
-                                        priceModel.OldPrice = null;
-                                        priceModel.Price = null;
+                                        //Actually it's not possible (we presume that minimalPrice always has a value)
+                                        //We never should get here
+                                        Debug.WriteLine("Cannot calculate minPrice for product #{0}", product.Id);
                                     }
                                 }
-                                break;
+                            }
+                            else
+                            {
+                                //hide prices
+                                priceModel.OldPrice = null;
+                                priceModel.Price = null;
+                            }
                         }
-
-                        #endregion
+                            break;
                     }
+
+                    #endregion
+                }
                     break;
                 case ProductType.SimpleProduct:
                 default:
+                {
+                    #region Simple product
+
+                    //add to cart button
+                    priceModel.DisableBuyButton = product.DisableBuyButton ||
+                                                  !_permissionService.Authorize(StandardPermissionProvider.EnableShoppingCart) ||
+                                                  !_permissionService.Authorize(StandardPermissionProvider.DisplayPrices);
+
+                    //add to wishlist button
+                    priceModel.DisableWishlistButton = product.DisableWishlistButton ||
+                                                       !_permissionService.Authorize(StandardPermissionProvider.EnableWishlist) ||
+                                                       !_permissionService.Authorize(StandardPermissionProvider.DisplayPrices);
+                    //compare products
+                    priceModel.DisableAddToCompareListButton = !_catalogSettings.CompareProductsEnabled;
+
+                    //rental
+                    priceModel.IsRental = product.IsRental;
+
+                    //pre-order
+                    if (product.AvailableForPreOrder)
                     {
-                        #region Simple product
+                        priceModel.AvailableForPreOrder = !product.PreOrderAvailabilityStartDateTimeUtc.HasValue ||
+                                                          product.PreOrderAvailabilityStartDateTimeUtc.Value >=
+                                                          DateTime.UtcNow;
+                        priceModel.PreOrderAvailabilityStartDateTimeUtc = product.PreOrderAvailabilityStartDateTimeUtc;
+                    }
 
-                        //add to cart button
-                        priceModel.DisableBuyButton = product.DisableBuyButton ||
-                                                      !_permissionService.Authorize(StandardPermissionProvider.EnableShoppingCart) ||
-                                                      !_permissionService.Authorize(StandardPermissionProvider.DisplayPrices);
-
-                        //add to wishlist button
-                        priceModel.DisableWishlistButton = product.DisableWishlistButton ||
-                                                           !_permissionService.Authorize(StandardPermissionProvider.EnableWishlist) ||
-                                                           !_permissionService.Authorize(StandardPermissionProvider.DisplayPrices);
-                        //compare products
-                        priceModel.DisableAddToCompareListButton = !_catalogSettings.CompareProductsEnabled;
-
-                        //rental
-                        priceModel.IsRental = product.IsRental;
-
-                        //pre-order
-                        if (product.AvailableForPreOrder)
+                    //prices
+                    if (_permissionService.Authorize(StandardPermissionProvider.DisplayPrices))
+                    {
+                        if (!product.CustomerEntersPrice)
                         {
-                            priceModel.AvailableForPreOrder = !product.PreOrderAvailabilityStartDateTimeUtc.HasValue ||
-                                                              product.PreOrderAvailabilityStartDateTimeUtc.Value >=
-                                                              DateTime.UtcNow;
-                            priceModel.PreOrderAvailabilityStartDateTimeUtc = product.PreOrderAvailabilityStartDateTimeUtc;
-                        }
-
-                        //prices
-                        if (_permissionService.Authorize(StandardPermissionProvider.DisplayPrices))
-                        {
-                            if (!product.CustomerEntersPrice)
+                            if (product.CallForPrice)
                             {
-                                if (product.CallForPrice)
+                                //call for price
+                                priceModel.OldPrice = null;
+                                priceModel.Price = _localizationService.GetResource("Products.CallForPrice");
+                            }
+                            else
+                            {
+                                //prices
+                                var minPossiblePrice = _priceCalculationService.GetFinalPrice(product, _workContext.CurrentCustomer);
+
+                                if (product.HasTierPrices)
                                 {
-                                    //call for price
+                                    //calculate price for the maximum quantity if we have tier prices, and choose minimal
+                                    minPossiblePrice = Math.Min(minPossiblePrice, 
+                                        _priceCalculationService.GetFinalPrice(product, _workContext.CurrentCustomer, quantity: int.MaxValue));
+                                }
+
+                                decimal taxRate;
+                                decimal oldPriceBase = _taxService.GetProductPrice(product, product.OldPrice, out taxRate);
+                                decimal finalPriceBase = _taxService.GetProductPrice(product, minPossiblePrice, out taxRate);
+
+                                decimal oldPrice = _currencyService.ConvertFromPrimaryStoreCurrency(oldPriceBase, _workContext.WorkingCurrency);
+                                decimal finalPrice = _currencyService.ConvertFromPrimaryStoreCurrency(finalPriceBase, _workContext.WorkingCurrency);
+
+                                //do we have tier prices configured?
+                                var tierPrices = new List<TierPrice>();
+                                if (product.HasTierPrices)
+                                {
+                                    tierPrices.AddRange(product.TierPrices.OrderBy(tp => tp.Quantity)
+                                        .FilterByStore(_storeContext.CurrentStore.Id)
+                                        .FilterForCustomer(_workContext.CurrentCustomer)
+                                        .FilterByDate()
+                                        .RemoveDuplicatedQuantities());
+                                }
+                                //When there is just one tier price (with  qty 1), there are no actual savings in the list.
+                                var displayFromMessage = tierPrices.Any() &&
+                                                         !(tierPrices.Count == 1 && tierPrices[0].Quantity <= 1);
+                                if (displayFromMessage)
+                                {
                                     priceModel.OldPrice = null;
-                                    priceModel.Price = _localizationService.GetResource("Products.CallForPrice");
+                                    priceModel.Price = String.Format(_localizationService.GetResource("Products.PriceRangeFrom"), _priceFormatter.FormatPrice(finalPrice));
+                                    priceModel.PriceValue = finalPrice;
                                 }
                                 else
                                 {
-                                    //prices
-                                    var minPossiblePrice = _priceCalculationService.GetFinalPrice(product, _workContext.CurrentCustomer);
-
-                                    if (product.HasTierPrices)
+                                    if (finalPriceBase != oldPriceBase && oldPriceBase != decimal.Zero)
                                     {
-                                        //calculate price for the maximum quantity if we have tier prices, and choose minimal
-                                        minPossiblePrice = Math.Min(minPossiblePrice,
-                                            _priceCalculationService.GetFinalPrice(product, _workContext.CurrentCustomer, quantity: int.MaxValue));
-                                    }
-
-                                    decimal taxRate;
-                                    decimal oldPriceBase = _taxService.GetProductPrice(product, product.OldPrice, out taxRate);
-                                    decimal finalPriceBase = _taxService.GetProductPrice(product, minPossiblePrice, out taxRate);
-
-                                    decimal oldPrice = _currencyService.ConvertFromPrimaryStoreCurrency(oldPriceBase, _workContext.WorkingCurrency);
-                                    decimal finalPrice = _currencyService.ConvertFromPrimaryStoreCurrency(finalPriceBase, _workContext.WorkingCurrency);
-
-                                    //do we have tier prices configured?
-                                    var tierPrices = new List<TierPrice>();
-                                    if (product.HasTierPrices)
-                                    {
-                                        tierPrices.AddRange(product.TierPrices.OrderBy(tp => tp.Quantity)
-                                            .FilterByStore(_storeContext.CurrentStore.Id)
-                                            .FilterForCustomer(_workContext.CurrentCustomer)
-                                            .FilterByDate()
-                                            .RemoveDuplicatedQuantities());
-                                    }
-                                    //When there is just one tier price (with  qty 1), there are no actual savings in the list.
-                                    var displayFromMessage = tierPrices.Any() &&
-                                                             !(tierPrices.Count == 1 && tierPrices[0].Quantity <= 1);
-                                    if (displayFromMessage)
-                                    {
-                                        priceModel.OldPrice = null;
-                                        priceModel.Price = String.Format(_localizationService.GetResource("Products.PriceRangeFrom"), _priceFormatter.FormatPrice(finalPrice));
+                                        priceModel.OldPrice = _priceFormatter.FormatPrice(oldPrice);
+                                        priceModel.Price = _priceFormatter.FormatPrice(finalPrice);
                                         priceModel.PriceValue = finalPrice;
                                     }
                                     else
                                     {
-                                        if (finalPriceBase != oldPriceBase && oldPriceBase != decimal.Zero)
-                                        {
-                                            priceModel.OldPrice = _priceFormatter.FormatPrice(oldPrice);
-                                            priceModel.Price = _priceFormatter.FormatPrice(finalPrice);
-                                            priceModel.PriceValue = finalPrice;
-                                        }
-                                        else
-                                        {
-                                            priceModel.OldPrice = null;
-                                            priceModel.Price = _priceFormatter.FormatPrice(finalPrice);
-                                            priceModel.PriceValue = finalPrice;
-                                        }
+                                        priceModel.OldPrice = null;
+                                        priceModel.Price = _priceFormatter.FormatPrice(finalPrice);
+                                        priceModel.PriceValue = finalPrice;
                                     }
-                                    if (product.IsRental)
-                                    {
-                                        //rental product
-                                        priceModel.OldPrice = _priceFormatter.FormatRentalProductPeriod(product,
-                                            priceModel.OldPrice);
-                                        priceModel.Price = _priceFormatter.FormatRentalProductPeriod(product,
-                                            priceModel.Price);
-                                    }
-
-
-                                    //property for German market
-                                    //we display tax/shipping info only with "shipping enabled" for this product
-                                    //we also ensure this it's not free shipping
-                                    priceModel.DisplayTaxShippingInfo = _catalogSettings.DisplayTaxShippingInfoProductBoxes
-                                                                        && product.IsShipEnabled &&
-                                                                        !product.IsFreeShipping;
-
-
-                                    //PAngV baseprice (used in Germany)
-                                    priceModel.BasePricePAngV = product.FormatBasePrice(finalPrice,
-                                        _localizationService, _measureService, _currencyService, _workContext,
-                                        _priceFormatter);
                                 }
+                                if (product.IsRental)
+                                {
+                                    //rental product
+                                    priceModel.OldPrice = _priceFormatter.FormatRentalProductPeriod(product,
+                                        priceModel.OldPrice);
+                                    priceModel.Price = _priceFormatter.FormatRentalProductPeriod(product,
+                                        priceModel.Price);
+                                }
+
+
+                                //property for German market
+                                //we display tax/shipping info only with "shipping enabled" for this product
+                                //we also ensure this it's not free shipping
+                                priceModel.DisplayTaxShippingInfo = _catalogSettings.DisplayTaxShippingInfoProductBoxes
+                                                                    && product.IsShipEnabled &&
+                                                                    !product.IsFreeShipping;
+
+
+                                //PAngV baseprice (used in Germany)
+                                priceModel.BasePricePAngV = product.FormatBasePrice(finalPrice,
+                                    _localizationService, _measureService, _currencyService, _workContext,
+                                    _priceFormatter);
                             }
                         }
-                        else
-                        {
-                            //hide prices
-                            priceModel.OldPrice = null;
-                            priceModel.Price = null;
-                        }
-
-                        #endregion
                     }
+                    else
+                    {
+                        //hide prices
+                        priceModel.OldPrice = null;
+                        priceModel.Price = null;
+                    }
+
+                    #endregion
+                }
                     break;
             }
 
@@ -632,6 +602,7 @@ namespace Nop.Web.Factories
 
                         model.Price = _priceFormatter.FormatPrice(finalPriceWithoutDiscount);
                         model.PriceUnitLabel = product.PriceUnitLabel;
+                        //model.PackageQuantity = product.PackageQuantity;
                         if (finalPriceWithoutDiscountBase != finalPriceWithDiscountBase)
                             model.PriceWithDiscount = _priceFormatter.FormatPrice(finalPriceWithDiscount);
 
@@ -667,6 +638,7 @@ namespace Nop.Web.Factories
                 model.OldPrice = null;
                 model.Price = null;
                 model.PriceUnitLabel = null;
+              
             }
 
             return model;
@@ -1039,7 +1011,7 @@ namespace Nop.Web.Factories
                             };
                             return pictureModel;
                         })
-                        };
+                    };
                         return modelMan;
                     })
                     .ToList()
@@ -1236,10 +1208,12 @@ namespace Nop.Web.Factories
                 ManufacturerPartNumber = product.ManufacturerPartNumber,
                 DistributorPartNumber = product.DistributorPartNumber,
                 DistributorPageUrl = product.DistributorPageUrl,
-                PackageQuantity = product.PackageQuantity,
                 UPC = product.UPC,
                 ShowGtin = _catalogSettings.ShowGtin,
                 Gtin = product.Gtin,
+                height = product.Height,
+                width= product.Width,
+                length=product.Length,
                 ManageInventoryMethod = product.ManageInventoryMethod,
                 StockAvailability = product.FormatStockMessage("", _localizationService, _productAttributeParser, _dateRangeService),
                 HasSampleDownload = product.IsDownload && product.HasSampleDownload,
@@ -1325,8 +1299,8 @@ namespace Nop.Web.Factories
             {
                 model.ProductTags = PrepareProductTagModels(product);
             }
-
-            //pictures
+            
+           //pictures
             model.DefaultPictureZoomEnabled = _mediaSettings.DefaultPictureZoomEnabled;
             var pictureModels = PrepareProductDetailsPictureModel(product, isAssociatedProduct);
             model.DefaultPictureModel = pictureModels.DefaultPictureModel;
@@ -1366,13 +1340,13 @@ namespace Nop.Web.Factories
 
             //product attributes
             model.ProductAttributes = PrepareProductAttributeModels(product, updatecartitem);
-
+            
             //product specifications
             //do not prepare this model for the associated products. anyway it's not used
             //removed by marc for hoses
             //if (isAssociatedProduct)
             //{
-            model.ProductSpecifications = PrepareProductSpecificationModel(product);
+                model.ProductSpecifications = PrepareProductSpecificationModel(product);
             //}
 
             //product review overview
@@ -1406,15 +1380,15 @@ namespace Nop.Web.Factories
             if (product.ProductType == ProductType.GroupedProduct)
             {
                 //ensure no circular references
-                // if (!isAssociatedProduct)
-                // {
-                var associatedProducts = _productService.GetAssociatedProducts(product.Id, _storeContext.CurrentStore.Id);
+               // if (!isAssociatedProduct)
+               // {
+                    var associatedProducts = _productService.GetAssociatedProducts(product.Id, _storeContext.CurrentStore.Id);
                 foreach (var associatedProduct in associatedProducts)
                     if (product.Id != associatedProduct.Id && (product.ParentGroupedProductId == 0 || product.ParentGroupedProductId != associatedProduct.Id))
                     {
                         model.AssociatedProducts.Add(PrepareProductDetailsModel(associatedProduct, null, true));
                     }
-                // }
+               // }
             }
 
             return model;
@@ -1485,9 +1459,9 @@ namespace Nop.Web.Factories
                 pageIndex = page.Value - 1;
             }
 
-            var list = _productService.GetAllProductReviews(customerId: _workContext.CurrentCustomer.Id,
-                approved: null,
-                pageIndex: pageIndex,
+            var list = _productService.GetAllProductReviews(customerId: _workContext.CurrentCustomer.Id, 
+                approved: null, 
+                pageIndex: pageIndex, 
                 pageSize: pageSize);
 
             var productReviews = new List<CustomerProductReviewModel>();
@@ -1580,18 +1554,23 @@ namespace Nop.Web.Factories
                 {
                     var m = new ProductSpecificationModel
                     {
+                        ProductId = psa.ProductId,
+                        AttributeId = psa.Id,
+                        AttributeTypeId = psa.AttributeTypeId,
                         SpecificationAttributeId = psa.SpecificationAttributeOption.SpecificationAttributeId,
+                        SpecificationAttributeOptionId = psa.SpecificationAttributeOptionId,
                         SpecificationAttributeName = psa.SpecificationAttributeOption.SpecificationAttribute.GetLocalized(x => x.Name),
+
                         ColorSquaresRgb = psa.SpecificationAttributeOption.ColorSquaresRgb
                     };
-
-                    switch (psa.AttributeType)
+                  //  psa.
+                     switch (psa.AttributeType)
                     {
                         case SpecificationAttributeType.Option:
-                            m.ValueRaw = HttpUtility.HtmlEncode(psa.SpecificationAttributeOption.GetLocalized(x => x.Name));
+                            m.ValueRaw = psa.SpecificationAttributeOption.GetLocalized(x => x.Name);
                             break;
                         case SpecificationAttributeType.CustomText:
-                            m.ValueRaw = HttpUtility.HtmlEncode(psa.CustomValue);
+                            m.ValueRaw = psa.CustomValue;
                             break;
                         case SpecificationAttributeType.CustomHtmlText:
                             m.ValueRaw = psa.CustomValue;

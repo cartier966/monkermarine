@@ -9,19 +9,25 @@
 <body>
     <form id="form1" runat="server">
     <div>
-   url: <asp:textbox runat="server" Text="https://www.greenlinehose.com/index.jsp?path=find&ID=%2CHoses.by.Application%2CMarine%2Cdept-30X&ds=dept&process=search&display=thumb&pagenum=1&qdx=0&start=0&itemsperpage=60&sortby=descriptionAZ&fq=&fqv=&fqall=&narrowby=string&nstr=g381&allnstr=&n=1&sf=&ID=,Hoses.by.Application,Marine,dept-30X" ID="urlTxt"></asp:textbox>
+   url: <asp:textbox runat="server" Text="https://www.greenlinehose.com/catalog/shop/Hoses-by-Application/Auto-Truck-Hose-Assemblies/General-Automotive-Service-Hose/dept-1A1N?process=search&pagenum=1&itemsperpage=60&sortby=descriptionAZ&display=thumb&fqall=&fqv=&fq=&sf=&allnstr=&n=1&qdx=0&start=0&narrowby=string&nstr=g103" ID="urlTxt"></asp:textbox>
         <br />
 exception: <asp:textbox runat="server" ID="excptionTxt"></asp:textbox>
         <br />
-small size finder: <asp:textbox runat="server" Text="x12.5" ID="smallSize"></asp:textbox>
+ height: <asp:textbox runat="server" Text="" ID="heighttxt"></asp:textbox>
         <br />
-big size finder: <asp:textbox runat="server" Text=" 12ft-6in" ID="bigSize"></asp:textbox>
+width: <asp:textbox runat="server" Text="" ID="widthtxt"></asp:textbox>
+        <br /> 
+ length: <asp:textbox runat="server" Text="" ID="lengthtxt"></asp:textbox>
         <br />
- small label: <asp:textbox runat="server" Text=" X 12.5' " ID="smalllabel"></asp:textbox>
+small size finder: <asp:textbox runat="server" Text="x50" ID="smallSize"></asp:textbox>
         <br />
- big label: <asp:textbox runat="server" Text=" 12 feet 6 inches length - " ID="biglabel"></asp:textbox>
+big size finder: <asp:textbox runat="server" Text=" 50ft" ID="bigSize"></asp:textbox>
         <br />
- unit label: <asp:textbox runat="server" Text="per 12.5 feet length" ID="unitlabel"></asp:textbox>
+ small label: <asp:textbox runat="server" Text=" X 50' " ID="smalllabel"></asp:textbox>
+        <br />
+ big label: <asp:textbox runat="server" Text=" 50 feet length - " ID="biglabel"></asp:textbox>
+        <br />
+ unit label: <asp:textbox runat="server" Text="per 50 feet length" ID="unitlabel"></asp:textbox>
         <br />
           <asp:Button ID="Button1" runat="server" Text="Button" OnClick="Button1_Click" />
         <asp:Button ID="Button2" runat="server" Text="Button" OnClick="Button2_Click" />
@@ -30,4 +36,3 @@ big size finder: <asp:textbox runat="server" Text=" 12ft-6in" ID="bigSize"></asp
     </form>
 </body>
 
-</html>

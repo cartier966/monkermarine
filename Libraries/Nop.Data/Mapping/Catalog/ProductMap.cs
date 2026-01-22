@@ -16,6 +16,7 @@ namespace Nop.Data.Mapping.Catalog
             this.Property(p => p.ManufacturerPartNumber).HasMaxLength(400);
             this.Property(p => p.DistributorPartNumber).HasMaxLength(20);
             this.Property(p => p.DistributorPageUrl);
+           // this.Property(p => p.PackageQuantity);
             this.Property(p => p.UPC).HasMaxLength(20);
             this.Property(p => p.Gtin).HasMaxLength(400);
             this.Property(p => p.AdditionalShippingCharge).HasPrecision(18, 4);

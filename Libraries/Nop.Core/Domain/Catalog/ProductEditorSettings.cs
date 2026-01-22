@@ -134,7 +134,10 @@ namespace Nop.Core.Domain.Catalog
         /// Gets or sets a value indicating whether 'Old price' field is shown
         /// </summary>
         public bool OldPrice { get; set; }
-
+        /// <summary>
+        /// Gets or sets a reference unit for quantity for tier pricing
+        /// </summary>
+        public int PackageQuantity { get; set; }
         /// <summary>
         /// Gets or sets a value indicating whether 'Customer enters price' field is shown
         /// </summary>

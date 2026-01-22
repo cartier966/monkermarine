@@ -49,6 +49,54 @@
 {
     @Html.Partial("_ProductBreadcrumb", Model.Breadcrumb)
 }
+<script type="text/javascript">
+    $(document).ready(function () {
+
+
+
+    $("button.dimension_edit_but")
+          .on("click", function (e) {
+              e.stopImmediatePropagation();
+              e.preventDefault();
+              debugger;
+
+              var lenTxt = $("input.length_edit_txt", $(this).parent())[0];
+              var heiTxt = $("input.height_edit_txt", $(this).parent())[0];
+              var widTxt = $("input.width_edit_txt", $(this).parent())[0];
+              $.ajax({
+                  type: "POST",
+                  url: "product/EditProductDimensions",
+                  data: { length: $(lenTxt).val(), width: $(widTxt).val(), height: $(heiTxt).val(), productid: $(heiTxt).data("productid")},
+                  success: function () {
+                  },
+                  dataType: "json"
+              });
+
+          });
+
+        $("button.spec_edit_but")
+          .on("click", function (e) {
+              var txt = $("input.spec_edit_txt", $(this).parent())[0];
+              e.stopImmediatePropagation();
+              e.preventDefault();
+              $.ajax({
+                  type: "POST",
+                  url: "product/EditProductAttribute",
+                  data: { newvalue: $(txt).val(), productid: $(txt).data("productid"), attributetypeid: $(txt).data("attributetypeid"), attributeid: $(txt).data("attributeid"), specificationattributeoptionid: $(txt).data("specificationattributeoptionid"), specattributeid: $(txt).data("specid") },
+                  success: function () {
+                  },
+                  dataType: "json"
+              });
+
+
+          });
+
+
+
+        //element.data('key');
+    });
+
+</script>
 @Html.Widget("productdetails_after_breadcrumb", Model.Id)
 <div class="page product-details-page from-panel">
     <div class="page-body panel-body">
@@ -200,7 +248,41 @@
                                             @Html.Raw(variant.ShortDescription)
                                         </div>
                                     }
-                                    
+                                    <div class="dimension_edit">
+
+                                        height: @Html.TextBox("height_edit" + variant.Id.ToString(), variant.height * 100, new
+                                          {
+                                              data_productid = variant.Id,
+                                              @class = "height_edit_txt"
+                                          })
+                                        <br />
+                                        width:  @Html.TextBox("width_edit" + variant.Id.ToString(), variant.width * 100, new
+                                         {
+                                             data_productid = variant.Id,
+                                             @class = "width_edit_txt"
+                                         })
+
+                                        <br />
+
+                                        Length:  @Html.TextBox("length_edit" + variant.Id.ToString(), variant.length * 100, new
+                                          {
+                                              data_productid = variant.Id,
+                                              @class = "length_edit_txt"
+                                          })
+                                        <br />
+                                        <button class="dimension_edit_but">save</button>
+
+                                    </div>
+
+                                    <!--specs-->
+                                    @if (variant.ProductSpecifications.Count > 0)
+                                    {
+                                        <div class="variant-specifications">
+                                            <span>@T("Products.Specs").Text</span>
+                                            @Html.Partial("_ProductSpecifications", variant.ProductSpecifications)
+                                        </div>
+                                    }
+
                                     <!--availability-->
                                     @Html.Partial("_Availability", variant)
                                     <!--SKU, MAN, GTIN, vendor-->

@@ -243,7 +243,6 @@
                                     }
                                     <!--price breaks-->
                                     @Html.Partial("_ProductTierPrices", variant.TierPrices)
-
                                     @{
                                         var dataDictAddToCart = new ViewDataDictionary();
                                         dataDictAddToCart.TemplateInfo.HtmlFieldPrefix = string.Format("addtocart_{0}", variant.Id);

@@ -309,12 +309,10 @@ namespace Nop.Admin.Models.Catalog
         [NopResourceDisplayName("Admin.Catalog.Products.Fields.CallForPrice")]
         public bool CallForPrice { get; set; }
 
-        [NopResourceDisplayName("Admin.Catalog.Products.Fields.PackageQuantity")]
-        public int PackageQuantity { get; set; }
-
-        [NopResourceDisplayName("Admin.Catalog.Products.Fields.UnitLabel")]
+        [NopResourceDisplayName("Admin.Catalog.Products.Fields.Price")]
         public string PriceUnitLabel { get; set; }
-
+        [NopResourceDisplayName("Admin.Catalog.Products.Fields.Price")]
+        public int PackageQuantity { get; set; }
         [NopResourceDisplayName("Admin.Catalog.Products.Fields.Price")]
         public decimal Price { get; set; }
 

@@ -1,2 +1,2 @@
 DataProvider: sqlserver
-DataConnectionString: Data Source=bunkerdb.cr6isruxexdo.ca-central-1.rds.amazonaws.com;Initial Catalog=bunker;Integrated Security=False;Persist Security Info=False;User ID=marc;Password=Brazil99
+DataConnectionString: Data Source=CASTINGWORKBOOK\SQLEXPRESS;Initial Catalog=bunker;Integrated Security=False;Persist Security Info=False;User ID=sa;Password=Brazil99

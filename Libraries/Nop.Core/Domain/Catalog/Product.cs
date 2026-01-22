@@ -369,10 +369,6 @@ namespace Nop.Core.Domain.Catalog
         /// </summary>
         public DateTime? PreOrderAvailabilityStartDateTimeUtc { get; set; }
         /// <summary>
-        /// Gets or sets the unit quantity for package
-        /// </summary>
-        public int PackageQuantity { get; set; }
-        /// <summary>
         /// Gets or sets the price unit label
         /// </summary>
         public string PriceUnitLabel { get; set; }
@@ -425,7 +421,11 @@ namespace Nop.Core.Domain.Catalog
         /// Gets or sets a reference unit for PAngV (MeasureWeight entity)
         /// </summary>
         public int BasepriceBaseUnitId { get; set; }
-
+        /// <summary>
+        /// Gets or sets a reference unit for quantity for tier pricing
+        /// </summary>
+        public int PackageQuantity { get; set; }
+        
 
         /// <summary>
         /// Gets or sets a value indicating whether this product is marked as new

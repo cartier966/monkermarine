@@ -40,6 +40,33 @@ namespace Nop.Web {
         protected global::System.Web.UI.WebControls.TextBox excptionTxt;
         
         /// <summary>
+        /// heighttxt control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox heighttxt;
+        
+        /// <summary>
+        /// widthtxt control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox widthtxt;
+        
+        /// <summary>
+        /// lengthtxt control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox lengthtxt;
+        
+        /// <summary>
         /// smallSize control.
         /// </summary>
         /// <remarks>

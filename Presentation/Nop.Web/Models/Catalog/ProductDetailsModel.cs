@@ -45,17 +45,18 @@ namespace Nop.Web.Models.Catalog
         public ProductType ProductType { get; set; }
 
         public bool ShowSku { get; set; }
-        public string DistributorPageUrl { get; set; }
         public string Sku { get; set; }
-        public int PackageQuantity { get; set; }
 
         public bool ShowManufacturerPartNumber { get; set; }
         public string ManufacturerPartNumber { get; set; }
         public string DistributorPartNumber { get; set; }
+        public string DistributorPageUrl { get; set; }
         public string UPC { get; set; }
         public bool ShowGtin { get; set; }
         public string Gtin { get; set; }
-
+        public decimal width { get; set; }
+        public decimal height { get; set; }
+        public decimal length { get; set; }
         public bool ShowVendor { get; set; }
         public VendorBriefInfoModel VendorModel { get; set; }
 
@@ -169,6 +170,7 @@ namespace Nop.Web.Models.Catalog
             public string CurrencyCode { get; set; }
 
             public string OldPrice { get; set; }
+            public int PackageQuantity { get; set; }
 
             public string PriceUnitLabel { get; set; }
             public string Price { get; set; }

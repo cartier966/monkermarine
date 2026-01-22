@@ -50,7 +50,54 @@
     @Html.Partial("_ProductBreadcrumb", Model.Breadcrumb)
 }
 @Html.Widget("productdetails_after_breadcrumb", Model.Id)
+<script type="text/javascript">
+    $(document).ready(function () {
 
+   
+        
+    $("button.dimension_edit_but")
+          .on("click", function (e) {
+              e.stopImmediatePropagation();
+              e.preventDefault();
+              debugger;
+              
+              var lenTxt = $("input.length_edit_txt", $(this).parent())[0];
+              var heiTxt = $("input.height_edit_txt", $(this).parent())[0];
+              var widTxt = $("input.width_edit_txt", $(this).parent())[0];
+              $.ajax({
+                  type: "POST",
+                  url: "product/EditProductDimensions",
+                  data: { length: $(lenTxt).val(), width: $(widTxt).val(), height: $(heiTxt).val(), productid: $(heiTxt).data("productid")},
+                  success: function () {
+                  },
+                  dataType: "json"
+              });
+
+          });
+
+        $("button.spec_edit_but")
+          .on("click", function (e) {
+              var txt = $("input.spec_edit_txt", $(this).parent())[0];
+              e.stopImmediatePropagation();
+              e.preventDefault();
+              $.ajax({
+                  type: "POST",
+                  url: "product/EditProductAttribute",
+                  data: { newvalue: $(txt).val(), productid: $(txt).data("productid"), attributetypeid: $(txt).data("attributetypeid"), attributeid: $(txt).data("attributeid"), specificationattributeoptionid: $(txt).data("specificationattributeoptionid"), specattributeid: $(txt).data("specid") },
+                  success: function () {
+                  },
+                  dataType: "json"
+              });
+
+
+          });
+
+
+      
+        //element.data('key');
+    });
+
+</script>
 <div class="page product-details-page from-panel">
     <div class="page-body panel-body">
         @Html.Widget("productdetails_top", Model.Id)
@@ -179,8 +226,6 @@
                         </div>
                     </div>
                 </div>
-
-
                 @Html.Widget("productdetails_before_collateral", Model.Id)
                 <div class="product-collateral row">
                     <!--associated products-->
@@ -203,11 +248,33 @@
                                             @Html.Raw(variant.ShortDescription)
                                         </div>
                                     }
-                                    <div class="accordion-trigger-holder">
-                                        <a class="accordion-trigger">Show Quick View</a>
-                                    </div>
-                                    <div class="product-accordion">
-                                        <!--specs-->
+                                    <div class="dimension_edit">
+
+                                       height: @Html.TextBox("height_edit" +  variant.Id.ToString(), variant.height*100, new
+                                   {
+                                       data_productid = variant.Id,
+                                       @class = "height_edit_txt"
+                                   })
+                                 <br/>
+                                      width:  @Html.TextBox("width_edit" + variant.Id.ToString(), variant.width * 100, new
+                                         {
+                                             data_productid = variant.Id,
+                                             @class = "width_edit_txt"
+                                         })
+                                  
+                                        <br />
+
+                                      Length:  @Html.TextBox("length_edit" + variant.Id.ToString(), variant.length * 100, new
+                                          {
+                                              data_productid = variant.Id,
+                                              @class = "length_edit_txt"
+                                          })
+                                        <br />
+                                   <button class="dimension_edit_but">save</button>
+
+                                    </div>   
+                                    
+                                    <!--specs-->
                                         @if (variant.ProductSpecifications.Count > 0)
                                         {
                                             <div class="variant-specifications">
@@ -248,7 +315,7 @@
                                                         @Html.Partial("_ProductPrice", subassciatedProduct.ProductPrice, dataDictPrice2)
                                                     }
                                                     <!--price breaks-->
-                                                    @Html.Partial("_ProductTierPrices", subassciatedProduct.TierPrices)
+                                                    @Html.Partial("_ProductTierPrices", variant.TierPrices)
                                                     @{
                                                         var dataDictAddToCart2 = new ViewDataDictionary();
                                                         dataDictAddToCart2.TemplateInfo.HtmlFieldPrefix = string.Format("addtocart_{0}", subassciatedProduct.Id);
@@ -263,27 +330,27 @@
                                                         }
                                                         else
                                                         {
-                                                 <!--availability-->
+                                    <!--availability-->
                                                             @Html.Partial("_Availability", variant)
-                                        <!--SKU, MAN, GTIN, vendor-->
+                                    <!--SKU, MAN, GTIN, vendor-->
                                                             @Html.Partial("_SKU_Man_GTIN_Ven", variant)
-                                        <!--delivery-->
+                                    <!--delivery-->
                                                             @Html.Partial("_DeliveryInfo", variant)
-                                        <!--sample download-->
+                                    <!--sample download-->
                                                             @Html.Partial("_DownloadSample", variant)
-                                        <!--attributes-->
+                                    <!--attributes-->
                                                             {
                                                                 var dataDictAttributes = new ViewDataDictionary();
                                                                 dataDictAttributes.TemplateInfo.HtmlFieldPrefix = string.Format("attributes_{0}", variant.Id);
                                                                 @Html.Partial("_ProductAttributes", variant.ProductAttributes, dataDictAttributes)
                                                             }
-                                        <!--gift card-->
+                                    <!--gift card-->
                                                             {
                                                                 var dataDictGiftCard = new ViewDataDictionary();
                                                                 dataDictGiftCard.TemplateInfo.HtmlFieldPrefix = string.Format("giftcard_{0}", variant.Id);
                                                                 @Html.Partial("_GiftCardInfo", variant.GiftCard, dataDictGiftCard)
                                                             }
-                                        <!--rental info-->
+                                    <!--rental info-->
                                                             {
                                                                 var dataDictRental = new ViewDataDictionary();
                                                                 dataDictRental.TemplateInfo.HtmlFieldPrefix = string.Format("rental_{0}", variant.Id);
@@ -315,7 +382,6 @@
                                             </div>
                                         </div>
                                     </div>
-                                </div>
                             </div>
                                                 }
                         @if (Model.AssociatedProducts.Count == 0)
@@ -334,18 +400,3 @@
         @Html.Widget("productdetails_bottom", Model.Id)
     </div>
 </div>
-<script type="text/javascript">
-    $(document).ready(function () {
-        $('.accordion-trigger').click(function () {
-            $(this).parent().parent().toggleClass("accordion-active");
-            if ($(this).parent().parent().hasClass("accordion-active"))
-            {
-                $(this).text("Hide Quick View");
-            }
-            else {
-                $(this).text("Show Quick View");
-            }
-            $(this).parent().siblings('.product-accordion').toggle('slow');
-        });
-    });
-</script>

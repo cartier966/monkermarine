@@ -23,28 +23,6 @@
 @using Nop.Core.Domain.Seo;
 @using Nop.Core.Infrastructure;
 @using Nop.Web.Models.Catalog;
-@section Leftfilter {
-
-    @Html.Widget("categorydetails_before_filters", Model.Id)
-    <div class="product-filters-wrapper">
-        @*filtering*@
-        @if (Model.PagingFilteringContext.PriceRangeFilter.Enabled)
-        {
-            <div class="well">
-                @Html.Partial("_FilterPriceBox", Model.PagingFilteringContext.PriceRangeFilter, new ViewDataDictionary())
-            </div>
-        }
-        @*filtering*@
-        @if (Model.PagingFilteringContext.SpecificationFilter.Enabled)
-        {
-            @Html.Partial("_FilterSpecsBox", Model.PagingFilteringContext.SpecificationFilter, new ViewDataDictionary())
-        }
-    </div>
-
-
-
-
-}
 @*category breadcrumb*@
 @if (Model.DisplayCategoryBreadcrumb)
 {
@@ -100,12 +78,12 @@
                                     @item.Name
                                 </a>
                             </h3>
-                            <!--<div class="picture">
+                            <div class="picture">
                                 <a href="@Url.RouteUrl("Category", new { SeName = item.SeName })" title="@item.PictureModel.Title">
                                     <img alt="@item.PictureModel.AlternateText" src="@item.PictureModel.ImageUrl"
                                          title="@item.PictureModel.Title" />
                                 </a>
-                            </div>-->
+                            </div>
                         </div>
                     </div>
                 }
@@ -136,7 +114,22 @@
         {
             @Html.Partial("_CatalogSelectors", Model.PagingFilteringContext, new ViewDataDictionary())
         }
-       @Html.Widget("categorydetails_before_product_list", Model.Id)
+        @Html.Widget("categorydetails_before_filters", Model.Id)
+        <div class="product-filters-wrapper">
+            @*filtering*@
+            @if (Model.PagingFilteringContext.PriceRangeFilter.Enabled)
+            {
+                <div class="well">
+                    @Html.Partial("_FilterPriceBox", Model.PagingFilteringContext.PriceRangeFilter, new ViewDataDictionary())
+                </div>
+            }
+            @*filtering*@
+            @if (Model.PagingFilteringContext.SpecificationFilter.Enabled)
+            {
+                @Html.Partial("_FilterSpecsBox", Model.PagingFilteringContext.SpecificationFilter, new ViewDataDictionary())
+            }
+        </div>
+        @Html.Widget("categorydetails_before_product_list", Model.Id)
         @*product grid and list*@
         @if (Model.Products.Count > 0)
         {

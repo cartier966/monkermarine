@@ -10,6 +10,26 @@ namespace Nop.Web.Models.Catalog
         /// <summary>
         /// Specificartion attribute ID
         /// </summary>
+        public int ProductId { get; set; }
+
+        /// <summary>
+        /// Specificartion attribute ID
+        /// </summary>
+        public int AttributeId { get; set; }
+
+        /// <summary>
+        /// Specificartion attribute ID
+        /// </summary>
+        public int SpecificationAttributeOptionId { get; set; }
+
+        /// <summary>
+        /// Specificartion attribute ID
+        /// </summary>
+        public int AttributeTypeId { get; set; }
+
+        /// <summary>
+        /// Specificartion attribute ID
+        /// </summary>
         public int SpecificationAttributeId { get; set; }
 
         /// <summary>

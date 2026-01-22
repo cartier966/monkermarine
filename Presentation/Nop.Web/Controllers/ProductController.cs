@@ -25,9 +25,29 @@ using Nop.Web.Framework.Security;
 using Nop.Web.Framework.Security.Captcha;
 using Nop.Web.Infrastructure.Cache;
 using Nop.Web.Models.Catalog;
-
+using Nop.Web.Framework.Mvc;
+using Nop.Admin.Models.Catalog;
+using Nop.Admin.Extensions;
 namespace Nop.Web.Controllers
 {
+
+
+    public class tempprodatt
+    {
+        public int productid { get; set; }
+        public int attributetypeid { get; set; }
+        public int specattributeid { get; set; }
+        public int attributeid { get; set; }
+        public int specificationattributeoptionid { get; set; }
+        public string newvalue { get; set; }
+    }
+    public class tempprodim
+    {
+        public int productid { get; set; }
+        public decimal height { get; set; }
+        public decimal length { get; set; }
+        public decimal width { get; set; }
+    }
     public partial class ProductController : BasePublicController
     {
         #region Fields
@@ -53,6 +73,7 @@ namespace Nop.Web.Controllers
         private readonly LocalizationSettings _localizationSettings;
         private readonly CaptchaSettings _captchaSettings;
         private readonly ICacheManager _cacheManager;
+        private readonly ISpecificationAttributeService _specificationAttributeService;
 
         #endregion
 
@@ -78,7 +99,8 @@ namespace Nop.Web.Controllers
             ShoppingCartSettings shoppingCartSettings,
             LocalizationSettings localizationSettings,
             CaptchaSettings captchaSettings,
-            ICacheManager cacheManager)
+            ICacheManager cacheManager,
+            ISpecificationAttributeService specificationAttributeService)
         {
             this._productModelFactory = productModelFactory;
             this._productService = productService;
@@ -101,10 +123,129 @@ namespace Nop.Web.Controllers
             this._localizationSettings = localizationSettings;
             this._captchaSettings = captchaSettings;
             this._cacheManager = cacheManager;
+            this._specificationAttributeService = specificationAttributeService;
         }
 
         #endregion
+        #region temp product editing methods
 
+        private void doUpdateAttribute(Product product, tempprodatt data)
+        {
+            var specs = product.ProductSpecificationAttributes;
+            var spec = specs.Where(s => s.SpecificationAttributeOptionId == data.specificationattributeoptionid).FirstOrDefault();
+            if (spec != null && spec.Id != 0)
+            {
+                if (spec.AttributeTypeId == 10)
+                {
+                    spec.CustomValue = data.newvalue;
+                    _specificationAttributeService.UpdateProductSpecificationAttribute(spec);
+                }
+                else if (spec.AttributeTypeId == 0)
+                {
+                    var options = _specificationAttributeService.GetSpecificationAttributeOptionsBySpecificationAttribute(data.specattributeid);
+                    var option = options.Where(o => o.Name.ToLower() == data.newvalue.ToLower()).FirstOrDefault();
+                    if (option != null && option.Id != 0)
+                    {
+                        spec.SpecificationAttributeOptionId = option.Id;
+                        _specificationAttributeService.UpdateProductSpecificationAttribute(spec);
+                    }
+                    else
+                    {
+                        SpecificationAttributeOption neewoption = new SpecificationAttributeOption();
+                        neewoption.Name = data.newvalue;
+                        neewoption.SpecificationAttributeId = data.specattributeid;
+                        _specificationAttributeService.InsertSpecificationAttributeOption(neewoption);
+                        if (neewoption.Id != 0)
+                        {
+                            spec.SpecificationAttributeOptionId = neewoption.Id;
+                            _specificationAttributeService.UpdateProductSpecificationAttribute(spec);
+                        }
+
+                    }
+                }
+            }
+
+        }
+
+         [HttpPost]
+        [ValidateInput(false)]
+        public virtual ActionResult EditProductDimensions(tempprodim data)
+        {
+            var product = _productService.GetProductById(data.productid);
+            if (product == null)
+                return new NullJsonResult();
+            product.Width = data.width / 100;
+            product.Length = data.length / 100;
+            product.Height = data.height / 100 * (product.PackageQuantity == 0 ? 1 : product.PackageQuantity);
+            _productService.UpdateProduct(product);
+            var prods = _productService.GetAssociatedProducts(product.Id);
+            foreach (var prod in prods)
+            {
+                prod.Width = data.width / 100;
+                prod.Length = data.length / 100;
+                prod.Height = data.height / 100 * (prod.PackageQuantity == 0 ? 1 : prod.PackageQuantity); ;
+                _productService.UpdateProduct(prod);
+
+            }
+
+            return Json(new
+            {
+
+            });
+        }
+
+        //handle product attribute selection event. this way we return new price, overridden gtin/sku/mpn
+        //currently we use this method on the product details pages
+        [HttpPost]
+        [ValidateInput(false)]
+        public virtual ActionResult EditProductAttribute(tempprodatt data)
+        {
+            var product = _productService.GetProductById(data.productid);
+            if (product == null)
+                return new NullJsonResult();
+            doUpdateAttribute(product, data);
+            var prods = _productService.GetAssociatedProducts(product.Id);
+            foreach(var prod in prods)
+            {
+                doUpdateAttribute(prod, data);
+            }
+           // foreach(var prod in product.a)
+                     //  var specificationAttribute = _specificationAttributeService.GetSpecificationAttributeById(data.specattributeid);
+          //  var specificationAttribute2 = _specificationAttributeService
+          //      .GetSpecificationAttributes().Where(a => a.Id == data.specattributeid).FirstOrDefault();
+        //    var specAtts = _specificationAttributeService.GetProductSpecificationAttributes(data.productid, 0, null, true);
+          //  var options = _specificationAttributeService.GetSpecificationAttributeOptionsBySpecificationAttribute(data.specattributeid);
+          //  var option = options.Where(o => o.Name.ToLower() == data.newvalue.ToLower()).FirstOrDefault();
+          //  if (option!= null && option.Id != 0)
+          //  {
+        //        spec.SpecificationAttributeOptionId = option.Id;
+        //          var sao = model.ToEntity();
+
+         //        _specificationAttributeService.UpdateProductSpecificationAttribute(spec);
+              //  UpdateOptionLocales(sao, model);
+
+
+           // }
+          //  else
+          //  {
+          //      SpecificationAttributeOption neewoption = new SpecificationAttributeOption();
+          //      neewoption.Name = data.newvalue;
+          //      neewoption.SpecificationAttributeId = spec.Id;
+          //  }
+            
+          //  var att = product.ProductSpecificationAttributes.Where(a => a.Id == data.attributeid).FirstOrDefault();
+
+
+           // _specificationAttributeService.UpdateSpecificationAttribute(att);
+            return Json(new
+            {
+               
+            });
+        }
+
+      
+
+        #endregion
         #region Product details page
 
         [NopHttpsRequirement(SslRequirement.No)]

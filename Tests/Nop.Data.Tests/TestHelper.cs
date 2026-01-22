@@ -267,7 +267,6 @@ namespace Nop.Data.Tests
                 PreOrderAvailabilityStartDateTimeUtc = new DateTime(2010, 01, 01),
                 CallForPrice = true,
                 PriceUnitLabel = "",
-                PackageQuantity = 1,
                 Price = 21.1M,
                 OldPrice = 22.1M,
                 ProductCost = 23.1M,

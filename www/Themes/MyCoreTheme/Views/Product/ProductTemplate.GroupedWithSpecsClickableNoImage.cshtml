@@ -208,46 +208,95 @@
                                             @Html.Partial("_ProductSpecifications", variant.ProductSpecifications)
                                         </div>
                                     }
+                                    @if (variant.AssociatedProducts.Count > 1)
+                                    {
+                                        foreach (var subassciatedProduct in variant.AssociatedProducts)
+                                        {
+                                            <div class="variant-overview">
+                                                @if (!String.IsNullOrWhiteSpace(subassciatedProduct.Name))
+                                                {
+                                                    <div class="variant-name">
+                                                        @subassciatedProduct.Name
+                                                    </div>
+                                                }
 
-                                    <!--availability-->
-                                    @Html.Partial("_Availability", variant)
-                                    <!--SKU, MAN, GTIN, vendor-->
-                                    @Html.Partial("_SKU_Man_GTIN_Ven", variant)
-                                    <!--delivery-->
-                                    @Html.Partial("_DeliveryInfo", variant)
-                                    <!--sample download-->
-                                    @Html.Partial("_DownloadSample", variant)
-                                    <!--attributes-->
-                                    @{
-                                        var dataDictAttributes = new ViewDataDictionary();
-                                        dataDictAttributes.TemplateInfo.HtmlFieldPrefix = string.Format("attributes_{0}", variant.Id);
-                                        @Html.Partial("_ProductAttributes", variant.ProductAttributes, dataDictAttributes)
-                                    }
-                                    <!--gift card-->
-                                    @{
-                                        var dataDictGiftCard = new ViewDataDictionary();
-                                        dataDictGiftCard.TemplateInfo.HtmlFieldPrefix = string.Format("giftcard_{0}", variant.Id);
-                                        @Html.Partial("_GiftCardInfo", variant.GiftCard, dataDictGiftCard)
-                                    }
-                                    <!--rental info-->
-                                    @{
-                                        var dataDictRental = new ViewDataDictionary();
-                                        dataDictRental.TemplateInfo.HtmlFieldPrefix = string.Format("rental_{0}", variant.Id);
-                                        @Html.Partial("_RentalInfo", variant, dataDictRental)
-                                    }
-                                    <!--price & add to cart-->
-                                    @{
-                                        var dataDictPrice = new ViewDataDictionary();
-                                        dataDictPrice.TemplateInfo.HtmlFieldPrefix = string.Format("price_{0}", variant.Id);
-                                        @Html.Partial("_ProductPrice", variant.ProductPrice, dataDictPrice)
-                                    }
-                                    <!--price breaks-->
-                                    @Html.Partial("_ProductTierPrices", variant.TierPrices)
-                                    @{
-                                        var dataDictAddToCart = new ViewDataDictionary();
-                                        dataDictAddToCart.TemplateInfo.HtmlFieldPrefix = string.Format("addtocart_{0}", variant.Id);
-                                        @Html.Partial("_AddToCart", variant.AddToCart, dataDictAddToCart)
-                                    }
+                                                @if (!String.IsNullOrWhiteSpace(subassciatedProduct.ShortDescription))
+                                                {
+                                                    <div class="variant-description">
+                                                        @Html.Raw(subassciatedProduct.ShortDescription)
+                                                    </div>
+                                                }
+                                                <!--availability-->
+                                                @Html.Partial("_Availability", subassciatedProduct)
+                                                <!--SKU, MAN, GTIN, vendor-->
+                                                @Html.Partial("_SKU_Man_GTIN_Ven", subassciatedProduct)
+                                                <!--delivery-->
+                                                @Html.Partial("_DeliveryInfo", subassciatedProduct)
+                                                <!--sample download-->
+                                                @Html.Partial("_DownloadSample", subassciatedProduct)
+                                                <!--price & add to cart-->
+                                                @{
+                                                    var dataDictPrice2 = new ViewDataDictionary();
+                                                    dataDictPrice2.TemplateInfo.HtmlFieldPrefix = string.Format("price_{0}", subassciatedProduct.Id);
+                                                    @Html.Partial("_ProductPrice", subassciatedProduct.ProductPrice, dataDictPrice2)
+                                                }
+                                                <!--price breaks-->
+                                                @Html.Partial("_ProductTierPrices", variant.TierPrices)
+                                                @{
+                                                    var dataDictAddToCart2 = new ViewDataDictionary();
+                                                    dataDictAddToCart2.TemplateInfo.HtmlFieldPrefix = string.Format("addtocart_{0}", subassciatedProduct.Id);
+                                                    @Html.Partial("_AddToCart", subassciatedProduct.AddToCart, dataDictAddToCart2)
+                                                }
+
+
+
+
+                                            </div>
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                 <!--availability-->
+                                                        @Html.Partial("_Availability", variant)
+                                        <!--SKU, MAN, GTIN, vendor-->
+                                                        @Html.Partial("_SKU_Man_GTIN_Ven", variant)
+                                        <!--delivery-->
+                                                        @Html.Partial("_DeliveryInfo", variant)
+                                        <!--sample download-->
+                                                        @Html.Partial("_DownloadSample", variant)
+                                        <!--attributes-->
+                                                        {
+                                                            var dataDictAttributes = new ViewDataDictionary();
+                                                            dataDictAttributes.TemplateInfo.HtmlFieldPrefix = string.Format("attributes_{0}", variant.Id);
+                                                            @Html.Partial("_ProductAttributes", variant.ProductAttributes, dataDictAttributes)
+                                                        }
+                                        <!--gift card-->
+                                                            {
+                                                                var dataDictGiftCard = new ViewDataDictionary();
+                                                                dataDictGiftCard.TemplateInfo.HtmlFieldPrefix = string.Format("giftcard_{0}", variant.Id);
+                                                                @Html.Partial("_GiftCardInfo", variant.GiftCard, dataDictGiftCard)
+                                                            }
+                                        <!--rental info-->
+                                                                {
+                                                                    var dataDictRental = new ViewDataDictionary();
+                                                                    dataDictRental.TemplateInfo.HtmlFieldPrefix = string.Format("rental_{0}", variant.Id);
+                                                                    @Html.Partial("_RentalInfo", variant, dataDictRental)
+                                                                }
+                                        <!--price & add to cart-->
+                                                                    {
+                                                                        var dataDictPrice = new ViewDataDictionary();
+                                                                        dataDictPrice.TemplateInfo.HtmlFieldPrefix = string.Format("price_{0}", variant.Id);
+                                                                        @Html.Partial("_ProductPrice", variant.ProductPrice, dataDictPrice)
+                                                                    }
+                                        <!--price breaks-->
+                                                                        @Html.Partial("_ProductTierPrices", variant.TierPrices)
+                                                                        {
+                                                                            var dataDictAddToCart = new ViewDataDictionary();
+                                                                            dataDictAddToCart.TemplateInfo.HtmlFieldPrefix = string.Format("addtocart_{0}", variant.Id);
+                                                                            @Html.Partial("_AddToCart", variant.AddToCart, dataDictAddToCart)
+                                                                        }
+                                                                    }
+
                                     <div class="form-group email-friend-btn">
                                         <div class="email-compare-button">
                                             <!--wishlist-->
