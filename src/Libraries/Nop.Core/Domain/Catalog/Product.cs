@@ -127,6 +127,21 @@ public partial class Product : BaseEntity, ILocalizedEntity, ISlugSupported, IAc
     public string Sku { get; set; }
 
     /// <summary>
+    /// Gets or sets the DistributorPartNumber
+    /// </summary>
+    public string DistributorPartNumber { get; set; }
+
+    /// <summary>
+    /// Gets or sets the UPC
+    /// </summary>
+    public string UPC { get; set; }
+    
+    /// <summary>
+    /// Gets or sets the distributor product page url
+    /// </summary>
+    public string DistributorPageUrl { get; set; }
+    
+    /// <summary>
     /// Gets or sets the manufacturer part number
     /// </summary>
     public string ManufacturerPartNumber { get; set; }
@@ -396,6 +411,16 @@ public partial class Product : BaseEntity, ILocalizedEntity, ISlugSupported, IAc
     /// Gets or sets the start date and time of the product availability (for pre-order products)
     /// </summary>
     public DateTime? PreOrderAvailabilityStartDateTimeUtc { get; set; }
+   
+    /// <summary>
+    /// Gets or sets the unit quantity for package
+    /// </summary>
+    public int PackageQuantity { get; set; }
+    
+    /// <summary>
+    /// Gets or sets the price unit label
+    /// </summary>
+    public string PriceUnitLabel { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether to show "Call for Pricing" or "Call for quote" instead of price

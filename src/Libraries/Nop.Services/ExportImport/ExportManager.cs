@@ -1256,6 +1256,7 @@ public partial class ExportManager : IExportManager
             await xmlWriter.WriteStringAsync("ProductTypeId", product.ProductTypeId, await IgnoreExportProductPropertyAsync(p => p.ProductType));
             await xmlWriter.WriteStringAsync("ParentGroupedProductId", product.ParentGroupedProductId, await IgnoreExportProductPropertyAsync(p => p.ProductType));
             await xmlWriter.WriteStringAsync("VisibleIndividually", product.VisibleIndividually, await IgnoreExportProductPropertyAsync(p => p.VisibleIndividually));
+            await xmlWriter.WriteStringAsync("ViewableIndividually", product.ViewableIndividually, await IgnoreExportProductPropertyAsync(p => p.ViewableIndividually));
             await WriteLocalizedPropertyXmlAsync(product, p => p.Name, xmlWriter, languages);
             await WriteLocalizedPropertyXmlAsync(product, p => p.ShortDescription, xmlWriter, languages);
             await WriteLocalizedPropertyXmlAsync(product, p => p.FullDescription, xmlWriter, languages);
@@ -1274,6 +1275,8 @@ public partial class ExportManager : IExportManager
             await xmlWriter.WriteStringAsync("AllowCustomerReviews", product.AllowCustomerReviews, await IgnoreExportProductPropertyAsync(p => p.AllowCustomerReviews));
             await xmlWriter.WriteStringAsync("SKU", product.Sku);
             await xmlWriter.WriteStringAsync("ManufacturerPartNumber", product.ManufacturerPartNumber, await IgnoreExportProductPropertyAsync(p => p.ManufacturerPartNumber));
+            await xmlWriter.WriteStringAsync("DistributorPartNumber", product.DistributorPartNumber, await IgnoreExportProductPropertyAsync(p => p.DistributorPartNumber));
+            await xmlWriter.WriteStringAsync("UPC", product.UPC, await IgnoreExportProductPropertyAsync(p => p.UPC));
             await xmlWriter.WriteStringAsync("Gtin", product.Gtin, await IgnoreExportProductPropertyAsync(p => p.GTIN));
             await xmlWriter.WriteStringAsync("IsGiftCard", product.IsGiftCard, await IgnoreExportProductPropertyAsync(p => p.IsGiftCard));
             await xmlWriter.WriteStringAsync("GiftCardType", product.GiftCardType, await IgnoreExportProductPropertyAsync(p => p.IsGiftCard));
@@ -1327,6 +1330,7 @@ public partial class ExportManager : IExportManager
             await xmlWriter.WriteStringAsync("AvailableForPreOrder", product.AvailableForPreOrder, await IgnoreExportProductPropertyAsync(p => p.AvailableForPreOrder));
             await xmlWriter.WriteStringAsync("PreOrderAvailabilityStartDateTimeUtc", product.PreOrderAvailabilityStartDateTimeUtc, await IgnoreExportProductPropertyAsync(p => p.AvailableForPreOrder));
             await xmlWriter.WriteStringAsync("CallForPrice", product.CallForPrice, await IgnoreExportProductPropertyAsync(p => p.CallForPrice));
+            await xmlWriter.WriteStringAsync("PriceUnitLabel", product.PriceUnitLabel, await IgnoreExportProductPropertyAsync(p => p.PriceUnitLabel));
             await xmlWriter.WriteStringAsync("Price", product.Price);
             await xmlWriter.WriteStringAsync("OldPrice", product.OldPrice, await IgnoreExportProductPropertyAsync(p => p.OldPrice));
             await xmlWriter.WriteStringAsync("ProductCost", product.ProductCost, await IgnoreExportProductPropertyAsync(p => p.ProductCost));
@@ -1604,6 +1608,7 @@ public partial class ExportManager : IExportManager
             },
             new PropertyByName<Product>("ParentGroupedProductId", (p, _) => p.ParentGroupedProductId, await IgnoreExportProductPropertyAsync(p => p.ProductType)),
             new PropertyByName<Product>("VisibleIndividually", (p, _) => p.VisibleIndividually, await IgnoreExportProductPropertyAsync(p => p.VisibleIndividually)),
+            new PropertyByName<Product>("ViewableIndividually", (p, _) => p.ViewableIndividually, await IgnoreExportProductPropertyAsync(p => p.ViewableIndividually)),
             new PropertyByName<Product>("Name", (p, _) => p.Name),
             new PropertyByName<Product>("ShortDescription", (p, _) => p.ShortDescription),
             new PropertyByName<Product>("FullDescription", (p, _) => p.FullDescription),
@@ -1628,6 +1633,8 @@ public partial class ExportManager : IExportManager
             new PropertyByName<Product>("AllowCustomerReviews", (p, _) => p.AllowCustomerReviews, await IgnoreExportProductPropertyAsync(p => p.AllowCustomerReviews)),
             new PropertyByName<Product>("Published", (p, _) => p.Published, await IgnoreExportProductPropertyAsync(p => p.Published)),
             new PropertyByName<Product>("SKU", (p, _) => p.Sku),
+            new PropertyByName<Product>("DistributorPartNumber", (p, _) => p.DistributorPartNumber, await IgnoreExportProductPropertyAsync(p => p.DistributorPartNumber)),
+            new PropertyByName<Product>("UPC", (p, _) => p.UPC, await IgnoreExportProductPropertyAsync(p => p.UPC)),
             new PropertyByName<Product>("ManufacturerPartNumber", (p, _) => p.ManufacturerPartNumber, await IgnoreExportProductPropertyAsync(p => p.ManufacturerPartNumber)),
             new PropertyByName<Product>("Gtin", (p, _) => p.Gtin, await IgnoreExportProductPropertyAsync(p => p.GTIN)),
             new PropertyByName<Product>("IsGiftCard", (p, _) => p.IsGiftCard, await IgnoreExportProductPropertyAsync(p => p.IsGiftCard)),
@@ -1716,6 +1723,7 @@ public partial class ExportManager : IExportManager
             new PropertyByName<Product>("AvailableForPreOrder", (p, _) => p.AvailableForPreOrder, await IgnoreExportProductPropertyAsync(p => p.AvailableForPreOrder)),
             new PropertyByName<Product>("PreOrderAvailabilityStartDateTimeUtc", (p, _) => p.PreOrderAvailabilityStartDateTimeUtc, await IgnoreExportProductPropertyAsync(p => p.AvailableForPreOrder)),
             new PropertyByName<Product>("CallForPrice", (p, _) => p.CallForPrice, await IgnoreExportProductPropertyAsync(p => p.CallForPrice)),
+            new PropertyByName<Product>("PriceUnitLabel", (p, _) => p.PriceUnitLabel, await IgnoreExportProductPropertyAsync(p => p.PriceUnitLabel)),
             new PropertyByName<Product>("Price", (p, _) => p.Price),
             new PropertyByName<Product>("OldPrice", (p, _) => p.OldPrice, await IgnoreExportProductPropertyAsync(p => p.OldPrice)),
             new PropertyByName<Product>("ProductCost", (p, _) => p.ProductCost, await IgnoreExportProductPropertyAsync(p => p.ProductCost)),

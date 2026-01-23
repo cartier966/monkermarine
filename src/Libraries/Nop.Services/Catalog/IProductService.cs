@@ -143,6 +143,7 @@ public partial interface IProductService
     /// <param name="warehouseId">Warehouse identifier; 0 to load all records</param>
     /// <param name="productType">Product type; 0 to load all records</param>
     /// <param name="visibleIndividuallyOnly">A values indicating whether to load only products marked as "visible individually"; "false" to load all records; "true" to load "visible individually" only</param>
+    /// <param name="viewableIndividuallyOnly">A values indicating whether to load only products marked as "viewable individually"; "false" to load all records; "true" to load "viewable individually" only</param>
     /// <param name="excludeFeaturedProducts">A value indicating whether loaded products are marked as featured (relates only to categories and manufacturers); "false" (by default) to load all records; "true" to exclude featured products from results</param>
     /// <param name="priceMin">Minimum price; null to load all records</param>
     /// <param name="priceMax">Maximum price; null to load all records</param>

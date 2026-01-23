@@ -18,6 +18,11 @@ public partial class ProductEditorSettings : ISettings
     public bool VisibleIndividually { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether 'Viewable individually' field is shown
+    /// </summary>
+    public bool ViewableIndividually { get; set; }
+    
+    /// <summary>
     /// Gets or sets a value indicating whether 'Product template' field is shown
     /// </summary>
     public bool ProductTemplate { get; set; }
@@ -63,6 +68,20 @@ public partial class ProductEditorSettings : ISettings
     public bool ManufacturerPartNumber { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether DistributorPartNumber' field is shown
+    /// </summary>
+    public bool DistributorPartNumber { get; set; }
+    
+    /// <summary>
+    /// Gets or sets the distributor product page url
+    /// </summary>
+    public string DistributorPageUrl { get; set; }
+   
+    /// <summary>
+    /// Gets or sets a value indicating whether 'UPC' field is shown
+    /// </summary>
+    public bool UPC { get; set; }
+    /// <summary>
     /// Gets or sets a value indicating whether 'GTIN' field is shown
     /// </summary>
     public bool GTIN { get; set; }
@@ -101,6 +120,11 @@ public partial class ProductEditorSettings : ISettings
     /// Gets or sets a value indicating whether 'Call for price' field is shown
     /// </summary>
     public bool CallForPrice { get; set; }
+
+    /// <summary>
+    /// Gets or sets the price unit label
+    /// </summary>
+    public bool PriceUnitLabel { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether 'Old price' field is shown

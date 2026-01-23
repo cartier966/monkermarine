@@ -2181,6 +2181,9 @@ public partial class ImportManager : IImportManager
                     case "VisibleIndividually":
                         product.VisibleIndividually = property.BooleanValue;
                         break;
+                    case "ViewableIndividually":
+                        product.ViewableIndividually = property.BooleanValue;
+                        break;
                     case "Name":
                         product.Name = property.StringValue;
                         break;
@@ -2228,6 +2231,12 @@ public partial class ImportManager : IImportManager
                         break;
                     case "ManufacturerPartNumber":
                         product.ManufacturerPartNumber = property.StringValue;
+                        break;
+                    case "DistributorPartNumber":
+                        product.DistributorPartNumber = property.StringValue;
+                        break;
+                    case "UPC":
+                        product.UPC = property.StringValue;
                         break;
                     case "Gtin":
                         product.Gtin = property.StringValue;
@@ -2385,6 +2394,9 @@ public partial class ImportManager : IImportManager
                     case "CallForPrice":
                         product.CallForPrice = property.BooleanValue;
                         break;
+                    case "PriceUnitLabel":
+                        product.PriceUnitLabel = property.StringValue;
+                        break;
                     case "Price":
                         product.Price = property.DecimalValue;
                         break;
@@ -2459,6 +2471,8 @@ public partial class ImportManager : IImportManager
                 product.ProductType = ProductType.SimpleProduct;
             if (isNew && metadata.Properties.All(p => p.PropertyName != "VisibleIndividually"))
                 product.VisibleIndividually = true;
+            if (isNew && metadata.Properties.All(p => p.PropertyName != "ViewableIndividually"))
+                product.ViewableIndividually = true;
             if (isNew && metadata.Properties.All(p => p.PropertyName != "Published"))
                 product.Published = true;
 
