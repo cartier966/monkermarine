@@ -26,7 +26,8 @@ public partial record ProductOverviewModel : BaseNopEntityModel
     public ProductType ProductType { get; set; }
 
     public bool MarkAsNew { get; set; }
-
+    public bool VisibleIndividually { get; set; }
+    public bool ViewableIndividually { get; set; }
     //price
     public ProductPriceModel ProductPrice { get; set; }
     //pictures

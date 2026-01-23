@@ -50,6 +50,7 @@ public partial record ProductDetailsModel : BaseNopEntityModel, IMetaTagsSupport
     public string MetaTitle { get; set; }
     public string SeName { get; set; }
     public bool VisibleIndividually { get; set; }
+    public bool ViewableIndividually { get; set; }
 
     public ProductType ProductType { get; set; }
 

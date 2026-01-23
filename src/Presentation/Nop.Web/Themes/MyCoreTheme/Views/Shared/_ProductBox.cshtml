@@ -86,7 +86,7 @@
             </p>
             <div class="add-info">
                 @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductBoxAddinfoBefore, additionalData = Model })
-                <div class="prices">
+               <div class="prices">
                     @if (!string.IsNullOrEmpty(Model.ProductPrice.OldPrice))
                     {
                         <span class="price old-price">@Model.ProductPrice.OldPrice</span>

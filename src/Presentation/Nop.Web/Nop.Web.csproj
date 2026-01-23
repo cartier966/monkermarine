@@ -48,6 +48,8 @@
     <Compile Remove="ProductScrapeHelper.cs" />
     <None Remove="default.aspx" />
     <None Remove="Plugins\Uploaded\placeholder.txt" />
+    <Content Include="App_Data\appsettings.json" />
+    <Content Include="App_Data\plugins.json" />
     <Content Include="Plugins\Uploaded\placeholder.txt">
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
